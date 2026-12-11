@@ -17,7 +17,17 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 - [ ] 13.4: ritirare l'app Python vecchia, solo quando l'utente dice sì.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
+- [ ] Release su GitHub (versione con gli installatori allegati), meglio dopo il nuovo `.deb` per Linux.
+- [ ] Tenere aggiornato il progetto pubblico AllDown quando l'utente lo chiede (sempre copia pulita, vedi sotto).
+
+## Progetto pubblico AllDown
+https://github.com/NevermindiD/AllDown è una copia pulita di questo progetto privato, senza la storia vecchia.
+Per aggiornarlo: copia del codice attuale (`git archive HEAD`), togliere nome utente del PC e seriale del telefono
+dai documenti, un salvataggio con l'email anonima di GitHub (`336485757+NevermindiD@users.noreply.github.com`),
+mai con l'email personale. Il progetto privato resta la copia di lavoro.
+
 ## Fatte
+- 2026-12-11 · Creato il progetto pubblico AllDown (copia pulita, senza email personale).
 - 2026-12-11 · PC: il primo avvio scarica FFmpeg da GitHub (prima più di 10 minuti, ora meno di uno).
 - 2026-12-11 · PC: «Mostra nella cartella» apriva Documenti invece della cartella dei video.
 - 2026-12-11 · PC: i download riprovano fino a 30 volte con pause quando YouTube manda pezzi troncati.
