@@ -58,6 +58,8 @@ fun ytDlpFormatArgs(kind: FormatKind, formatId: String, o: DownloadOptions = Dow
     }
     if (o.embedInfo) {
         add("--embed-metadata")
+        // video: no upload date inside the file, or galleries file it under that year (e.g. 2005) instead of the download day
+        if (!audioOnly) { add("--parse-metadata"); add(":(?P<meta_date>)") }
         if (ext in THUMB_CONTAINERS) add("--embed-thumbnail")
     }
     if (o.hasSection) {

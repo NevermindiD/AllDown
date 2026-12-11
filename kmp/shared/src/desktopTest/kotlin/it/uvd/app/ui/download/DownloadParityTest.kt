@@ -177,4 +177,15 @@ class DownloadParityTest {
         val h = onNodeWithText("1 in lista").fetchSemanticsNode().size.height
         assertTrue(h < 80, "header text squeezed into a column: $h px tall")
     }
+
+    @Test fun phoneConflictButtonsStayOnOneLine() = runComposeUiTest {
+        val s = state(host = FakeHost(listOf("Clip di prova [abc].mp4"))).analyzed(); s.downloadSelected()
+        until("conflict") { s.items.value.firstOrNull()?.conflict == true }
+        setContent {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(androidx.compose.ui.unit.DpSize(360.dp, 780.dp))) { DownloadList(s, wide = false) }
+        }
+        val keep = onNodeWithText("Tieni entrambi").fetchSemanticsNode().size.height
+        val replace = onNodeWithText("Sostituisci").fetchSemanticsNode().size.height
+        assertEquals(replace, keep, "\"Tieni entrambi\" wrapped onto two lines")
+    }
 }
