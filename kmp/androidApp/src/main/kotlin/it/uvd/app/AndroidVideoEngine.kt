@@ -92,6 +92,7 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
             addAll(commonArgs(request.auth))
             addAll(ytDlpFormatArgs(request.kind, request.formatId, request.options, request.sourceExt))
             addAll(listOf("--newline", "--progress", "--print", "after_move:filepath", "-o", template))
+            addAll(listOf("--retries", "30", "--retry-sleep", "exp=1:8")) // same as the PC: YouTube sometimes sends truncated pieces many times in a row
             add(if (request.overwrite) "--force-overwrites" else "--no-overwrites")
             add(request.url)
         }

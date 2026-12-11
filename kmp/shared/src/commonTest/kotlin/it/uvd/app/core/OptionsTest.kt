@@ -35,6 +35,12 @@ class OptionsTest {
         assertEquals(false to false, args(FormatKind.AUTO_BEST, on.copy(embedInfo = false)).let { ("--embed-thumbnail" in it) to ("--embed-metadata" in it) })
     }
 
+    @Test fun videoDropsTheUploadDateAudioKeepsIt() {
+        val drop = listOf("--parse-metadata", ":(?P<meta_date>)")
+        assertTrue(args(FormatKind.AUTO_BEST, on).windowed(2).contains(drop))
+        assertFalse(args(FormatKind.AUDIO_EXTRACT, on, "m4a").windowed(2).contains(drop))
+    }
+
     @Test fun subtitlesOnlyForVideoContainers() {
         val o = on.copy(subLang = "it")
         val expected = listOf("--embed-subs", "--write-auto-subs", "--sub-langs", "it", "--convert-subs", "srt")

@@ -299,7 +299,12 @@ private fun ItemRow(s: DownloadState, v: ItemView, wide: Boolean) {
     val failed = item.status == QueueStatus.FAILED
     val blocked = item.status == QueueStatus.BLOCKED
     val buttons = @Composable { m: Modifier ->
-        Row(m, horizontalArrangement = Arrangement.spacedBy(6.dp, if (wide) Alignment.End else Alignment.Start)) {
+        // phone: three equal thirds pushed "Tieni entrambi" onto two lines; natural widths, wrapping only if they do not fit
+        if (v.conflict && !wide) ConflictButtons(m) {
+            UvdButton("Sostituisci", { s.resolveConflict(item.id, true) })
+            UvdButton("Tieni entrambi", { s.resolveConflict(item.id, false) })
+            UvdButton("Annulla", { s.cancel(item.id) })
+        } else Row(m, horizontalArrangement = Arrangement.spacedBy(6.dp, if (wide) Alignment.End else Alignment.Start)) {
             val w = if (wide) Modifier else Modifier.weight(1f)
             when {
                 v.conflict -> {
@@ -372,3 +377,8 @@ private fun Status(v: ItemView) {
         Text(text, color = color, style = UvdType.secondary)
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ConflictButtons(modifier: Modifier, content: @Composable () -> Unit) =
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
