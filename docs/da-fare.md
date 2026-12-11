@@ -5,8 +5,7 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] Correggere il README su GitHub (la pagina di presentazione del progetto): aggiornarlo all'app nuova (PC Windows/Linux e telefono Android).
-- [ ] 13.4: ritirare l'app Python vecchia, solo quando l'utente dice sì.
+- [ ] Linux: rifare il pacchetto `.deb` alla versione 1.0.3 (data giusta nei video, nome AllDown, tutte le correzioni di Windows). Si fa da Linux.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 - [ ] Release su GitHub (versione con gli installatori allegati), gli installatori col nome «AllDown» sono pronti in `dist/`.
 
@@ -15,6 +14,8 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-11 · README di GitHub riscritto per AllDown (Windows, Linux, Android).
+- 2026-12-11 · Ritirata l'app Python vecchia (resta nella storia del progetto).
 - 2026-12-11 · Telefono: i video non portano più dentro la data di pubblicazione su YouTube (la Galleria li metteva sotto quell'anno): ora finiscono sotto il giorno del download. Vale anche per i video scaricati sul PC; l'audio tiene l'anno.
 - 2026-12-11 · Telefono: «Sostituisci / Tieni entrambi / Annulla» su una riga.
 - 2026-12-11 · Telefono: i download riprovano fino a 30 volte con pause, come sul PC.
