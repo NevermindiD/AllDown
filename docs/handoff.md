@@ -1,16 +1,8 @@
 # Handoff
-Aggiornato: 2026-12-11 (Windows) · Stato: app **AllDown**. Windows 1.0.3 (`dist/AllDown-1.0.3.msi`), telefono (`dist/AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`, installato sul Mi A3), Linux ancora `.deb` 1.0.2. README e LICENSES riscritti; app Python ritirata (13.4, resta nella storia git). Cartella dati interna invariata (`UniversalVideoDownloader`), di proposito.
+Aggiornato: 2026-12-11 (Linux) · Stato: app **AllDown 1.0.3** pubblicata: release `v1.0.3` su GitHub con `.msi`, `.deb` e i due `.apk`; installata e provata su Windows, Linux e telefono. App Python ritirata. Cartella dati interna invariata (`UniversalVideoDownloader`), di proposito.
 ## Next session
-Prossima sessione **su Linux**, in `~/AllDown`. Prompt dell'utente: «continua dal file docs/handoff.md, sezione Linux».
-Primo messaggio all'utente: la lista «Da fare» di `docs/da-fare.md` (regola in CLAUDE.md); poi i passi qui sotto, se li sceglie.
-## Linux — da fare nella prossima sessione
-1. In `~/AllDown`: `git pull origin master`. Controllare `git config user.email` = email anonima di GitHub (`336485757+NevermindiD@users.noreply.github.com`): il progetto è pubblico, mai l'email personale. Se `git status` mostra solo fine riga o permessi, non sono modifiche vere.
-2. JDK 21 senza permessi di amministratore: `JAVA_HOME=$(echo ~/.local/share/jdk21-dl/jdk-21*)`; `fakeroot` e `dpkg-dev` già presenti.
-3. Da `kmp/`: `./gradlew --no-daemon --no-build-cache :shared:desktopTest`, poi `:desktopApp:packageDeb` → `alldown_1.0.3_amd64.deb`. Copiarlo in `dist/` di `~/AllDown` e nella `dist/` della cartella del progetto sulla partizione Windows (come l'ultima volta), togliendo da entrambe il vecchio `alldown_1.0.2_amd64.deb`.
-4. L'utente lo installa sopra il vecchio con `apt install ./dist/alldown_1.0.3_amd64.deb` e i permessi di amministratore (dargli il comando completo pronto da incollare con `! `) e prova: avvio, motore pronto, un download, «Mostra nella cartella», cronologia ancora presente. Novità da far notare: nei video scaricati non c'è più la data di pubblicazione di YouTube; tentativi fino a 30.
-5. Spostare in «Fatte» di `docs/da-fare.md` la voce del `.deb`, commit, `git push origin master`.
-6. Se l'utente la chiede: release su GitHub `v1.0.3` con `gh release create`, allegati `AllDown-1.0.3.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk` (dalla `dist/` della partizione Windows) e il `.deb`; poi nel README togliere «(in preparazione)» dalla riga sulla pagina Releases.
-L'app Python non esiste più: niente controlli Python su Linux. Ogni correzione: test, ramo breve, merge in master, push. Mai force-push, mai dati personali nei file o nei commit, Analizza obbligatorio, l'agente non apre la GUI in primo piano.
+Primo messaggio all'utente: la lista «Da fare» di `docs/da-fare.md` (regola in CLAUDE.md). Resta solo la prova della guida iPhone (`docs/iphone.md`), che richiede un iPhone vero.
+Per una nuova versione: alzare `APP_VERSION` in `AppInfo.kt`, rifare `.msi`/`.apk` da Windows e `.deb` da Linux (`JAVA_HOME=$(echo ~/.local/share/jdk21-dl/jdk-21*)`), poi `gh release create vX.Y.Z` con i quattro file.
 ## Next goals
 1. Raccogliere l'esito delle prove a mano qui sotto e correggere ciò che non va.
 2. 13.4: ritirare l'app Python (solo dopo il sì dell'utente e le prove di installazione).
