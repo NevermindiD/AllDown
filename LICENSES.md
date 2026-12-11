@@ -1,30 +1,27 @@
-# Licenze dei Componenti Utilizzati
+# Licenze dei componenti
 
-Questo progetto integra e si basa sui seguenti strumenti e librerie open-source:
+AllDown si basa su questi programmi e librerie open source:
 
-| Componente | Ruolo | Licenza | Link Ufficiale |
+| Componente | Ruolo | Licenza | Link |
 | :--- | :--- | :--- | :--- |
-| **Python** | Linguaggio di programmazione | PSF License | https://www.python.org/ |
-| **PySide6 (Qt for Python)** | Framework interfaccia grafica desktop | LGPLv3 / Commercial | https://wiki.qt.io/Qt_for_Python |
-| **yt-dlp** | Motore di estrazione e download da piattaforme video | The Unlicense | https://github.com/yt-dlp/yt-dlp |
-| **imageio-ffmpeg** | Fornisce l'eseguibile FFmpeg quando non c'è nel sistema | BSD-2-Clause | https://github.com/imageio/imageio-ffmpeg |
-| **FFmpeg** (binario incluso da imageio-ffmpeg) | Unione dei flussi, conversioni, lettura dei metadati | GPLv3 (build del pacchetto) / LGPLv2.1+ | https://ffmpeg.org/ |
-| **SQLite** | Database locale (modulo `sqlite3` di Python) | Public Domain | https://www.sqlite.org/ |
-| **pytest** (solo sviluppo) | Test automatici | MIT License | https://docs.pytest.org/ |
+| **Kotlin**, **Compose Multiplatform** | Linguaggio e interfaccia (PC e telefono) | Apache 2.0 | https://kotlinlang.org/ · https://www.jetbrains.com/compose-multiplatform/ |
+| **AndroidX** (Room, SQLite, Material 3, …) | Database locale e componenti Android | Apache 2.0 | https://developer.android.com/jetpack/androidx |
+| **kotlinx.coroutines**, **kotlinx.serialization** | Lavoro in sottofondo, lettura dei dati di yt-dlp | Apache 2.0 | https://github.com/Kotlin |
+| **yt-dlp** | Motore di download | Unlicense | https://github.com/yt-dlp/yt-dlp |
+| **FFmpeg** | Unione dei flussi, conversioni, lettura dei file | GPL (build usate: BtbN su PC, youtubedl-android su telefono) | https://ffmpeg.org/ · https://github.com/BtbN/FFmpeg-Builds |
+| **Deno** | Esegue il JavaScript che YouTube richiede (solo PC) | MIT | https://github.com/denoland/deno |
+| **youtubedl-android** | yt-dlp e FFmpeg dentro l'app Android | GPL-3.0 | https://github.com/yausername/youtubedl-android |
+| **SQLite** | Formato del database | Pubblico dominio | https://sqlite.org/copyright.html |
 
-## Cosa cambia se distribuisci il programma ad altri
+## Come sono inclusi
 
-Usarlo a titolo personale non impone obblighi particolari. Se invece **consegni l'eseguibile a terzi** (per esempio
-creato con PyInstaller):
+- **Sul PC** yt-dlp, FFmpeg e Deno **non sono dentro l'installatore**: l'app li scarica al primo avvio dai siti
+  ufficiali e ne controlla l'integrità. Restano programmi separati, ciascuno con la sua licenza.
+- **Sul telefono** yt-dlp e FFmpeg arrivano dentro l'app tramite youtubedl-android (GPL-3.0). Chi distribuisce
+  l'APK deve rispettare la GPL: indicarne la licenza e rendere disponibile il codice sorgente, che è questo progetto
+  insieme a quello di youtubedl-android e di FFmpeg ai link sopra.
 
-- **FFmpeg**: il binario che `imageio-ffmpeg` scarica è una build che include componenti **GPL**. Distribuirlo
-  insieme al programma comporta gli obblighi della GPL: indicare la licenza, fornire il testo e offrire l'accesso al
-  codice sorgente della build (https://ffmpeg.org/ e il sito da cui il binario proviene). In alternativa non
-  includere FFmpeg e chiedere all'utente di installarlo: il programma lo cerca nel `PATH` prima di usare quello incluso.
-- **PySide6 / Qt (LGPLv3)**: va bene per un programma non commerciale a condizione che l'utente possa sostituire le
-  librerie Qt. Per questo l'eseguibile va creato in modalità **cartella** (`--onedir`), non in un unico file
-  (`--onefile`), che nasconderebbe le librerie. Allega il testo della LGPLv3 e l'indicazione che Qt è usato.
-- **yt-dlp (Unlicense)**: nessun obbligo, ma conviene citarlo.
+La finestra «Informazioni» dell'app mostra le stesse indicazioni.
 
-Tutti i software di terze parti rimangono di proprietà dei rispettivi autori.
-Questo progetto è realizzato a scopo personale e didattico nel rispetto dei termini di servizio delle piattaforme e delle normative vigenti.
+Tutti i programmi di terze parti restano di proprietà dei rispettivi autori. AllDown è realizzato a scopo personale
+e didattico; usalo solo per contenuti che hai il diritto di scaricare.

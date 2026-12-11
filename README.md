@@ -1,118 +1,89 @@
 # AllDown
 
-## Nuova versione (Kotlin)
+Scarica video da un link, li converte e tiene la cronologia. Funziona su **Windows**, **Linux** e **Android**
+con un solo codice ([Kotlin Multiplatform](https://www.jetbrains.com/kotlin-multiplatform/) e Compose).
+Il motore di download è [yt-dlp](https://github.com/yt-dlp/yt-dlp); [FFmpeg](https://ffmpeg.org/) unisce e converte.
 
-Il programma è stato rifatto da zero, con un solo codice per computer e telefono. Gli installatori pronti sono nella cartella `dist/`:
-
-- **Windows**: `dist/AllDown-1.0.2.msi`, doppio clic (si installa per il tuo utente, senza amministratore). Al primo avvio scarica da solo il motore di download.
-- **Android**: `dist/AllDown-arm64.apk` (telefoni recenti) oppure `-armeabi-v7a.apk` (telefoni più vecchi). Istruzioni passo per passo in `docs/android.md`.
-- **iPhone**: non c'è un'app; la guida con a-Shell e Comando Rapido è in `docs/iphone.md` (ancora da provare su un iPhone vero).
-- **Linux**: pacchetto `.deb` ancora da costruire (serve un PC Linux).
-
-Il resto di questo file descrive la **versione precedente** (Python), che resta nel progetto finché la nuova non la sostituisce del tutto.
-
----
-
-## Versione precedente (Python)
-
-Applicazione desktop (Windows e Linux) per analizzare un link video, scegliere la qualità e scaricarlo, con un
-convertitore audio/video e una cronologia locale. Usa [yt-dlp](https://github.com/yt-dlp/yt-dlp) come motore di
-download e [FFmpeg](https://ffmpeg.org/) per unire e convertire i flussi; l'interfaccia è in PySide6 (Qt).
+L'interfaccia è in italiano.
 
 ## Cosa fa
 
-- **Analisi del link**: riconosce la piattaforma, mostra titolo, durata, miniatura e i formati realmente disponibili.
-  Playlist, dirette e contenuti con DRM vengono segnalati invece di fallire a metà.
-- **Scelta della qualità**:
-  - *Migliore qualità automatica* (video + audio, file `.mp4`);
-  - una voce per ogni risoluzione, con il codec (H.264, VP9, AV1) quando ce n'è più di uno;
-  - *Solo audio*: MP3 (serve FFmpeg) oppure il formato originale se FFmpeg manca.
-- **Avanzamento fedele**: percentuale complessiva (video e audio separati contano come un solo download), velocità,
-  tempo residuo; barra indeterminata quando la dimensione non è nota.
-- **Coda di download** con limite di download simultanei (predefinito 2), annullamento per elemento.
-- **File già scaricato**: chiede se sostituire o tenere entrambi. Un errore di rete conserva i file parziali e
-  «Riprova» dalla cronologia riprende da dove si era fermato.
-- **Convertitore** (MP3, WAV, AAC, M4A, FLAC, OGG, Opus; MP4, MKV, WebM, AVI, MOV, GIF) con anteprima del file,
-  progresso e annullamento; non sovrascrive mai un file senza chiedere.
-- **Cronologia** in SQLite (download e conversioni) con «Apri», «Cartella», «Riprova», «Converti» e stati
-  chiari: completato, errore, annullato, interrotto, bloccato.
-- **Aggiornamento del motore** dal menu *Strumenti* (yt-dlp si rompe quando i siti cambiano: aggiornalo spesso).
-- Le preferenze (cartelle, browser per i cookie, scelte del convertitore) vengono ricordate.
+- **Analizza prima di scaricare.** Incolli un link e premi «Analizza»: l'app mostra titolo, durata, anteprima e le
+  qualità davvero disponibili. Intanto controlla il link: indirizzi camuffati, finti video che sono programmi,
+  reti private e altri trucchi vengono fermati o segnalati. Senza analisi non si scarica.
+- **Sceglie la qualità** da un menu: migliore automatica, una risoluzione precisa oppure solo audio
+  (MP3, M4A, Opus, FLAC…).
+- **Opzioni**: sottotitoli nella lingua che scegli, copertina e informazioni nel file, solo un pezzo del video
+  (da… a…), limite di velocità.
+- **Lista dei download** con quanti scaricarne insieme, annullamento, «Riprova» che riparte da dove si era fermato.
+  Se YouTube manda pezzi rovinati, l'app riprova da sola fino a 30 volte.
+- **File già presente**: chiede se sostituirlo o tenere entrambi.
+- **Controllo del file scaricato**: tipo, intestazione e contenuto devono essere davvero video o audio; un file
+  sospetto viene messo da parte (quarantena), non aperto. Non è un antivirus.
+- **Convertitore** audio e video (MP3, WAV, AAC, M4A, FLAC, OGG, Opus; MP4, MKV, WebM, AVI, MOV, GIF).
+- **Cronologia** di download e conversioni, con Apri, Mostra nella cartella (Condividi sul telefono), Riprova, Converti.
+- **Accesso con account** per i contenuti che lo richiedono: dal browser del PC oppure da un file `cookies.txt`.
+  L'app ne tiene una copia privata e non scrive mai cookie o password nei registri.
+- **Tema chiaro o scuro** che segue quello del sistema.
+- **Telefono**: condividi un link da un'altra app verso AllDown e lo analizza da solo; i video finiscono nella
+  Galleria (album «AllDown») con la data del giorno in cui li scarichi; i download continuano a schermo spento.
 
-## Installazione e avvio
+## Installazione
 
-Serve Python 3.12 o più recente. FFmpeg è incluso tramite `imageio-ffmpeg`, ma se ne hai uno nel `PATH` viene usato quello.
+Gli installatori pronti si trovano nella pagina **Releases** di questo progetto (in preparazione), oppure si
+costruiscono dal codice (vedi «Sviluppo»).
 
-**Windows** — doppio clic su `avvia.bat` (al primo avvio crea `.venv` e installa le dipendenze).
+| Sistema | File | Come |
+|---------|------|------|
+| Windows 10/11 | `AllDown-<versione>.msi` | Doppio clic. Si installa per il tuo utente, senza password di amministratore. Al primo avvio scarica da solo yt-dlp, FFmpeg e Deno dai siti ufficiali e ne controlla l'integrità. |
+| Linux (Debian, Ubuntu…) | `alldown_<versione>_amd64.deb` | `sudo apt install ./alldown_<versione>_amd64.deb`, poi apri AllDown dal menu delle applicazioni. |
+| Android 10 o più recente | `AllDown-arm64.apk` (telefoni recenti) oppure `AllDown-armeabi-v7a.apk` (più vecchi) | Apri il file sul telefono e consenti l'installazione. Guida passo per passo: [docs/android.md](docs/android.md). |
+| iPhone | — | Non c'è un'app. Una guida con a-Shell e Comandi Rapidi è in [docs/iphone.md](docs/iphone.md) (non ancora provata su un iPhone vero). |
+| macOS | — | Preparato ma non provato. |
 
-**Linux** — `./avvia.sh` (crea `.venv-linux` la prima volta).
+### Dove stanno i file
 
-**Runtime JavaScript (YouTube)**: yt-dlp ne usa uno per risolvere le protezioni di YouTube. Il programma cerca
-`deno`, poi `node`, `bun`, `quickjs`; il riquadro «JS: …» in alto mostra quale è in uso. Se compare «JS: assente»
-installa [deno](https://deno.com) o Node.js, altrimenti YouTube può mostrare pochi formati.
+| Cosa | Windows | Linux | Android |
+|------|---------|-------|---------|
+| Video scaricati (predefinito) | `Video\AllDown` | `~/Videos/AllDown` | Galleria, album «AllDown» |
+| Cronologia, preferenze, registri, quarantena | `%LOCALAPPDATA%\UniversalVideoDownloader` | `~/.local/share/UniversalVideoDownloader` | spazio privato dell'app |
 
-### Dove stanno i dati
+La cartella dei dati ha ancora il nome precedente dell'app, così chi aggiorna non perde la cronologia.
+Su Linux cartella dati e registri sono leggibili solo dal tuo utente.
 
-| Cosa | Windows | Linux |
-|------|---------|-------|
-| Download predefiniti | `Video\AllDown` | `~/Videos/AllDown` |
-| Cronologia, preferenze, log, quarantena | `%LOCALAPPDATA%\UniversalVideoDownloader` | `~/.local/share/UniversalVideoDownloader` |
+## Limiti
 
-La variabile d'ambiente `UVD_DATA_DIR` sposta tutto in un'altra cartella (utile per una copia portatile).
-Il log è in `logs/app.log` (rotazione automatica) e non contiene cookie.
-
-## Limiti e sicurezza
-
-- **Nessun programma scarica da ogni sito.** Alcuni richiedono accesso o verifica dell'età (usa «Sessione browser»:
-  i cookie vengono letti in memoria per la richiesta e non salvati), altri usano il **DRM**: in quel caso il
-  programma lo segnala e non tenta di aggirarlo.
-- **Controlli sul file scaricato**: estensione ammessa, intestazione (niente eseguibili o script camuffati), firma
-  coerente con il tipo dichiarato, leggibilità con FFmpeg e, su Windows, scansione di Microsoft Defender. Un file
-  sospetto viene spostato nella cartella di quarantena, non cancellato. **Non è un antivirus.**
-- **Indirizzi**: sono rifiutati localhost, reti private, forme IP camuffate (`2130706433`) e nomi che risolvono su
-  indirizzi privati. I reindirizzamenti non vengono controllati.
-- Usa il programma solo per contenuti che hai il diritto di scaricare.
-
-## Struttura
-
-```text
-app.py                      punto di ingresso
-avvia.bat / avvia.sh        avvio su Windows / Linux
-requirements.txt            dipendenze di esecuzione
-requirements-dev.txt        + pytest
-src/
-  config.py                 cartelle per utente (dati, log, download, quarantena)
-  logging_setup.py          log su file, gestione delle eccezioni non previste
-  core/                     logica, senza interfaccia
-    url_manager.py            validazione URL e riconoscimento piattaforma
-    video_analyzer.py         metadati e formati (yt-dlp)
-    download_manager.py       download, avanzamento, annullamento, pulizia
-    download_queue.py         coda con limite di simultanei
-    media_processor.py        FFmpeg: metadati, conversioni
-    security_guard.py         controlli sul file e quarantena
-    errors.py                 messaggi comprensibili e riconoscimento errori di rete
-    updater.py                aggiornamento di yt-dlp
-    js_runtime.py             ricerca di deno/node/bun
-    proc.py                   avvio dei programmi esterni (UTF-8, niente finestre)
-  models/video_info.py      VideoFormat, VideoMetadata, DownloadProgress
-  storage/                  SQLite: cronologia (con migrazioni), preferenze, recupero
-  ui/                       finestra, pannelli (download, coda, convertitore, cronologia), thread di lavoro
-  utils/                    formattazione, file, apertura di file e cartelle
-tests/                      suite pytest
-docs/                       specifica.md (originale), ANALISI.md, PROGRESS.md (piano di correzione)
-```
+- **Non tutti i siti si possono scaricare.** Alcuni chiedono l'accesso (usa «Accesso con account»); i contenuti
+  protetti da **DRM** vengono segnalati e l'app non prova ad aggirare la protezione.
+- Quando un sito cambia, yt-dlp smette di funzionare finché non viene aggiornato: menu ⋮ → «Aggiorna motore di download»
+  (l'app lo controlla anche da sola una volta al giorno).
+- Usa l'app solo per contenuti che hai il diritto di scaricare.
 
 ## Sviluppo
 
+Serve un JDK 21. Tutti i comandi si lanciano dalla cartella `kmp/`:
+
 ```bash
-python3 -m venv .venv-linux && .venv-linux/bin/pip install -r requirements-dev.txt
-.venv-linux/bin/python -m pytest -q          # Qt in modalità offscreen, nessuna rete, dati in cartelle temporanee
+./gradlew --no-daemon :shared:desktopTest            # test (nessuna rete: yt-dlp e FFmpeg sono simulati)
+./gradlew --no-daemon :desktopApp:packageMsi         # installatore Windows (da Windows)
+./gradlew --no-daemon :desktopApp:packageDeb         # pacchetto Linux (da Linux, serve fakeroot)
+./gradlew --no-daemon :androidApp:assembleRelease    # APK Android (serve l'Android SDK e una chiave di firma tua)
 ```
 
-(Su Windows: `.venv\Scripts\python.exe -m pytest -q`.) I test non toccano la cronologia né i download veri e non
-usano la rete: yt-dlp è sempre simulato e i file multimediali di prova li genera FFmpeg.
-Il controllo `echo $?` dopo pytest conta: un crash di Qt può avvenire dopo l'ultimo test verde.
+La chiave di firma Android si indica in `kmp/keystore.properties`, che non va mai messo nel progetto.
 
-Convenzioni: interfaccia e documentazione in italiano, codice in inglese; nessun lavoro pesante nel thread dell'interfaccia.
+```text
+kmp/
+  shared/       logica e schermate comuni (commonMain), parti per PC (desktopMain) e Android (androidMain)
+  desktopApp/   avvio dell'app per Windows e Linux, installatori
+  androidApp/   app Android (yt-dlp e FFmpeg inclusi tramite youtubedl-android)
+docs/           specifica, decisioni, guide Android e iPhone, lista delle modifiche (da-fare.md)
+```
 
-Licenze dei componenti: vedi [LICENSES.md](LICENSES.md).
+Convenzioni: interfaccia e documentazione in italiano, codice in inglese; ogni correzione arriva con il suo test.
+
+## Licenze
+
+AllDown usa programmi di altri autori con licenze proprie: yt-dlp (Unlicense), FFmpeg (GPL), Deno (MIT),
+Kotlin e Compose (Apache 2.0), youtubedl-android (GPL-3.0), SQLite (pubblico dominio). Dettagli in
+[LICENSES.md](LICENSES.md) e nella finestra «Informazioni» dell'app.
