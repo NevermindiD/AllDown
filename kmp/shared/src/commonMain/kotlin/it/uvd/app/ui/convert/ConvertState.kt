@@ -1,0 +1,333 @@
+package it.uvd.app.ui.convert
+
+import it.uvd.app.core.AUDIO_FORMATS
+import it.uvd.app.core.VIDEO_FORMATS
+import it.uvd.app.core.formatDuration
+import it.uvd.app.core.formatSize
+import it.uvd.app.core.freePath
+import it.uvd.app.db.AppSettings
+import it.uvd.app.db.HistoryDao
+import it.uvd.app.db.HistoryEntry
+import it.uvd.app.engine.ConvertEvent
+import it.uvd.app.engine.ConvertRequest
+import it.uvd.app.engine.MediaConverter
+import it.uvd.app.ui.history.FileOpener
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlin.time.TimeSource
+
+const val MSG_NO_FFMPEG = "FFmpeg non è installato: senza non posso convertire. Apri la scheda Scarica, che lo prepara da sola."
+const val MSG_UNREADABLE = "Non riesco a leggere questo file: forse non è un video o un audio."
+const val MSG_FILE_UNREADABLE = "Non riesco a leggere il file: riprova o scegline un altro."
+const val MSG_NO_STREAMS = "Questo file non contiene né video né audio."
+const val MSG_CONV_HISTORY_FAILED = "Non riesco a salvare nella cronologia: la conversione è comunque fatta."
+const val MSG_OPEN_FAILED = "Non riesco ad aprire il file: forse è stato spostato o eliminato."
+
+/** What the chosen file contains. Null width/height/duration = unknown. */
+data class MediaInfo(
+    val sizeBytes: Long, val durationSeconds: Double?, val width: Int?, val height: Int?, val hasVideo: Boolean, val hasAudio: Boolean,
+) {
+    /** "118 MB · 12:34 · 1280×720" (the size is the first part, the picture size only for files with video). */
+    val summary: String
+        get() = listOfNotNull(
+            formatSize(sizeBytes), durationSeconds?.let { formatDuration(it) },
+            if (hasVideo && width != null && height != null) "${width}×$height" else null,
+        ).joinToString(" · ")
+}
+
+/** What the screen needs from the system; desktop implements it with Swing dialogs, java.io and ffmpeg. */
+interface ConvertHost {
+    fun ffmpegAvailable(): Boolean
+    suspend fun pickFile(): String?
+    suspend fun pickFolder(current: String): String?
+    /** Reads the file header off the UI thread; null when it cannot be read as media. */
+    suspend fun probe(path: String): MediaInfo?
+    fun isFile(path: String): Boolean
+    fun exists(path: String): Boolean
+    fun fileSize(path: String): Long
+    fun delete(path: String)
+    fun warn(message: String) {}
+}
+
+enum class ConvMode { Video, Audio }
+
+sealed interface Probe {
+    data object Idle : Probe
+    data object Reading : Probe
+    data class Ready(val path: String, val info: MediaInfo) : Probe
+    data class Error(val message: String) : Probe
+}
+
+enum class ConvStatus { Conflict, Running, Done, Failed, Cancelled;
+    val isFinished get() = this == Done || this == Failed || this == Cancelled
+}
+
+data class ConvItem(
+    val id: Int, val title: String, val status: ConvStatus, val output: String, val summary: String,
+    val percent: Double? = 0.0, val eta: String? = null, val message: String = "",
+)
+
+val VIDEO_QUALITIES = listOf("high" to "Alta", "medium" to "Standard", "low" to "Rapida")
+val AUDIO_BITRATES = listOf("128k" to "128 kbps", "192k" to "192 kbps", "256k" to "256 kbps", "320k" to "320 kbps")
+
+/** Only the formats whose ffmpeg command really reads the quality setting (see buildFfmpegArgs). */
+fun qualityApplies(mode: ConvMode, format: String) =
+    if (mode == ConvMode.Video) format in setOf("mp4", "mkv", "mov", "webm") else format in setOf("mp3", "aac", "m4a", "ogg", "opus")
+
+fun fileNameOf(path: String) = path.substringAfterLast('/').substringAfterLast('\\')
+fun folderOf(path: String) = path.substring(0, maxOf(path.lastIndexOf('/'), path.lastIndexOf('\\')).coerceAtLeast(0))
+private fun join(dir: String, name: String) = if (dir.isEmpty()) name else dir.trimEnd('/', '\\') + (if ('\\' in dir) "\\" else "/") + name
+
+/** State of the Convertitore screen. Conversions run in [scope]; every one (also failed or cancelled) is recorded in history. */
+class ConvertState(
+    private val scope: CoroutineScope,
+    private val converter: MediaConverter,
+    private val history: HistoryDao,
+    private val settings: AppSettings,
+    private val host: ConvertHost,
+    private val opener: FileOpener,
+) {
+    val file = MutableStateFlow("")
+    val probe = MutableStateFlow<Probe>(Probe.Idle)
+    val mode = MutableStateFlow(ConvMode.Video)
+    val formatVideo = MutableStateFlow("mp4")
+    val formatAudio = MutableStateFlow("mp3")
+    val bitrate = MutableStateFlow("192k")
+    val quality = MutableStateFlow("medium")
+    private val dirOverride = MutableStateFlow<String?>(null)
+    val ffmpegMissing = MutableStateFlow(!host.ffmpegAvailable())
+    val items = MutableStateFlow<List<ConvItem>>(emptyList())
+    /** Counts "Converti" requests from the Cronologia, so the shell can switch to this tab. */
+    val openTick = MutableStateFlow(0)
+    /** Inline message under one row (id to text). */
+    val rowMessage = MutableStateFlow<Pair<Int, String>?>(null)
+
+    /** The folder shown in "Salva in": the remembered one, else the folder of the source file. */
+    val dir: StateFlow<String> = combine(file, dirOverride) { f, o -> o ?: folderOf(f) }.stateIn(scope, SharingStarted.Eagerly, "")
+
+    private val formatFlow get() = if (mode.value == ConvMode.Video) formatVideo else formatAudio
+    val format get() = formatFlow.value
+    fun formats() = if (mode.value == ConvMode.Video) VIDEO_FORMATS else AUDIO_FORMATS
+
+    private var nextId = 1
+    private var probeJob: Job? = null
+    private val jobs = HashMap<Int, Job>()
+    private val pending = HashMap<Int, ConvertRequest>()
+    private val sources = HashMap<Int, String>()
+    private val historyIds = HashMap<Int, Long>()
+
+    init {
+        scope.launch {
+            settings.converterDir()?.let { dirOverride.value = it }
+            settings.converterMode()?.let { m -> ConvMode.entries.firstOrNull { it.name.lowercase() == m }?.let { mode.value = it } }
+            settings.converterFormatAudio()?.takeIf { it in AUDIO_FORMATS }?.let { formatAudio.value = it }
+            settings.converterFormatVideo()?.takeIf { it in VIDEO_FORMATS }?.let { formatVideo.value = it }
+            settings.converterAudioBitrate()?.takeIf { b -> AUDIO_BITRATES.any { it.first == b } }?.let { bitrate.value = it }
+            settings.converterVideoQuality()?.takeIf { q -> VIDEO_QUALITIES.any { it.first == q } }?.let { quality.value = it }
+        }
+    }
+
+    /** Called when the screen appears: FFmpeg may have been installed meanwhile by the Scarica tab. */
+    fun refresh() { ffmpegMissing.value = !host.ffmpegAvailable() }
+
+    /** Cronologia "Converti": this file, ready to convert. */
+    fun preselect(path: String) { setFile(path); openTick.value += 1 }
+
+    fun chooseFile() {
+        scope.launch {
+            try { host.pickFile()?.let(::setFile) } catch (e: CancellationException) { throw e
+            } catch (e: Exception) { host.warn("pick failed: ${e::class.simpleName}"); unreadable() }
+        }
+    }
+
+    /** The chosen file could not be copied or read: show the message under the file field. */
+    fun unreadable() { probeJob?.cancel(); file.value = ""; probe.value = Probe.Error(MSG_FILE_UNREADABLE) }
+
+    fun setFile(raw: String) {
+        val path = raw.trim().trim('"')
+        file.value = path
+        probeJob?.cancel()
+        if (path.isEmpty() || !host.isFile(path)) { probe.value = if (path.isEmpty()) Probe.Idle else Probe.Error(MSG_UNREADABLE); return }
+        probe.value = Probe.Reading
+        refresh()
+        probeJob = scope.launch {
+            val info = host.probe(path)
+            probe.value = when {
+                info == null -> Probe.Error(MSG_UNREADABLE)
+                !info.hasVideo && !info.hasAudio -> Probe.Error(MSG_NO_STREAMS)
+                else -> {
+                    // Pick the mode the file allows; keep the user's choice when it is possible.
+                    if (mode.value == ConvMode.Video && !info.hasVideo) mode.value = ConvMode.Audio
+                    else if (mode.value == ConvMode.Audio && !info.hasAudio) mode.value = ConvMode.Video
+                    Probe.Ready(path, info)
+                }
+            }
+        }
+    }
+
+    fun setMode(m: ConvMode) { mode.value = m; save { settings.setConverterMode(m.name.lowercase()) } }
+
+    fun setFormat(f: String) {
+        formatFlow.value = f
+        save { if (mode.value == ConvMode.Video) settings.setConverterFormatVideo(f) else settings.setConverterFormatAudio(f) }
+    }
+
+    fun setBitrate(b: String) { bitrate.value = b; save { settings.setConverterAudioBitrate(b) } }
+    fun setQuality(q: String) { quality.value = q; save { settings.setConverterVideoQuality(q) } }
+
+    /** Remembered only when it differs from the source file's folder. */
+    fun setDir(v: String) {
+        val d = v.trim().takeIf { it.isNotEmpty() && it != folderOf(file.value) }
+        dirOverride.value = d
+        save { settings.setConverterDir(d) }
+    }
+
+    fun chooseFolder() { scope.launch { host.pickFolder(dir.value)?.let(::setDir) } }
+
+    private fun save(block: suspend () -> Unit) { scope.launch { block() } }
+
+    val canConvert get() = probe.value is Probe.Ready && !ffmpegMissing.value
+
+    /** Enter in the file field: converts only when everything is ready (a file is chosen and read, FFmpeg present). */
+    fun onEnter() { if (canConvert) convert() }
+
+    fun convert() {
+        refresh()
+        val p = probe.value as? Probe.Ready ?: return
+        if (ffmpegMissing.value) return
+        val fmt = format
+        val src = p.path
+        val name = fileNameOf(src).substringBeforeLast('.', fileNameOf(src))
+        var out = join(dir.value.ifEmpty { folderOf(src) }, "$name.$fmt")
+        if (out.equals(src, ignoreCase = true)) out = join(folderOf(out), "${name}_converted.$fmt")
+        val id = nextId++
+        val req = ConvertRequest(id, src, out, fmt, bitrate.value, quality.value)
+        val summary = "${fileNameOf(src).substringAfterLast('.', "").uppercase()} ➜ ${fmt.uppercase()}"
+        sources[id] = summary
+        val title = "${fileNameOf(src)} in ${fmt.uppercase()}"
+        if (host.exists(out)) {
+            pending[id] = req
+            items.update { it + ConvItem(id, title, ConvStatus.Conflict, out, summary) }
+        } else {
+            items.update { it + ConvItem(id, title, ConvStatus.Running, out, summary) }
+            start(req)
+        }
+    }
+
+    fun resolveConflict(id: Int, replace: Boolean) {
+        val req = pending.remove(id) ?: return
+        val r = if (replace) req else req.copy(outputPath = freePath(req.outputPath, host::exists))
+        items.update { l -> l.map { if (it.id == id) it.copy(status = ConvStatus.Running, output = r.outputPath) else it } }
+        start(r)
+    }
+
+    private fun start(req: ConvertRequest) {
+        val id = req.id
+        jobs[id] = scope.launch {
+            val started = TimeSource.Monotonic.markNow()
+            val summary = sources.getValue(id)
+            hist(id) {
+                history.insert(
+                    HistoryEntry(
+                        title = "Conversione: ${fileNameOf(req.outputPath)}", url = "", platform = "Convertitore", formatId = summary,
+                        status = "in_progress", createdAt = Clock.System.now().toEpochMilliseconds(), kind = "conversion", sourcePath = req.inputPath,
+                    ),
+                )
+            }?.let { historyIds[id] = it }
+            var began = false // once the converter has said anything, an incomplete output is ours to remove
+            try {
+                converter.convert(req).collect { e ->
+                    began = true
+                    when (e) {
+                        is ConvertEvent.Progress -> {
+                            val eta = e.percent?.takeIf { it >= 2 }?.let { formatDuration(started.elapsedNow().inWholeMilliseconds / 1000.0 * (100 - it) / it) }
+                            update(id) { it.copy(percent = e.percent, eta = eta) }
+                        }
+                        is ConvertEvent.Done -> finish(id, req, ConvStatus.Done, "completed", e.path)
+                        is ConvertEvent.Failed -> finish(id, req, ConvStatus.Failed, "failed", message = e.error.message)
+                        ConvertEvent.Cancelled -> finish(id, req, ConvStatus.Cancelled, "cancelled")
+                    }
+                }
+            } catch (e: CancellationException) {
+                withContext(NonCancellable) { finish(id, req, ConvStatus.Cancelled, "cancelled", deleteOutput = began) }
+                throw e
+            } catch (e: Exception) {
+                finish(id, req, ConvStatus.Failed, "failed", message = "Non sono riuscito a avviare la conversione. Controlla che FFmpeg sia installato.", deleteOutput = began)
+            } finally {
+                jobs.remove(id)
+            }
+        }
+    }
+
+    private fun update(id: Int, f: (ConvItem) -> ConvItem) = items.update { l -> l.map { if (it.id == id) f(it) else it } }
+
+    /** A database error must never stop a conversion: log it, show a note under the row and go on. */
+    private suspend fun <T> hist(id: Int, block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        host.warn("history write failed: ${e::class.simpleName}: ${e.message}")
+        rowMessage.value = id to MSG_CONV_HISTORY_FAILED
+        null
+    }
+
+    private suspend fun finish(
+        id: Int, req: ConvertRequest, status: ConvStatus, historyStatus: String, path: String? = null, message: String = "", deleteOutput: Boolean = true,
+    ) {
+        if (items.value.firstOrNull { it.id == id }?.status?.isFinished != false) return // already settled (e.g. cancel arrived twice) or removed
+        val size = if (path != null) host.fileSize(path) else 0L
+        if (path == null && deleteOutput) { // an incomplete output is never kept; an old file is only touched once ffmpeg has really started
+            try { host.delete(req.outputPath) } catch (e: Exception) { host.warn("cannot delete ${e::class.simpleName}: ${e.message}") }
+        }
+        update(id) {
+            it.copy(
+                status = status, percent = null, eta = null, message = message,
+                title = if (status == ConvStatus.Done) fileNameOf(req.outputPath) else it.title,
+                summary = if (status == ConvStatus.Done) "${req.outputPath.substringAfterLast('.').uppercase()} · ${formatSize(size)}" else it.summary,
+            )
+        }
+        historyIds[id]?.let { hid -> hist(id) { history.update(hid, historyStatus, path, if (path != null) size else null, message.ifEmpty { null }) } }
+    }
+
+    fun cancel(id: Int) {
+        if (pending.remove(id) != null) { items.update { l -> l.filter { it.id != id } }; return }
+        // Also cancel the job: before ffmpeg is registered converter.cancel does nothing; flow cancellation kills it and removes the output.
+        scope.launch {
+            converter.cancel(id)
+            withTimeoutOrNull(2_000) { jobs[id]?.join() } // normal path: the converter reports Cancelled by itself
+            jobs[id]?.cancel()
+        }
+    }
+
+    fun hasActiveWork() = items.value.any { it.status == ConvStatus.Running || it.status == ConvStatus.Conflict }
+
+    /** Window close: drops rows waiting for a choice, stops every running conversion and waits for its cleanup. */
+    suspend fun cancelAll() {
+        pending.clear()
+        items.update { l -> l.filter { it.status != ConvStatus.Conflict } }
+        val running = jobs.values.toList()
+        running.forEach { it.cancel() }
+        running.joinAll()
+    }
+
+    fun open(item: ConvItem) {
+        rowMessage.value = if (opener.exists(item.output) && opener.open(item.output)) null else item.id to MSG_OPEN_FAILED
+    }
+
+    fun remove(id: Int) { items.update { l -> l.filter { it.id != id } } }
+    fun clearFinished() { items.update { l -> l.filter { !it.status.isFinished } } }
+}

@@ -1,0 +1,216 @@
+package it.uvd.app.engine
+
+import it.uvd.app.core.AnalyzerException
+import it.uvd.app.core.DownloadProgress
+import it.uvd.app.core.MAX_PLAYLIST_SHOWN
+import it.uvd.app.core.PlaylistEntry
+import it.uvd.app.core.PlaylistException
+import it.uvd.app.core.parsePlaylistPage
+import it.uvd.app.core.UserError
+import it.uvd.app.core.YTDLP_PROGRESS_TEMPLATE
+import it.uvd.app.core.analyzeJson
+import it.uvd.app.core.isPartialDownload
+import it.uvd.app.core.parseYtDlpProgress
+import it.uvd.app.core.redactText
+import it.uvd.app.core.sanitizeFileName
+import it.uvd.app.core.titleBudget
+import it.uvd.app.core.translateError
+import it.uvd.app.core.ytDlpFormatArgs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.trySendBlocking
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.nio.charset.StandardCharsets.UTF_8
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.logging.Logger
+
+/**
+ * [VideoEngine] on the yt-dlp binary. [launcher] is the command that starts it (tests put a fake there);
+ * all engine arguments are appended to it as separate list items.
+ */
+class YtDlpEngine(
+    private val files: EngineFiles,
+    private val launcher: List<String> = listOf(files.ytDlp.toString()),
+    private val start: (List<String>) -> Process = ::startProcess, // test seam: lets a test hold the start
+) : VideoEngine {
+    private val log = Logger.getLogger("YtDlpEngine")
+    private val registry = ProcessRegistry()
+
+    private fun commonArgs(auth: AuthOptions?): List<String> = buildList {
+        add("--ignore-config"); add("--no-playlist"); add("--color"); add("never")
+        if (Files.exists(files.ffmpeg)) { add("--ffmpeg-location"); add(files.dir.toString()) }
+        if (Files.exists(files.deno)) { add("--js-runtimes"); add("deno:${files.deno}") }
+        when (auth) {
+            is AuthOptions.Browser -> { add("--cookies-from-browser"); add(auth.name) }
+            is AuthOptions.CookiesFile -> { add("--cookies"); add(auth.path) }
+            null -> {}
+        }
+    }
+
+    private class Captured(val exit: Int, val out: String, val err: String)
+
+    private suspend fun capture(args: List<String>): Captured = coroutineScope {
+        // NonCancellable: a process that did start must reach the try/finally below, which kills it
+        var started: Process? = null
+        try {
+            withContext(NonCancellable + Dispatchers.IO) { started = start(launcher + args) }
+        } catch (e: CancellationException) {
+            started?.let { withContext(NonCancellable + Dispatchers.IO) { killTree(it) } } // see download()
+            throw e
+        }
+        val p = started!!
+        try {
+            val err = async(Dispatchers.IO) { p.errorStream.readBytes().toString(UTF_8) }
+            val out = async(Dispatchers.IO) { p.inputStream.readBytes().toString(UTF_8) }
+            val o = out.await()
+            val e = err.await()
+            Captured(withContext(Dispatchers.IO) { p.waitFor() }, o, e)
+        } finally {
+            if (p.isAlive) withContext(NonCancellable + Dispatchers.IO) { killTree(p) }
+        }
+    }
+
+    override suspend fun analyze(url: String, auth: AuthOptions?): AnalysisResult {
+        log.info("analyze ${redactText(url)}")
+        // --flat-playlist: a playlist is listed without opening every video (no effect on a single video)
+        val r = capture(listOf("-J", "--flat-playlist", "--playlist-items", "1-$MAX_PLAYLIST_SHOWN") + commonArgs(auth) + url)
+        if (r.exit != 0) throw EngineException(translateError(r.err))
+        val meta = try {
+            analyzeJson(r.out, url, ffmpegAvailable = Files.exists(files.ffmpeg))
+        } catch (e: PlaylistException) {
+            throw EngineException(UserError(e.message ?: "", ""), e.playlist)
+        } catch (e: AnalyzerException) {
+            throw EngineException(UserError(e.message ?: "", ""))
+        }
+        val warnings = r.err.lines().filter { it.startsWith("WARNING:") && "javascript runtime" in it.lowercase() }
+        return AnalysisResult(meta, warnings.map { redactText(it) })
+    }
+
+    override suspend fun playlistPage(url: String, start: Int, auth: AuthOptions?): List<PlaylistEntry> {
+        log.info("playlist page $start ${redactText(url)}")
+        val r = capture(listOf("-J", "--flat-playlist", "--playlist-items", "$start-${start + MAX_PLAYLIST_SHOWN - 1}") + commonArgs(auth) + url)
+        if (r.exit != 0) throw EngineException(translateError(r.err))
+        return parsePlaylistPage(r.out)
+    }
+
+    override fun download(request: DownloadRequest): Flow<DownloadEvent> = channelFlow {
+        val dir = Path.of(request.outputDir).toAbsolutePath()
+        withContext(Dispatchers.IO) { Files.createDirectories(dir) }
+        val windows = files.os == Os.WINDOWS
+        val title = sanitizeFileName(request.title, titleBudget(dir.toString(), windows))
+        val base = "$title [${request.videoId}]"
+        val stem = "$dir${File.separator}$base${request.nameSuffix}".replace("%", "%%") // % is special in -o
+        val template = "$stem.%(ext)s"
+        val args = buildList {
+            addAll(commonArgs(request.auth))
+            addAll(ytDlpFormatArgs(request.kind, request.formatId, if (Files.exists(files.ffmpeg)) request.options else request.options.withoutFfmpeg(), request.sourceExt))
+            addAll(listOf("--newline", "--progress", "--progress-template", YTDLP_PROGRESS_TEMPLATE))
+            // YouTube servers sometimes send truncated pieces several times in a row: insist longer, with growing pauses (1s..8s)
+            addAll(listOf("--retries", "30", "--retry-sleep", "exp=1:8"))
+            addAll(listOf("--print", "after_move:filepath", "-o", template))
+            add(if (request.overwrite) "--force-overwrites" else "--no-overwrites")
+            add(request.url)
+        }
+        log.info("download ${request.id} ${redactText(request.url)}")
+        fun cleanPartials() {
+            Files.newDirectoryStream(dir).use { ds ->
+                for (f in ds) {
+                    val n = f.fileName.toString()
+                    if (Files.isRegularFile(f) && n.startsWith("$base${request.nameSuffix}.") && isPartialDownload(n, request.videoId)) Files.deleteIfExists(f)
+                }
+            }
+        }
+
+        // withContext rethrows the cancellation on return even under NonCancellable, so keep the process in a var to kill it then
+        var started: Process? = null
+        try {
+            withContext(NonCancellable + Dispatchers.IO) { started = start(launcher + args) }
+        } catch (e: CancellationException) {
+            started?.let { withContext(NonCancellable + Dispatchers.IO) { killTree(it); cleanPartials() } }
+            throw e
+        }
+        val p = started!!
+        registry.add(request.id, p)
+        if (!isActive) { // cancelled right after the start returned: kill it at once
+            registry.remove(request.id)
+            withContext(NonCancellable + Dispatchers.IO) { killTree(p); cleanPartials() }
+            throw CancellationException("cancelled during start")
+        }
+        val err = TailBuffer()
+        var finalPath: String? = null
+        val errJob = launch(Dispatchers.IO) { p.errorStream.bufferedReader(UTF_8).forEachLine { err.addLine(it) } }
+        val outJob = launch(Dispatchers.IO) {
+            var phase = 0
+            var last = -1.0
+            var merging = false
+            p.inputStream.bufferedReader(UTF_8).forEachLine { line ->
+                val pr: DownloadProgress? = parseYtDlpProgress(line)
+                if (pr != null) {
+                    if (pr.percent < last) phase++
+                    last = pr.percent
+                    trySendBlocking(DownloadEvent.Progress(pr.percent, pr.speed, pr.eta, phase + 1))
+                } else if (line.startsWith("[Merger]") || line.startsWith("[ExtractAudio]")) {
+                    if (!merging) { merging = true; trySendBlocking(DownloadEvent.Merging) }
+                } else if (line.isNotBlank() && runCatching { Files.isRegularFile(Path.of(line.trim())) }.getOrDefault(false)) {
+                    finalPath = line.trim()
+                }
+            }
+        }
+        val exit = try {
+            outJob.join(); errJob.join()
+            withContext(Dispatchers.IO) { p.waitFor() }
+        } catch (e: CancellationException) {
+            withContext(NonCancellable + Dispatchers.IO) { killTree(p); cleanPartials() }
+            throw e
+        } finally {
+            registry.remove(request.id)
+        }
+        if (registry.wasCancelled(request.id)) {
+            withContext(Dispatchers.IO) { cleanPartials() }
+            send(DownloadEvent.Cancelled)
+            return@channelFlow
+        }
+        val done = finalPath
+        if (exit == 0 && done != null) {
+            send(DownloadEvent.Done(done))
+        } else {
+            log.warning("download ${request.id} failed, exit $exit")
+            send(DownloadEvent.Failed(translateError(err.toString())))
+        }
+    }
+
+    override suspend fun cancel(id: Int) = withContext(Dispatchers.IO) { registry.cancel(id) }
+
+    override suspend fun version(): String? = try {
+        capture(listOf("--version")).takeIf { it.exit == 0 }?.out?.trim()?.ifEmpty { null }
+    } catch (e: java.io.IOException) {
+        log.warning("version check failed: ${e.message}")
+        null
+    }
+
+    override suspend fun update(): UpdateResult {
+        val before = version()
+        val r = try { capture(listOf("-U")) } catch (e: java.io.IOException) {
+            return UpdateResult(before, before, UserError("Non riesco ad avviare yt-dlp per aggiornarlo.", e.message ?: ""))
+        }
+        withContext(Dispatchers.IO) {
+            try { Files.deleteIfExists(files.ytDlp.resolveSibling(files.ytDlp.fileName.toString() + ".old")) } // may stay locked on Windows
+            catch (e: java.io.IOException) { log.warning("cannot delete the old yt-dlp: ${e.message}") }
+        }
+        val after = version()
+        val error = if (r.exit != 0 && after == before) {
+            log.warning("update failed, exit ${r.exit}")
+            UserError("Aggiornamento di yt-dlp non riuscito: il vecchio continua a funzionare.", redactText((r.err.ifBlank { r.out }).trim().takeLast(500)))
+        } else null
+        return UpdateResult(before, after, error)
+    }
+}

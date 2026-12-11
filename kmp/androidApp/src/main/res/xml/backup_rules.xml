@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: history, cookies and quarantined files stay on the device. -->
+<full-backup-content>
+    <exclude domain="database" path="." />
+    <exclude domain="file" path="cookies.txt" />
+    <exclude domain="file" path="quarantine" />
+</full-backup-content>

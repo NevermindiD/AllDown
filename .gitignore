@@ -1,0 +1,39 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+downloads/
+temp/
+logs/
+.pytest_cache/
+*.spec
+dist/
+build/
+.venv-linux/
+
+# Claude Code (stato locale dell'obiettivo autonomo)
+.claude/obiettivi/
+.claude/settings.local.json
+
+# file personali, fuori da git
+comando chat.txt
+*.log
+quarantine/
+*.lnk
+
+# The PyInstaller spec is source, not a build artifact
+!packaging/uvd.spec
+.codegraph/
+
+# Kotlin Multiplatform build output
+kmp/.gradle/
+kmp/build/
+kmp/**/build/
+kmp/local.properties
+kmp/.kotlin/
+
+# Release signing (local only, never commit)
+kmp/keystore.properties
+*.jks
+*.keystore

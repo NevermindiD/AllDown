@@ -1,0 +1,2 @@
+# Windows batch files need CRLF: with LF only, cmd.exe can miss labels such as :errore
+*.bat text eol=crlf

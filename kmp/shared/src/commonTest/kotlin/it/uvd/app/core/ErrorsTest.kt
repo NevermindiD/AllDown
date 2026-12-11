@@ -1,0 +1,63 @@
+package it.uvd.app.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class ErrorsTest {
+    private val cases = listOf(
+        "ERROR: [youtube] x: Private video. Sign in" to "privato",
+        "ERROR: Failed to decrypt with DPAPI" to "blocco di sicurezza",
+        "Instagram sent an empty media response" to "Instagram chiede l'accesso",
+        "ERROR: [twitter] 123: No video could be found in this tweet" to "Non trovo nessun video",
+        "could not find chrome cookies database" to "Non trovo i dati di accesso",
+        "sqlite3.OperationalError: database is locked" to "Chiudilo",
+        "ERROR: Sign in to confirm your age" to "verifica dell'età",
+        "Sign in to confirm you're not a bot" to "robot",
+        "ERROR: Video unavailable" to "non è più disponibile",
+        "This video is not available in your country" to "restrizioni geografiche",
+        "ERROR: DRM protected" to "DRM",
+        "Unsupported URL: https://x" to "non è supportato",
+        "HTTP Error 403: Forbidden" to "403",
+        "HTTP Error 404: Not Found" to "404",
+        "HTTP Error 429: Too Many Requests" to "429",
+        "The read operation timed out" to "Timeout",
+        "[Errno -2] Name or service not known" to "trovare il sito",
+        "OSError: [Errno 28] No space left on device" to "Spazio sul disco",
+        "ERROR: ffmpeg not found. Please install" to "Manca FFmpeg",
+    )
+
+    @Test fun knownErrorsGetFriendlyMessages() {
+        for ((raw, expected) in cases) assertTrue(expected in translateError(raw).message, raw)
+    }
+
+    @Test fun commonErrorsTellWhatToDo() {
+        for (raw in cases.map { it.first }.filter { "DRM" !in it && "Video unavailable" !in it }) {
+            val m = translateError(raw).message
+            assertTrue(listOf("Riprova", "riprova", "Controlla", "Scegli", "scegli", "Libera", "Installalo", "Aspetta", "Chiudilo", "Prova", "Copia").any { it in m }, "$raw -> $m")
+        }
+    }
+
+    @Test fun unknownErrorIsGenericButDetailKept() {
+        val e = translateError("ERROR: something odd happened; please report this issue on github")
+        assertEquals("something odd happened", e.detail)
+        assertTrue("Mostra dettagli" in e.message)
+    }
+
+    @Test fun detailIsRedacted() {
+        val e = translateError("ERROR: weird failure at https://us02web.zoom.us/rec/share/abc?pwd=XyZ123")
+        assertTrue("pwd=***" in e.detail && "XyZ123" !in e.detail + e.message)
+    }
+
+    @Test fun networkErrorsAreRecognized() {
+        for (m in listOf("The read operation timed out", "Connection reset by peer", "HTTP Error 503: Service Unavailable",
+            "[Errno -3] Temporary failure in name resolution", "IncompleteRead(1000 bytes read)", "Unable to download webpage")) assertTrue(isNetworkError(m), m)
+    }
+
+    @Test fun permanentErrorsAreNotNetworkErrors() {
+        for (m in listOf("ERROR: Video unavailable", "HTTP Error 403: Forbidden", "HTTP Error 404: Not Found", "Private video",
+            "No space left on device", "Unsupported URL: https://x", "boom",
+            "Unable to download webpage: HTTP Error 404: Not Found", "unable to download video data: HTTP Error 403: Forbidden")) assertFalse(isNetworkError(m), m)
+    }
+}

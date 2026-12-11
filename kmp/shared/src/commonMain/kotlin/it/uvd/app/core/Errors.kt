@@ -1,0 +1,131 @@
+package it.uvd.app.core
+
+/** [message] is short, plain Italian and says what to do; [detail] is the technical text for "Mostra dettagli". */
+data class UserError(val message: String, val detail: String)
+
+private class Rule(val message: String, val any: List<String> = emptyList(), val all: List<String> = emptyList()) {
+    fun matches(lower: String) = (any.isEmpty() || any.any { it in lower }) && all.all { it in lower }
+}
+
+// Order matters: the first match wins.
+private val RULES = listOf(
+    Rule(
+        "Non riesco a leggere l'accesso da questo browser (blocco di sicurezza di Windows). " +
+            "Scegli Firefox in «Accesso con account», oppure carica un file cookies.txt.",
+        any = listOf("dpapi", "could not decrypt", "failed to decrypt"),
+    ),
+    Rule(
+        "Non trovo i dati di accesso del browser scelto. Controlla che sia installato, oppure scegli Firefox o un file cookies.txt.",
+        all = listOf("could not find", "cookies database"),
+    ),
+    Rule(
+        "Il browser aperto sta usando i suoi dati di accesso. Chiudilo e riprova, oppure scegli Firefox o un file cookies.txt.",
+        any = listOf("database is locked"),
+    ),
+    Rule(
+        "Manca FFmpeg, il programma che unisce e converte i file. Installalo e riprova, oppure scegli una qualità che non ne ha bisogno.",
+        any = listOf("ffmpeg not found", "ffmpeg is not installed", "ffprobe and ffmpeg not found", "ffmpeg: not found"),
+    ),
+    Rule(
+        "Instagram chiede l'accesso per mostrare questo contenuto. Scegli un browser dove hai già fatto l'accesso a Instagram " +
+            "in «Accesso con account», oppure carica un file cookies.txt.",
+        any = listOf("empty media response", "csrf token"),
+    ),
+    Rule(
+        "Non trovo nessun video in questo post di X (potrebbe avere solo testo o immagini, oppure richiedere l'accesso). " +
+            "Se serve l'accesso, scegli il tuo browser in «Accesso con account».",
+        any = listOf("no video could be found"),
+    ),
+    Rule(
+        "Questo video è privato. Accedi con il tuo account nel browser, poi scegli quel browser in «Accesso con account» e riprova.",
+        any = listOf("private video", "login required", "this video is only available for registered users"),
+    ),
+    Rule(
+        "Il video richiede la verifica dell'età. Accedi nel tuo browser, poi scegli quel browser in «Accesso con account» e riprova.",
+        any = listOf("confirm your age"),
+    ),
+    Rule(
+        "Il sito chiede di verificare che non sei un robot. Apri il video nel browser, poi scegli quel browser in «Accesso con account» e riprova.",
+        any = listOf("not a bot", "captcha"),
+    ),
+    Rule(
+        "Il video non è più disponibile o è stato rimosso. Controlla il link.",
+        any = listOf("video unavailable"),
+    ),
+    Rule(
+        "Questo video non è disponibile nel tuo paese (restrizioni geografiche). Prova con un altro link.",
+        any = listOf("not available in your country", "geo restricted", "geographic", "geo-restricted"),
+    ),
+    Rule(
+        "Il contenuto è protetto da DRM e non si può scaricare.",
+        any = listOf("drm"),
+    ),
+    Rule(
+        "Questo link non è supportato. Copia il link della pagina del video e riprova.",
+        any = listOf("unsupported url"),
+    ),
+    Rule(
+        "Il sito ha negato l'accesso (errore 403). Scegli il tuo browser in «Accesso con account» e riprova.",
+        all = listOf("403", "forbidden"),
+    ),
+    Rule(
+        "Contenuto non trovato (errore 404). Controlla che il link sia giusto.",
+        all = listOf("404", "not found"),
+    ),
+    Rule(
+        "Troppe richieste in poco tempo (errore 429). Aspetta qualche minuto e riprova.",
+        any = listOf("429", "too many requests"),
+    ),
+    Rule(
+        "Il sito non risponde in tempo (Timeout di rete). Controlla la connessione a internet e riprova.",
+        any = listOf("timed out", "timeout"),
+    ),
+    Rule(
+        "Il sito ha rifiutato la connessione. Riprova tra qualche minuto.",
+        any = listOf("connection refused"),
+    ),
+    Rule(
+        "La connessione si è interrotta durante il trasferimento. Riprova.",
+        any = listOf("connection reset"),
+    ),
+    Rule(
+        "Non riesco a trovare il sito. Controlla il link e la connessione a internet.",
+        any = listOf("name or service not known", "nodename nor servname provided", "getaddrinfo failed", "temporary failure in name resolution"),
+    ),
+    Rule(
+        "Non riesco ad aprire la pagina del video. Controlla la connessione a internet e riprova.",
+        any = listOf("unable to download webpage"),
+    ),
+    Rule(
+        "Spazio sul disco insufficiente. Libera spazio o scegli un'altra cartella e riprova.",
+        any = listOf("no space left on device", "not enough space"),
+    ),
+)
+
+private const val FALLBACK = "Qualcosa è andato storto. Riprova; se succede ancora apri «Mostra dettagli»."
+
+fun translateError(raw: String): UserError {
+    val lower = raw.lowercase()
+    val detail = redactText(raw.replace("ERROR: ", "").split("; please report")[0].trim())
+    val rule = RULES.firstOrNull { it.matches(lower) }
+    return UserError(rule?.message ?: FALLBACK, detail)
+}
+
+private val NETWORK_MARKERS = listOf(
+    "timed out", "timeout", "connection reset", "connection refused", "connection aborted",
+    "connection broken", "temporary failure in name resolution", "name or service not known",
+    "network is unreachable", "incomplete read", "incompleteread", "remote end closed", "unable to download",
+    "http error 5", "read error", "ssl", "eof occurred",
+)
+
+private val PERMANENT_MARKERS = listOf(
+    "http error 400", "http error 401", "http error 403", "http error 404", "http error 410", "forbidden",
+    "not found", "private", "video unavailable", "unsupported url", "drm", "sign in", "no space left",
+)
+
+/** True for errors a new attempt may fix; a message that also names a permanent cause is not retryable. */
+fun isNetworkError(raw: String): Boolean {
+    val lower = raw.lowercase()
+    if (PERMANENT_MARKERS.any { it in lower }) return false
+    return NETWORK_MARKERS.any { it in lower }
+}
