@@ -5,7 +5,7 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] Telefono: sistemare il Convertitore (chiedere all'utente cosa non va o cosa vuole diverso, poi provarlo sul telefono).
+- [ ] Telefono: sistemare il Convertitore. Problema segnalato dall'utente: **non trova il file** da convertire. Riprodurre sul telefono, correggere, provare.
 - [ ] Convertitore più completo, su PC e telefono (chiedere all'utente quali funzioni vuole: per esempio taglio, qualità, risoluzione, più file insieme).
 - [ ] Stima del peso del file prima di scaricare o convertire (es. «circa 85 MB»), in base alla qualità e alle opzioni scelte.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
