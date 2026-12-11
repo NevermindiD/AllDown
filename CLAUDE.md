@@ -35,6 +35,7 @@ Comandi, sempre da `kmp/` e con `JAVA_HOME=$HOME/AppData/Local/Programs/jdk-21`:
 - Regole tecniche: `docs/spike.md`; scelte approvate: `docs/decisioni.md`.
 
 ## Regole
+- **Il progetto è pubblico** (GitHub `NevermindiD/AllDown`, remote `origin`): mai email personale, nome utente del PC, seriali, percorsi personali o dati dell'utente nei file o nei commit. Commit solo con l'email anonima già impostata in questa cartella (`git config user.email`). Il vecchio progetto privato (remote `privato`, ramo `master-privato`) è solo archivio: non ci si lavora e non si fa push.
 - Interfaccia e documentazione in **italiano**; codice, nomi e commenti brevi in **inglese**.
 - Un task alla volta, nell'ordine di `docs/PROGRESS.md`; ogni correzione arriva con il suo test.
 - Mai lavoro pesante (rete, FFmpeg, disco) nel thread della UI: sempre un `QThread`.
