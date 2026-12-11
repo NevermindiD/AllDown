@@ -1,20 +1,14 @@
 # Handoff
-Aggiornato: 2026-12-11 (Windows) · Stato: PC Windows alla versione 1.0.2 (FFmpeg da GitHub, «Mostra nella cartella» giusta, download più tenaci), telefono con la lista download ordinata; installatori aggiornati in `dist/` della partizione Windows (il `.deb` è ancora 1.0.0). Il progetto ora è **pubblico**: https://github.com/NevermindiD/AllDown. Il vecchio repo privato `video-download` è solo archivio.
+Aggiornato: 2026-12-11 (Linux) · Stato: l'app si chiama **AllDown** ovunque (cartella dati interna invariata: `UniversalVideoDownloader`, di proposito). Linux: `.deb` 1.0.2 `alldown_1.0.2_amd64.deb` installato e provato dall'utente (avvio, download, «Mostra nella cartella», tema, trascinamento: ok); app Python legacy su Linux: 316 test verdi. `~/video-download` cestinata. `.msi` e `.apk` in `dist/` hanno ancora il vecchio nome.
 ## Next session
-Prossima sessione **su Linux**. Prompt dell'utente: «scarica https://github.com/NevermindiD/AllDown in ~/AllDown e continua dal file docs/handoff.md, sezione Linux».
+Prossima sessione **su Windows**, nella cartella del progetto (remote `origin` = AllDown). Prompt dell'utente: «continua dal file docs/handoff.md, sezione Windows».
 Primo messaggio all'utente: la lista «Da fare» di `docs/da-fare.md` (regola in CLAUDE.md), poi i passi qui sotto.
-## Linux — da fare nella prossima sessione
-Preparazione (una volta sola):
-1. `git clone https://github.com/NevermindiD/AllDown ~/AllDown` e lavorare **solo** lì. La vecchia `~/video-download` punta al repo privato: non usarla più e non farci push; quando tutto funziona, chiedere all'utente se cancellarla.
-2. In `~/AllDown`: `git config user.name NevermindiD` e `git config user.email 336485757+NevermindiD@users.noreply.github.com`. Il progetto è pubblico: mai email personale, nome utente, seriali o percorsi personali nei file o nei commit.
-3. JDK 21 già presente senza permessi di amministratore: `JAVA_HOME=$(echo ~/.local/share/jdk21-dl/jdk-21*)`; `fakeroot` e `dpkg-dev` già presenti.
-Lavoro (voci di `docs/da-fare.md`, chiedere all'utente quali):
-4. Da `kmp/`: `./gradlew --no-daemon --no-build-cache :shared:desktopTest`, poi `:desktopApp:packageDeb` → `.deb` 1.0.2 in `dist/` (e copia nella `dist/` della partizione Windows, come l'ultima volta). L'utente lo installa con il comando di amministratore che gli dai (`! ...`) e prova: avvio, motore pronto in meno di un minuto, download, «Mostra nella cartella».
-5. Tema chiaro/scuro (`system/LinuxTheme.kt`): l'utente cambia tema di sistema con l'app aperta, deve seguirlo.
-6. Trascinamento sul Convertitore che «si blocca un attimo» (GNOME Wayland → XWayland): chiedere se il file arriva e quanto dura; correggere solo se è lungo.
-7. App Python legacy, solo controllo: serve `python3.14-venv` (lo installa l'utente), poi `python3 -m venv .venv-linux && .venv-linux/bin/pip install -r requirements-dev.txt && .venv-linux/bin/python -m pytest -q`.
-8. Dopo il `.deb`: release su GitHub (punto «Release» di da-fare), solo se l'utente la chiede: tag `v1.0.2`, allegati `.msi`, `.apk` (arm64 e armeabi-v7a), `.deb`.
-Ogni correzione: test, ramo breve, merge in master, `git push origin master` (= AllDown). Mai force-push, mai cookie/credenziali nei log, Analizza obbligatorio, l'agente non apre la GUI in primo piano.
+## Windows — da fare nella prossima sessione
+1. `git pull origin master` (da Linux la cartella sembrava piena di modifiche: erano solo fine riga e permessi visti da Linux; se `git status` su Windows mostra modifiche vere, chiedere prima di toccarle).
+2. Da `kmp/`: `:desktopApp:packageMsi` e `:androidApp:assembleRelease` → in `dist/` con i nomi nuovi `AllDown-1.0.2.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`; togliere da `dist/` i file col vecchio nome (anche `universal-video-downloader_1.0.2_amd64.deb`). Il `.msi` ha lo stesso `upgradeUuid`: deve sostituire la vecchia installazione senza doppioni (da far verificare all'utente: una sola voce nel menu Start, cronologia presente).
+3. Telefono: installare il nuovo `.apk` sopra il vecchio (stessa chiave di firma): nome «AllDown», cronologia presente; nuovi video nell'album «AllDown».
+4. Poi le voci telefono di `docs/da-fare.md` (data in Galleria, «Tieni entrambi», tentativi) e la Release, solo se l'utente le sceglie.
+Ogni correzione: test, ramo breve, merge in master, `git push origin master`. Mai force-push, mai dati personali nei file o nei commit.
 ## Next goals
 1. Raccogliere l'esito delle prove a mano qui sotto e correggere ciò che non va.
 2. 13.4: ritirare l'app Python (solo dopo il sì dell'utente e le prove di installazione).
