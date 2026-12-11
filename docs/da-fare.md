@@ -9,7 +9,8 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 - [ ] Telefono: i video scaricati devono finire nella Galleria con la data del giorno in cui li hai scaricati (probabile causa: la data presa è quella di pubblicazione del video su YouTube, quindi finiscono in fondo alla Galleria).
 - [ ] Telefono: quando un file esiste già, il pulsante «Tieni entrambi» va su due righe (si legge, ma è brutto).
 - [ ] Telefono: i download non riprovano più a lungo come sul PC (sul PC: fino a 30 tentativi con pause). Portare la stessa tenacia su Android.
-- [ ] Linux: rifare il pacchetto `.deb` con le novità della versione 1.0.2 (FFmpeg da GitHub, «Mostra nella cartella», download più tenaci). Si fa da Linux.
+- [ ] Windows e Android: ricostruire gli installatori `.msi` e `.apk` con il nome nuovo «AllDown» (file `AllDown-…`).
+- [ ] Linux: provare a mano il nuovo pacchetto `alldown_1.0.2_amd64.deb` (avvio, motore pronto in meno di un minuto, download, «Mostra nella cartella»).
 - [ ] Linux: riprovare il tema chiaro/scuro che segue il sistema.
 - [ ] Linux: trascinando un file sul Convertitore la finestra «si blocca un attimo»: chiedere all'utente se il file arriva comunque e quanto dura.
 - [ ] Linux: controllo dell'app Python vecchia (manca `python3.14-venv`, lo installa l'utente).
@@ -23,6 +24,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-11 · L'app ora si chiama «AllDown» ovunque (menu, finestra, installatori, telefono, cartella dei download); cronologia e impostazioni restano dove sono. Nuovo pacchetto Linux `alldown_1.0.2_amd64.deb` (va provato a mano). Windows e Android prendono il nome nuovo alla prossima ricostruzione degli installatori.
 - 2026-12-11 · Pulizia: cancellati «ISTRUZIONI WINDOWS.txt» e la cartella «claude» (copia doppia del progetto, niente di non salvato).
 - 2026-12-11 · Il lavoro continua su AllDown (pubblico); il progetto vecchio resta archivio privato.
 - 2026-12-11 · Creato il progetto pubblico AllDown (copia pulita, senza email personale).

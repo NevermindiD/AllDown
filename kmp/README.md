@@ -1,4 +1,4 @@
-# Universal Video Downloader — progetto Kotlin Multiplatform
+# AllDown — progetto Kotlin Multiplatform
 
 Progetto vuoto (task 10.1): una finestra desktop e un APK Android che mostrano solo il titolo.
 Moduli: `shared` (interfaccia Compose comune), `desktopApp` (Windows/Linux/macOS), `androidApp`.

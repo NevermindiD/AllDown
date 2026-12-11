@@ -5,5 +5,5 @@ import kotlin.test.assertEquals
 
 class AppTest {
     @Test
-    fun appName() = assertEquals("Universal Video Downloader", APP_NAME)
+    fun appName() = assertEquals("AllDown", APP_NAME)
 }

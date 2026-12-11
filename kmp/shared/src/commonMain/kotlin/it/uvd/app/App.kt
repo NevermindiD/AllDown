@@ -7,7 +7,7 @@ import it.uvd.app.ui.UvdTheme
 import it.uvd.app.ui.download.DownloadState
 import it.uvd.app.ui.history.HistoryState
 
-const val APP_NAME = "Universal Video Downloader"
+const val APP_NAME = "AllDown"
 
 @Composable
 fun App(

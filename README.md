@@ -1,11 +1,11 @@
-# Universal Video Downloader
+# AllDown
 
 ## Nuova versione (Kotlin)
 
 Il programma è stato rifatto da zero, con un solo codice per computer e telefono. Gli installatori pronti sono nella cartella `dist/`:
 
-- **Windows**: `dist/Universal Video Downloader-1.0.0.msi`, doppio clic (si installa per il tuo utente, senza amministratore). Al primo avvio scarica da solo il motore di download.
-- **Android**: `dist/UniversalVideoDownloader-arm64.apk` (telefoni recenti) oppure `-armeabi-v7a.apk` (telefoni più vecchi). Istruzioni passo per passo in `docs/android.md`.
+- **Windows**: `dist/AllDown-1.0.2.msi`, doppio clic (si installa per il tuo utente, senza amministratore). Al primo avvio scarica da solo il motore di download.
+- **Android**: `dist/AllDown-arm64.apk` (telefoni recenti) oppure `-armeabi-v7a.apk` (telefoni più vecchi). Istruzioni passo per passo in `docs/android.md`.
 - **iPhone**: non c'è un'app; la guida con a-Shell e Comando Rapido è in `docs/iphone.md` (ancora da provare su un iPhone vero).
 - **Linux**: pacchetto `.deb` ancora da costruire (serve un PC Linux).
 
@@ -55,7 +55,7 @@ installa [deno](https://deno.com) o Node.js, altrimenti YouTube può mostrare po
 
 | Cosa | Windows | Linux |
 |------|---------|-------|
-| Download predefiniti | `Video\Universal Video Downloader` | `~/Videos/Universal Video Downloader` |
+| Download predefiniti | `Video\AllDown` | `~/Videos/AllDown` |
 | Cronologia, preferenze, log, quarantena | `%LOCALAPPDATA%\UniversalVideoDownloader` | `~/.local/share/UniversalVideoDownloader` |
 
 La variabile d'ambiente `UVD_DATA_DIR` sposta tutto in un'altra cartella (utile per una copia portatile).

@@ -18,10 +18,10 @@ class DownloadLinesTest {
     }
 
     @Test fun galleryFolders() {
-        assertEquals("Movies/Universal Video Downloader", galleryTarget("a [id].mp4").relativePath)
+        assertEquals("Movies/AllDown", galleryTarget("a [id].mp4").relativePath)
         assertEquals("video/x-matroska", galleryTarget("a.MKV").mime)
         val a = galleryTarget("song.mp3")
-        assertEquals(true, a.audio); assertEquals("Music/Universal Video Downloader", a.relativePath); assertEquals("audio/mpeg", a.mime)
+        assertEquals(true, a.audio); assertEquals("Music/AllDown", a.relativePath); assertEquals("audio/mpeg", a.mime)
     }
 
     @Test fun sharedTextLink() {

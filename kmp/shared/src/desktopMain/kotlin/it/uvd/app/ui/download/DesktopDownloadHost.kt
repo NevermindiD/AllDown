@@ -34,7 +34,7 @@ class DesktopDownloadHost(
     private val opener = PlatformFileOpener()
     override val os = System.getProperty("os.name").lowercase().let { if ("win" in it) Os.Windows else if ("mac" in it) Os.MacOs else Os.Linux }
 
-    override fun defaultDir() = File(System.getProperty("user.home"), "Videos/Universal Video Downloader").path
+    override fun defaultDir() = File(System.getProperty("user.home"), "Videos/AllDown").path
 
     // Swing dialogs must run on the AWT thread; the caller's coroutine waits meanwhile.
     private suspend fun choose(configure: JFileChooser.() -> Unit): String? = withContext(Dispatchers.IO) {

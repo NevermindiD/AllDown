@@ -1,4 +1,4 @@
-# Universal Video Downloader sul telefono Android
+# AllDown sul telefono Android
 
 Questa guida spiega come mettere l'app sul telefono, senza passare dal Play Store.
 
@@ -6,8 +6,8 @@ Questa guida spiega come mettere l'app sul telefono, senza passare dal Play Stor
 
 Nella cartella `dist` del progetto trovi due file:
 
-- `UniversalVideoDownloader-arm64.apk`: è quello giusto per quasi tutti i telefoni (anche il tuo).
-- `UniversalVideoDownloader-armeabi-v7a.apk`: solo per telefoni molto vecchi. Se non sei sicuro, usa il primo.
+- `AllDown-arm64.apk`: è quello giusto per quasi tutti i telefoni (anche il tuo).
+- `AllDown-armeabi-v7a.apk`: solo per telefoni molto vecchi. Se non sei sicuro, usa il primo.
 
 ## 2. Installare l'app
 
@@ -25,7 +25,7 @@ Nella cartella `dist` del progetto trovi due file:
 ## 4. Scaricare da YouTube (o da altri siti)
 
 1. Nell'app di YouTube apri il video e tocca **Condividi**.
-2. Nell'elenco scegli **Universal Video Downloader**.
+2. Nell'elenco scegli **AllDown**.
 3. L'app si apre e analizza il link da sola. Scegli la qualità e tocca **Scarica**.
 4. Puoi spegnere lo schermo: il download continua e una notifica mostra l'avanzamento.
 

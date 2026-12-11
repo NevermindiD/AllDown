@@ -3,7 +3,7 @@ package it.uvd.app.core
 /** Where a finished file goes in the phone gallery (MediaStore). */
 data class GalleryTarget(val audio: Boolean, val relativePath: String, val mime: String)
 
-private const val GALLERY_FOLDER = "Universal Video Downloader"
+private const val GALLERY_FOLDER = "AllDown"
 private val AUDIO_MIME = mapOf(
     "mp3" to "audio/mpeg", "m4a" to "audio/mp4", "aac" to "audio/aac", "flac" to "audio/flac", "wav" to "audio/wav",
     "ogg" to "audio/ogg", "opus" to "audio/ogg", "weba" to "audio/webm", "mka" to "audio/x-matroska", "m4b" to "audio/mp4",
@@ -13,7 +13,7 @@ private val VIDEO_MIME = mapOf(
     "3gp" to "video/3gpp", "avi" to "video/x-msvideo", "flv" to "video/x-flv", "ts" to "video/mp2t",
 )
 
-/** Audio goes to Music, video to Movies, both inside "Universal Video Downloader". */
+/** Audio goes to Music, video to Movies, both inside "AllDown". */
 fun galleryTarget(fileName: String): GalleryTarget {
     val ext = fileName.substringAfterLast('.', "").lowercase()
     val audio = ext in AUDIO_MIME

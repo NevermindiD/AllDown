@@ -29,7 +29,7 @@ interface HttpFetcher {
 
 class JdkHttpFetcher : HttpFetcher {
     private val client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.ALWAYS).build()
-    private fun req(url: String) = HttpRequest.newBuilder(URI.create(url)).header("User-Agent", "UniversalVideoDownloader")
+    private fun req(url: String) = HttpRequest.newBuilder(URI.create(url)).header("User-Agent", "AllDown")
 
     override fun text(url: String): String? {
         val r = client.send(req(url).build(), HttpResponse.BodyHandlers.ofString())

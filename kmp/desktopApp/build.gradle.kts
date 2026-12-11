@@ -26,7 +26,7 @@ compose.desktop {
         mainClass = "it.uvd.app.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "Universal Video Downloader"
+            packageName = "AllDown"
             packageVersion = appVersion
             vendor = "Personale"
             description = "Scarica video da un link, li converte e tiene la cronologia."
@@ -35,7 +35,7 @@ compose.desktop {
             windows {
                 iconFile.set(project.file("src/jvmMain/resources/icons/app.ico")) // jpackage also sets the Windows taskbar identity
                 perUserInstall = true
-                menuGroup = "Universal Video Downloader"
+                menuGroup = "AllDown"
                 shortcut = true
                 dirChooser = true
                 upgradeUuid = "b3f1c1a2-6d0e-4c53-9a47-5e2f8d1c7a90"

@@ -33,7 +33,7 @@ class Notifier(private val icon: () -> Image?) {
         tray?.let { return it }
         val img = icon() ?: return null
         if (!SystemTray.isSupported()) return null
-        return TrayIcon(img, "Universal Video Downloader").apply { isImageAutoSize = true }.also {
+        return TrayIcon(img, "AllDown").apply { isImageAutoSize = true }.also {
             SystemTray.getSystemTray().add(it); tray = it
         }
     }

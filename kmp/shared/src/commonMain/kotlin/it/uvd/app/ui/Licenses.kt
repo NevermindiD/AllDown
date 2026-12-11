@@ -1,7 +1,7 @@
 package it.uvd.app.ui
 
 /** Third-party licence notice shown by "Informazioni" on desktop and Android. */
-const val LICENSES_TEXT = """Universal Video Downloader - licenze dei componenti
+const val LICENSES_TEXT = """AllDown - licenze dei componenti
 
 yt-dlp - Unlicense (pubblico dominio)
   https://github.com/yt-dlp/yt-dlp

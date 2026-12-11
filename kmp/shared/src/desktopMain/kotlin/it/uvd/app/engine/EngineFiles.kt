@@ -22,7 +22,7 @@ class EngineFiles(val dataDir: Path, val os: Os = Os.current()) {
     val deno: Path = dir.resolve("deno$exe")
 
     companion object {
-        /** Same folder as the Python app on Windows. */
+        /** Same folder as the Python app on Windows; keeps the pre-AllDown name on purpose so history and settings survive the rename. */
         fun defaultDataDir(os: Os = Os.current()): Path {
             val home = System.getProperty("user.home")
             return when (os) {
