@@ -30,7 +30,7 @@ L'interfaccia è in italiano.
 
 ## Installazione
 
-Gli installatori pronti si trovano nella pagina **Releases** di questo progetto (in preparazione), oppure si
+Gli installatori pronti si trovano nella pagina [Releases](https://github.com/NevermindiD/AllDown/releases) di questo progetto, oppure si
 costruiscono dal codice (vedi «Sviluppo»).
 
 | Sistema | File | Come |

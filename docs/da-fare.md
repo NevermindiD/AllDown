@@ -5,15 +5,15 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] Linux: rifare il pacchetto `.deb` alla versione 1.0.3 (data giusta nei video, nome AllDown, tutte le correzioni di Windows). Si fa da Linux.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
-- [ ] Release su GitHub (versione con gli installatori allegati), gli installatori col nome «AllDown» sono pronti in `dist/`.
 
 ## Progetto pubblico AllDown
 Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown (pubblico). Il vecchio progetto
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-11 · Release `v1.0.3` su GitHub con gli installatori per Windows, Linux e Android.
+- 2026-12-11 · Linux: pacchetto `alldown_1.0.3_amd64.deb`, installato e provato dall'utente: tutto ok.
 - 2026-12-11 · README di GitHub riscritto per AllDown (Windows, Linux, Android).
 - 2026-12-11 · Ritirata l'app Python vecchia (resta nella storia del progetto).
 - 2026-12-11 · Telefono: i video non portano più dentro la data di pubblicazione su YouTube (la Galleria li metteva sotto quell'anno): ora finiscono sotto il giorno del download. Vale anche per i video scaricati sul PC; l'audio tiene l'anno.
