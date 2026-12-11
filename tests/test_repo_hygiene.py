@@ -22,7 +22,7 @@ def test_no_generated_or_personal_files_are_tracked():
 def test_only_scripts_are_executable():
     res = subprocess.run(["git", "ls-files", "-s"], stdout=subprocess.PIPE, text=True)
     executable = {line.split("\t")[1] for line in res.stdout.splitlines() if line.startswith("100755")}
-    assert all(f.endswith(".sh") for f in executable), executable
+    assert all(f.endswith(".sh") or f == "kmp/gradlew" for f in executable), executable
 
 
 def test_avvia_bat_does_not_fall_into_subroutine():
