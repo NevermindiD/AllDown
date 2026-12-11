@@ -13,7 +13,6 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 - [ ] Linux: riprovare il tema chiaro/scuro che segue il sistema.
 - [ ] Linux: trascinando un file sul Convertitore la finestra «si blocca un attimo»: chiedere all'utente se il file arriva comunque e quanto dura.
 - [ ] Linux: controllo dell'app Python vecchia (manca `python3.14-venv`, lo installa l'utente).
-- [ ] Pulizia: nella cartella del progetto ci sono «ISTRUZIONI WINDOWS.txt» e la cartella «claude» lasciate dalla sessione su Linux; chiedere all'utente se cancellarle.
 - [ ] 13.4: ritirare l'app Python vecchia, solo quando l'utente dice sì.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
@@ -24,6 +23,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-11 · Pulizia: cancellati «ISTRUZIONI WINDOWS.txt» e la cartella «claude» (copia doppia del progetto, niente di non salvato).
 - 2026-12-11 · Il lavoro continua su AllDown (pubblico); il progetto vecchio resta archivio privato.
 - 2026-12-11 · Creato il progetto pubblico AllDown (copia pulita, senza email personale).
 - 2026-12-11 · PC: il primo avvio scarica FFmpeg da GitHub (prima più di 10 minuti, ora meno di uno).

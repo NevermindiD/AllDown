@@ -1,25 +1,20 @@
 # Handoff
-Aggiornato: 2026-12-10 (sera, Linux) · Stato: 13.3 a metà: su Linux i 255 test desktop passano (anche `OwnerOnlyTest`) e il `.deb` è costruito (`dist/universal-video-downloader_1.0.0_amd64.deb`, copiato anche nella `dist/` della partizione Windows); manca l'installazione e la prova dell'utente (passi 5-6). Prima: fasi 9-15 fatte e in master (su GitHub); dati di login protetti meglio (copia privata dei cookie, link ripuliti, cartelle private su Linux). In attesa: 13.3 (pacchetto Linux `.deb`), 13.4 (pensione dell'app Python, solo con il sì dell'utente), prova della guida iPhone, prove a mano qui sotto.
+Aggiornato: 2026-12-11 (Windows) · Stato: PC Windows alla versione 1.0.2 (FFmpeg da GitHub, «Mostra nella cartella» giusta, download più tenaci), telefono con la lista download ordinata; installatori aggiornati in `dist/` della partizione Windows (il `.deb` è ancora 1.0.0). Il progetto ora è **pubblico**: https://github.com/NevermindiD/AllDown. Il vecchio repo privato `video-download` è solo archivio.
 ## Next session
-L'utente ha un dual boot. Prossima sessione su Windows: «continua dal file docs/handoff.md, sezione Windows». Su Linux: copia di lavoro `~/video-download`.
-## Windows + Android — da fare nella prossima sessione su Windows
-Prompt di avvio: «continua dal file docs/handoff.md, sezione Windows». Su Linux (2026-12-10) l'utente ha provato e approvato il `.deb`; poi sono entrati in master: tema scuro su Linux (`system/LinuxTheme.kt`, solo Linux), sottotitoli ripuliti (solo lingue di `SUB_LANG_NAMES` dai sottotitoli automatici: niente più «aa», «af»…), qualità del download come menu a tendina (`Select` in `ui/Components.kt`). Il codice è comune: Windows e Android li ricevono ricostruendo.
-1. Nella copia Windows del progetto: le 171 modifiche segnate da `git status` sono solo fine riga/permessi (verificare con `git -c core.autocrlf=true -c core.fileMode=false diff --stat`), poi `git pull origin master`.
-2. Da `kmp/`: `:shared:desktopTest`, poi `:desktopApp:packageMsi` (con `watch.sh --heavy`, `JAVA_HOME` come in «Good to know»); copiare il `.msi` in `dist/`. Android è già fatto: APK ricostruiti su Linux il 2026-12-10 23:45 (stessa chiave di firma, letta dalla partizione Windows), già in `dist/` e installati sul Mi A3 con `adb install -r`.
-3. L'utente installa il `.msi` e prova: menu Qualità a tendina, Opzioni → Sottotitoli con nomi di lingue comuni.
-4. Commit dei soli file nuovi in `dist/` non serve (`dist/` è ignorata); push solo se si cambia codice.
-
-## Linux (13.3) — passi 1-4 fatti il 2026-12-10
-Prova utente sul .deb: download ok. Tema: su Linux `isSystemInDarkTheme` di Compose è sempre falso, corretto con `system/LinuxTheme.kt` (legge `gsettings`, segue i cambi dal vivo) — da riprovare. Trascinare un file sul Convertitore «si blocca un attimo»: sessione GNOME Wayland, la finestra AWT gira via XWayland; il codice di drop non fa lavoro pesante nel thread UI. Probabile ritardo del ponte Wayland→XWayland, non corretto: chiedere all'utente se il file arriva comunque e quanto dura.
-Su questo PC Linux: copia di lavoro in `~/video-download`; JDK 21 senza permessi di amministratore in `~/.local/share/jdk21-dl/jdk-21*` (usare `JAVA_HOME=$(echo ~/.local/share/jdk21-dl/jdk-21*) ./gradlew ...`); `fakeroot` e `dpkg-dev` già presenti. Passo 7 saltato: manca `python3.14-venv` (serve `sudo apt install python3.14-venv`, lo fa l'utente).
-1. Codice aggiornato: `git clone` del repository `origin` (o `git pull origin master` se c'è già). Non lavorare sulla partizione Windows montata.
-2. Serve un JDK 21 (pacchetto `openjdk-21-jdk`; per il `.deb` anche `fakeroot` e `dpkg-dev`). L'installazione con i permessi di amministratore la fa l'utente: dargli il comando completo da scrivere con `! ...`.
-3. Da `kmp/`: `./gradlew --no-daemon --no-build-cache :shared:desktopTest`. Su Linux girano davvero i controlli dei permessi (`OwnerOnlyTest`: cartelle `rwx------`, file `rw-------`), mai verificati su Windows.
-4. `./gradlew --no-daemon :desktopApp:packageDeb`, poi copiare il `.deb` da `kmp/desktopApp/build/compose/binaries/main/deb/` in `dist/`.
-5. L'utente lo installa (comando `apt install ./dist/<nome>.deb` con permessi di amministratore) e apre l'app dal menu: deve partire senza errori. Controllare con `ls -ld` che la cartella dati dell'app e i suoi registri siano leggibili solo dall'utente.
-6. Prova a mano dell'utente: Analizza + download di un video pubblico, poi Convertitore → MP3. Se qualcosa non va: correggere con il suo test, ramo breve, merge in master, `git push origin master`.
-7. Python legacy, solo controllo: `python3 -m venv .venv-linux && .venv-linux/bin/pip install -r requirements-dev.txt && .venv-linux/bin/python -m pytest -q`.
-Vincoli invariati: mai force-push, mai cookie/credenziali nei log, Analizza obbligatorio, l'agente non apre la GUI in primo piano (la apre l'utente dal menu).
+Prossima sessione **su Linux**. Prompt dell'utente: «scarica https://github.com/NevermindiD/AllDown in ~/AllDown e continua dal file docs/handoff.md, sezione Linux».
+Primo messaggio all'utente: la lista «Da fare» di `docs/da-fare.md` (regola in CLAUDE.md), poi i passi qui sotto.
+## Linux — da fare nella prossima sessione
+Preparazione (una volta sola):
+1. `git clone https://github.com/NevermindiD/AllDown ~/AllDown` e lavorare **solo** lì. La vecchia `~/video-download` punta al repo privato: non usarla più e non farci push; quando tutto funziona, chiedere all'utente se cancellarla.
+2. In `~/AllDown`: `git config user.name NevermindiD` e `git config user.email 336485757+NevermindiD@users.noreply.github.com`. Il progetto è pubblico: mai email personale, nome utente, seriali o percorsi personali nei file o nei commit.
+3. JDK 21 già presente senza permessi di amministratore: `JAVA_HOME=$(echo ~/.local/share/jdk21-dl/jdk-21*)`; `fakeroot` e `dpkg-dev` già presenti.
+Lavoro (voci di `docs/da-fare.md`, chiedere all'utente quali):
+4. Da `kmp/`: `./gradlew --no-daemon --no-build-cache :shared:desktopTest`, poi `:desktopApp:packageDeb` → `.deb` 1.0.2 in `dist/` (e copia nella `dist/` della partizione Windows, come l'ultima volta). L'utente lo installa con il comando di amministratore che gli dai (`! ...`) e prova: avvio, motore pronto in meno di un minuto, download, «Mostra nella cartella».
+5. Tema chiaro/scuro (`system/LinuxTheme.kt`): l'utente cambia tema di sistema con l'app aperta, deve seguirlo.
+6. Trascinamento sul Convertitore che «si blocca un attimo» (GNOME Wayland → XWayland): chiedere se il file arriva e quanto dura; correggere solo se è lungo.
+7. App Python legacy, solo controllo: serve `python3.14-venv` (lo installa l'utente), poi `python3 -m venv .venv-linux && .venv-linux/bin/pip install -r requirements-dev.txt && .venv-linux/bin/python -m pytest -q`.
+8. Dopo il `.deb`: release su GitHub (punto «Release» di da-fare), solo se l'utente la chiede: tag `v1.0.2`, allegati `.msi`, `.apk` (arm64 e armeabi-v7a), `.deb`.
+Ogni correzione: test, ramo breve, merge in master, `git push origin master` (= AllDown). Mai force-push, mai cookie/credenziali nei log, Analizza obbligatorio, l'agente non apre la GUI in primo piano.
 ## Next goals
 1. Raccogliere l'esito delle prove a mano qui sotto e correggere ciò che non va.
 2. 13.4: ritirare l'app Python (solo dopo il sì dell'utente e le prove di installazione).
