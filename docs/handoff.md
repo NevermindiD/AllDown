@@ -1,48 +1,29 @@
 # Handoff
-Aggiornato: 2026-12-11 (Linux) · Stato: app **AllDown 1.0.3** pubblicata: release `v1.0.3` su GitHub con `.msi`, `.deb` e i due `.apk`; installata e provata su Windows, Linux e telefono. App Python ritirata. Cartella dati interna invariata (`UniversalVideoDownloader`), di proposito.
+Aggiornato: 2026-12-11 (Windows) · Stato: **AllDown 1.0.3** pubblicata (release `v1.0.3` su GitHub con `.msi`, `.deb` e i due `.apk`), installata e provata su Windows, Linux e telefono. App Python ritirata (resta nella storia git). Il progetto è **pubblico** (`NevermindiD/AllDown`); il vecchio repo privato è solo archivio.
+
 ## Next session
-Primo messaggio all'utente: la lista «Da fare» di `docs/da-fare.md` (regola in CLAUDE.md). Resta solo la prova della guida iPhone (`docs/iphone.md`), che richiede un iPhone vero.
-Per una nuova versione: alzare `APP_VERSION` in `AppInfo.kt`, rifare `.msi`/`.apk` da Windows e `.deb` da Linux (`JAVA_HOME=$(echo ~/.local/share/jdk21-dl/jdk-21*)`), poi `gh release create vX.Y.Z` con i quattro file.
-## Next goals
-1. Raccogliere l'esito delle prove a mano qui sotto e correggere ciò che non va.
-2. 13.4: ritirare l'app Python (solo dopo il sì dell'utente e le prove di installazione).
-3. 13.3: pacchetto Linux `.deb` su un PC Linux.
+1. `git pull origin master`.
+2. Primo messaggio all'utente: la lista «Da fare» di `docs/da-fare.md` (regola in CLAUDE.md), poi si fa solo ciò che sceglie.
+3. Prompt dell'utente: «continua dal file docs/handoff.md».
+
+## Next goals (da `docs/da-fare.md`)
+1. **Telefono, Convertitore «non trova il file»** (segnalato dall'utente). Da riprodurre sul Mi A3 (`adb`). Percorso: `AndroidConvertHost.pickFile` (`AndroidHosts.kt`) → `Pickers.open(arrayOf("video/*", "audio/*"))` (`Pickers.kt`) → `MediaStorage.localize` (`Media.kt`, copia privata in `cacheDir/convert/in-*`). Ipotesi non ancora verificate: il selettore di sistema non mostra l'album «AllDown» o i file sotto `Movies/`; la copia privata fallisce; «Converti» dalla Cronologia passa un `content://` che il Convertitore tratta come percorso. Chiedere all'utente se il file manca dall'elenco o se l'app dice che non lo trova. Privacy: non elencare i media dell'utente, solo i file creati dall'app.
+2. **Convertitore più completo** (PC e telefono): chiedere all'utente quali funzioni vuole (taglio, qualità, risoluzione, senza audio, più file insieme…), poi proporre la più piccola che basta.
+3. **Stima del peso del file** prima di scaricare o convertire («circa 85 MB»). Download: yt-dlp dà `filesize`/`filesize_approx` per formato (l'analisi li legge già: `expectedBytes` in `Queue.kt`); quando mancano stimare con bitrate × durata, sommare video e audio, dire sempre «circa». Conversione: bitrate × durata dalla lettura FFmpeg del file.
+4. iPhone: provare `docs/iphone.md` su un iPhone vero (serve l'utente con un iPhone).
+
+## Nuova versione
+Alzare `APP_VERSION` in `kmp/shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt` (con lo stesso numero l'`.msi` rifiuta di aggiornare quello installato), rifare `.msi` e `.apk` da Windows e `.deb` da Linux. Nomi in `dist/`: `AllDown-X.Y.Z.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`, `alldown_X.Y.Z_amd64.deb`; poi `gh release create vX.Y.Z` con i quattro file.
+
 ## Your turn
-Prove a mano, una per riga. Dopo ognuna dimmi «ok» o cosa non va.
-Windows (installatore `dist/Universal Video Downloader-1.0.0.msi`)
-- [ ] Fai doppio clic sul `.msi`, completa l'installazione e apri il programma dal menu Start: deve aprirsi senza finestra nera e senza chiedere password di amministratore.
-- [ ] Controlla che la finestra si apra in meno di 2 secondi (conta a occhio) e che al primo avvio prepari da solo il motore di download.
-- [ ] Menu Aiuto > Informazioni: devono comparire la versione dell'app, di yt-dlp e di FFmpeg.
-- [ ] Menu Strumenti > Aggiorna motore di download: deve comparire un messaggio nella pagina.
-- [ ] Incolla un link di YouTube pubblico (premi Incolla con il link copiato), premi Invio per analizzare, scegli 1080p e scarica: il video deve finire nella cartella scelta.
-- [ ] Scarica un video, stacca la rete a metà, poi premi Riprova in Cronologia: deve ripartire da dove si era fermato.
-- [ ] Premi Sfoglia per scegliere la cartella di destinazione, il file `cookies.txt` e un file da convertire; prova anche a trascinare un file sul campo del convertitore.
-- [ ] Chiudi la finestra mentre un download è in corso: deve chiederti «Annulla e chiudi» o «Resta».
-- [ ] Forza un errore imprevisto (se non sai come, salta): deve comparire una finestra con il percorso del registro.
-App Python precedente (solo se la usi ancora)
-- [ ] Avvia il programma da `avvia.vbs` e da `avvia.bat` e chiudilo: l'avvio deve essere pulito e senza ripartenze.
-- [ ] Con un video YouTube pubblico a 1080p controlla che il badge «JS» in alto indichi il runtime trovato.
-Android (APK in `dist/`, istruzioni in `docs/android.md`; telefono Xiaomi Mi A3 collegato con adb)
-- [ ] Installa l'APK giusto per il tuo telefono e aprilo.
-- [ ] Da un'altra app usa Condividi > il nostro programma con un link: deve analizzare e poi scaricare, anche a schermo spento; il video finisce nella Galleria.
-- [ ] Concedi il permesso per le notifiche (Android 13 o più recente) e controlla la notifica durante il download.
-- [ ] Nella Cronologia prova Apri, Condividi e Riprova; controlla che l'anteprima del video si veda.
-- [ ] Converti un file in mp3 dal Convertitore.
-- [ ] Premi «Annulla tutto» durante due download: devono fermarsi entrambi.
-- [ ] Accesso con account (Instagram/X): scegli il file `cookies.txt` e scarica un contenuto che lo richiede.
-- [ ] Menu ⋮: «Aggiorna motore di download» e «Informazioni» (licenze) devono aprirsi.
-- [ ] Attiva TalkBack e controlla che i pulsanti vengano letti con un nome chiaro; cambia il tema del telefono (chiaro/scuro) e controlla che l'app lo segua.
-iPhone (guida `docs/iphone.md`)
-- [ ] Se hai un iPhone: segui la guida passo per passo e dimmi dove ti blocchi (i passi segnati con * non sono mai stati provati).
-Decisioni tue
-- [ ] 13.4: dimmi se, dopo le prove, posso ritirare l'app Python.
+Nessuna prova in sospeso. Per il punto 1 serve la tua risposta: il file non compare nell'elenco, oppure lo scegli e l'app dice che non lo trova?
+
 ## Good to know
-- Analisi: `docs/refactor/full-app/analysis.md` (reperti F-NN, scelte, target, rete di sicurezza). Funzioni: `docs/features.md` (FE-NN). Scelte: `docs/decisioni.md`.
-- Aspetto approvato: `docs/mockups/full-app/finale.html` + `tokens.md` (le direzioni A/B/C e `oggi.html` sono solo storia).
-- Su questo PC (Windows) l'ambiente Python funzionante è `.venv` (CLAUDE.md va corretto nel task 9.1).
-- Modifica non salvata dell'utente (Zoom in `url_manager.py` + testo del campo link): si conferma nel task 9.5.
-- Nessun Mac: macOS solo preparato. iPhone: solo guida a-Shell (fase 15).
-- Nessun profilo `.claude/pilot.md`: `/pilot` lo chiederà al primo avvio.
-- Strumenti installati senza variabili d'ambiente globali (bloccate dai permessi): usare `JAVA_HOME=$HOME/AppData/Local/Programs/jdk-21 ./gradlew ...` dentro `kmp/`; Android SDK in `%LOCALAPPDATA%\Android\Sdk` (via `kmp/local.properties`), emulatore `uvd_phone`. Build pesanti sempre con `watch.sh --heavy`.
-- Regole tecniche dagli spike: `docs/spike.md` e righe 2026-12-10 di `docs/decisioni.md`.
-- `taskkill`/`Stop-Process` sono bloccati: chiudere l'emulatore con `adb emu kill`, Gradle con `--no-daemon`/`--stop`.
+- Windows: `JAVA_HOME=$HOME/AppData/Local/Programs/jdk-21 ./gradlew ...` dentro `kmp/`; Android SDK in `%LOCALAPPDATA%\Android\Sdk`; build pesanti con `~/.claude/scripts/watch.sh --heavy`.
+- Linux: copia di lavoro `~/AllDown`; `JAVA_HOME=$(echo ~/.local/share/jdk21-dl/jdk-21*)`; `fakeroot` e `dpkg-dev` presenti.
+- Telefono di prova: Xiaomi Mi A3 (Android 11) via `adb`; app `it.uvd.app`; video in `Movies/AllDown`.
+- Commit con l'email anonima di GitHub già impostata nella cartella; mai email personale, nome utente del PC o seriali nei file.
+- Cartella dati interna ancora `UniversalVideoDownloader`, di proposito (chi aggiorna non perde la cronologia).
+- Su Windows resta la cartella `.venv` (~800 MB) della vecchia app Python: non serve più; si cancella solo su richiesta dell'utente.
+- `taskkill`/`Stop-Process` sono bloccati: Gradle con `--no-daemon`.
+- Scelte approvate: `docs/decisioni.md`; regole tecniche: `docs/spike.md`; aspetto: `docs/mockups/full-app/finale.html`.
