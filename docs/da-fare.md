@@ -6,6 +6,10 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
 - [ ] Nuova versione per Windows e Linux (e telefono) con le novità di dicembre: convertitore sistemato e più completo, stima del peso, tendina della velocità. Alzare il numero di versione, rifare `.msi`, `.deb` e `.apk`, pubblicarli su GitHub.
+- [ ] Telefono: riprovare «Converti» due volte di fila sugli stessi file (corretto il 2026-12-17, non ancora riprovato).
+- [ ] Telefono in orizzontale: controllare la tendina della velocità e la parte bassa di Scarica (Opzioni, «Peso previsto»).
+- [ ] PC: provare il Convertitore nuovo (più file insieme nella finestra di scelta, «Togli l'audio», peso previsto).
+- [ ] Proposta (chiedere all'utente): con «Togli l'audio» il peso previsto non cala; nella lista Qualità alcune voci sembrano doppie (es. due «240p H.264»).
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
