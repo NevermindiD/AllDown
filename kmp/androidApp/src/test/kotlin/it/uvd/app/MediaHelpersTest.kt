@@ -10,14 +10,14 @@ import org.junit.Test
 class MediaHelpersTest {
     private val dir = Files.createTempDirectory("uvd-media").toFile()
 
-    @Test fun copyKeepsASafeNameAndFallsBackToTheId() {
-        assertEquals("a_b.mp4", tempCopyFile(dir, "a/b.mp4", 7).name)
-        assertEquals("media-7", tempCopyFile(dir, null, 7).name)
+    @Test fun copyKeepsASafeNameWithAFallback() {
+        assertEquals("a_b.mp4", tempCopyFile(dir, "a/b.mp4").name)
+        assertEquals("media", tempCopyFile(dir, null).name)
     }
 
     @Test fun twoCopiesOfTheSameNameNeverCollide() {
-        val a = tempCopyFile(dir, "clip.mp4", 1)
-        val b = tempCopyFile(dir, "clip.mp4", 1)
+        val a = tempCopyFile(dir, "clip.mp4")
+        val b = tempCopyFile(dir, "clip.mp4")
         assertTrue(a.path != b.path && a.name == "clip.mp4" && b.name == "clip.mp4")
         assertTrue(isInside(dir, a)); assertFalse(isInside(dir, File(dir.parentFile, "x.mp4"))); assertFalse(isInside(dir, dir))
     }

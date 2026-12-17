@@ -114,6 +114,16 @@ class ConvertStateTest {
         assertNull(runBlocking { AppSettings(db.settings()).converterDir() }) // the default folder is not remembered
     }
 
+    @Test fun openUsesWhereTheResultWasMoved() { // Android: the converter publishes the output to the gallery
+        val s = state(); ready(s)
+        s.setMode(ConvMode.Audio); s.setFormat("mp3"); s.convert()
+        until("request") { converter.requests.size == 1 }
+        val moved = File(dir, "gallery-copy.mp3").apply { writeText("done") }.absolutePath
+        converter.send(1, ConvertEvent.Done(moved))
+        until("done") { s.items.value.single().status == ConvStatus.Done }
+        s.open(s.items.value.single()); assertEquals(listOf(moved), opener.opened); assertNull(s.rowMessage.value)
+    }
+
     @Test fun cancelRemovesPartialOutput() {
         val s = state(); ready(s); s.setMode(ConvMode.Audio); s.convert()
         until("request") { converter.requests.size == 1 }

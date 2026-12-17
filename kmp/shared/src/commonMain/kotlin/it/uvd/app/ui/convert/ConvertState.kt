@@ -296,6 +296,7 @@ class ConvertState(
         update(id) {
             it.copy(
                 status = status, percent = null, eta = null, message = message,
+                output = path ?: it.output, // Android moves the result into the gallery: "Apri" must use where it really is
                 title = if (status == ConvStatus.Done) fileNameOf(req.outputPath) else it.title,
                 summary = if (status == ConvStatus.Done) "${req.outputPath.substringAfterLast('.').uppercase()} · ${formatSize(size)}" else it.summary,
             )

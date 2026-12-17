@@ -1,6 +1,5 @@
 package it.uvd.app
 
-import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -65,7 +64,7 @@ class MediaStorage(private val ctx: Context) {
     fun localize(path: String): File {
         if (!isUri(path)) return File(path)
         val uri = Uri.parse(path)
-        val dest = tempCopyFile(convertDir, displayName(uri), ContentUris.parseId(uri))
+        val dest = tempCopyFile(convertDir, displayName(uri))
         try {
             (resolver.openInputStream(uri) ?: throw java.io.IOException("cannot open")).use { input -> dest.outputStream().use { input.copyTo(it) } }
         } catch (e: Exception) {
@@ -85,9 +84,10 @@ class MediaStorage(private val ctx: Context) {
 
 private const val DAY_MS = 24 * 3600_000L
 
-/** A unique folder per copy keeps the original name, so the converted file is named like the source (not "in-123…"). */
-internal fun tempCopyFile(convertDir: File, displayName: String?, id: Long): File =
-    File(java.nio.file.Files.createTempDirectory(convertDir.toPath(), "in-").toFile(), sanitizeFileName(displayName ?: "media-$id"))
+/** A unique folder per copy keeps the original name, so the converted file is named like the source (not "in-123…").
+ *  No numeric id from the URI: picker URIs end in "video:123", which ContentUris.parseId cannot read. */
+internal fun tempCopyFile(convertDir: File, displayName: String?): File =
+    File(java.nio.file.Files.createTempDirectory(convertDir.toPath(), "in-").toFile(), sanitizeFileName(displayName ?: "media"))
 
 internal fun isInside(dir: File, f: File) = f.canonicalPath.startsWith(dir.canonicalPath + File.separator)
 
