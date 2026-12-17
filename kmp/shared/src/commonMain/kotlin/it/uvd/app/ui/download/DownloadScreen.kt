@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import it.uvd.app.core.hostOf
 import it.uvd.app.core.checkSection
+import it.uvd.app.core.estimateDownloadBytes
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -170,7 +171,7 @@ private fun Result(meta: VideoMetadata, warnings: List<String>, safety: SafetyRe
             Label("Qualità")
             Select(
                 selected ?: "", meta.formats.map { it.formatId to it.title() }, true, "Qualità", Modifier.fillMaxWidth(), { s.selectedFormat.value = it },
-                detail = { id -> meta.formats.firstOrNull { it.formatId == id }?.let { f -> listOfNotNull(f.meta().ifEmpty { null }, f.filesize?.takeIf { it > 0 }?.let { formatSize(it) }).joinToString(" · ") } },
+                detail = { id -> meta.formats.firstOrNull { it.formatId == id }?.let { f -> listOfNotNull(f.meta().ifEmpty { null }, f.filesize?.takeIf { it > 0 }?.let { "circa ${formatSize(it)}" }).joinToString(" · ") } },
             )
         }
         val kind = meta.formats.firstOrNull { it.formatId == selected }?.kind
@@ -179,9 +180,15 @@ private fun Result(meta: VideoMetadata, warnings: List<String>, safety: SafetyRe
         FolderRow(s)
         val from by s.sectionFrom.collectAsState()
         val to by s.sectionTo.collectAsState()
-        val rangeError = checkSection(from, to, meta.durationSeconds).error
+        val section = checkSection(from, to, meta.durationSeconds)
+        val rangeError = section.error
+        val opts by s.options.collectAsState()
+        val estimate = meta.formats.firstOrNull { it.formatId == selected }?.let {
+            estimateDownloadBytes(it, meta.durationSeconds, opts.copy(startSec = section.startSec, endSec = section.endSec))
+        }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (rangeError != null) Text(rangeError, Modifier.live(), style = UvdType.secondary, color = c.er)
+            estimate?.let { Text("Peso previsto: circa ${formatSize(it)}", style = UvdType.secondary, color = c.mu) }
             UvdPrimaryButton("Scarica", UvdIcons.Download, s::downloadSelected, Modifier.testTag("download-button"), enabled = !safety.blocked && (!safety.needsConfirm || confirmed) && rangeError == null)
             Text("Aggiunge alla lista dei download", style = UvdType.secondary, color = c.mu)
         }

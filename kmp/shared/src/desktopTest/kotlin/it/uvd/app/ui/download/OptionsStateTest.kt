@@ -210,11 +210,12 @@ class OptionsStateTest {
     @Test fun optionsBoxIsCollapsedThenChangesAreApplied() = runComposeUiTest {
         val s = state().analyzed()
         setContent { App(dark = false, download = s) }
-        onNodeWithTag("options").assertExists(); onNodeWithTag("limit-5").assertDoesNotExist()
+        onNodeWithTag("options").assertExists(); onNodeWithTag("select-Limita la velocità").assertDoesNotExist()
         onNodeWithText("Opzioni").performClick()
-        onNodeWithTag("limit-5").performClick(); onNodeWithTag("sub-it").performClick(); onNodeWithTag("opt-embed").performClick()
+        onNodeWithText("Nessun limite").assertExists() // closed, it shows the default
+        onNodeWithTag("select-Limita la velocità").performClick(); onNodeWithText("5 MB/s").performClick(); onNodeWithTag("sub-it").performClick(); onNodeWithTag("opt-embed").performClick()
         waitUntil(timeoutMillis = 5000) { s.options.value.limitMBps == 5 && s.subPref.value == "it" && !s.options.value.embedInfo }
-        onNodeWithTag("limit-none").performClick(); waitUntil(timeoutMillis = 5000) { s.options.value.limitMBps == null }
+        onNodeWithTag("select-Limita la velocità").performClick(); onNodeWithText("Nessun limite", useUnmergedTree = true).performClick(); waitUntil(timeoutMillis = 5000) { s.options.value.limitMBps == null }
         onNodeWithTag("audio-format").assertDoesNotExist()
         s.selectedFormat.value = "bestaudio/best"
         waitUntil(timeoutMillis = 5000) { onAllNodesWithTag("audio-format").fetchSemanticsNodes().isNotEmpty() }

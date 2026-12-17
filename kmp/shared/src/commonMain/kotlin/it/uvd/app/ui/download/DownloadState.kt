@@ -9,6 +9,7 @@ import it.uvd.app.auth.toSettings
 import androidx.compose.ui.graphics.ImageBitmap
 import it.uvd.app.core.AudioFormat
 import it.uvd.app.core.BEST_SELECTOR
+import it.uvd.app.core.estimateDownloadBytes
 import it.uvd.app.core.DownloadOptions
 import it.uvd.app.core.GENERIC_PLATFORM
 import it.uvd.app.core.PlaylistEntry
@@ -440,7 +441,7 @@ class DownloadState(
         if (a.safety.blocked || (a.safety.needsConfirm && !confirmed.value)) return // the gate: never skipped
         val f = a.meta.formats.firstOrNull { it.formatId == selectedFormat.value } ?: return
         val o = optionsFor(a.meta) ?: return
-        enqueue(a.meta.webpageUrl, f.formatId, f.kind, a.meta.title, a.meta.platform, a.meta.id, f.ext, f.filesize, o)
+        enqueue(a.meta.webpageUrl, f.formatId, f.kind, a.meta.title, a.meta.platform, a.meta.id, f.ext, estimateDownloadBytes(f, a.meta.durationSeconds, o), o)
     }
 
     fun togglePlaylistEntry(i: Int) { playlistSelected.value = playlistSelected.value.let { if (i in it) it - i else it + i } }
@@ -530,7 +531,8 @@ class DownloadState(
                 analysis.value = Analysis.Ready(r.metadata, r.warnings, safety)
                 r.metadata.thumbnailUrl?.let(::loadThumbnail)
             } else {
-                enqueue(url, fmt, inferKind(fmt), e.title, e.platform, e.videoId ?: r.metadata.id, f?.ext ?: "mp4", f?.filesize, options.value.copy(subLang = null))
+                enqueue(url, fmt, inferKind(fmt), e.title, e.platform, e.videoId ?: r.metadata.id, f?.ext ?: "mp4",
+                    f?.let { estimateDownloadBytes(it, r.metadata.durationSeconds, options.value) }, options.value.copy(subLang = null))
             }
             retryTick.value += 1
         }

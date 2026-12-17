@@ -50,11 +50,14 @@ internal class FakeConverter : MediaConverter {
     fun send(id: Int, e: ConvertEvent) { channels[id]!!.trySend(e) }
 }
 
-internal class FakeConvertHost(val ffmpeg: Boolean = true, val info: MediaInfo? = VIDEO_INFO) : ConvertHost {
+internal class FakeConvertHost(
+    val ffmpeg: Boolean = true, val info: MediaInfo? = VIDEO_INFO,
+    val picked: List<String> = emptyList(), val infoByName: Map<String, MediaInfo?> = emptyMap(),
+) : ConvertHost {
     override fun ffmpegAvailable() = ffmpeg
-    override suspend fun pickFile(): String? = null
+    override suspend fun pickFiles(): List<String> = picked
     override suspend fun pickFolder(current: String): String? = null
-    override suspend fun probe(path: String) = info
+    override suspend fun probe(path: String) = if (File(path).name in infoByName) infoByName[File(path).name] else info
     override fun isFile(path: String) = File(path).isFile
     override fun exists(path: String) = File(path).exists()
     override fun fileSize(path: String) = File(path).length()
@@ -187,6 +190,63 @@ class ConvertStateTest {
     @Test fun qualityOnlyWhereTheCommandUsesIt() {
         assertTrue(qualityApplies(ConvMode.Video, "mp4")); assertFalse(qualityApplies(ConvMode.Video, "gif")); assertFalse(qualityApplies(ConvMode.Video, "avi"))
         assertTrue(qualityApplies(ConvMode.Audio, "mp3")); assertFalse(qualityApplies(ConvMode.Audio, "wav")); assertFalse(qualityApplies(ConvMode.Audio, "flac"))
+    }
+
+    private fun file(name: String) = File(dir, name).apply { writeText("x") }.absolutePath
+
+    @Test fun severalFilesMakeSeveralRequestsAndSkipTheIncompatibleOne() {
+        val a = file("a.mp4"); val b = file("b.mp3"); val c = file("c.mp4")
+        val s = state(FakeConvertHost(picked = listOf(a, b, c, File(dir, "gone.mp4").absolutePath), infoByName = mapOf("b.mp3" to AUDIO_INFO)))
+        s.chooseFile()
+        until("extras") { s.extrasNote.value != null }
+        assertEquals(listOf(b, c), s.extraFiles.value.map { it.path }) // the missing file is dropped with a note
+        assertEquals(MSG_SOME_UNREADABLE, s.extrasNote.value)
+        until("probe") { s.probe.value is Probe.Ready }
+        s.setFormat("mkv"); s.setRemoveAudio(true); s.convert()
+        until("requests") { converter.requests.size == 2 }
+        assertEquals(setOf(out("a.mkv"), out("c.mkv")), converter.requests.map { it.outputPath }.toSet())
+        assertTrue(converter.requests.all { it.removeAudio })
+        val skipped = s.items.value.single { it.status == ConvStatus.Failed }
+        assertEquals(MSG_NO_STREAM_FOR_MODE, skipped.message)
+    }
+
+    @Test fun sameNameFromTwoFoldersDoesNotCollide() {
+        val sub = File(dir, "sub").apply { mkdir() }
+        val a = file("x.mp4"); val b = File(sub, "x.mp4").apply { writeText("x") }.absolutePath
+        val s = state(FakeConvertHost(picked = listOf(a, b)))
+        s.chooseFile(); until("extras") { s.extraFiles.value.isNotEmpty() }; until("probe") { s.probe.value is Probe.Ready }
+        s.setFormat("mkv"); s.convert()
+        until("requests") { converter.requests.size == 2 }
+        assertEquals(2, converter.requests.map { it.outputPath }.toSet().size)
+    }
+
+    @Test fun extrasAreClearedByANewChoiceOrPreselect() {
+        val a = file("a.mp4"); val b = file("b.mp4")
+        val s = state(FakeConvertHost(picked = listOf(a, b)))
+        s.chooseFile(); until("extras") { s.extraFiles.value.size == 1 }
+        s.setFile(a); assertTrue(s.extraFiles.value.isEmpty())
+        s.chooseFile(); until("extras again") { s.extraFiles.value.size == 1 }
+        s.preselect(b); assertTrue(s.extraFiles.value.isEmpty())
+    }
+
+    @Test fun removeAudioIsIgnoredInAudioMode() {
+        val s = state(); ready(s); s.setRemoveAudio(true); s.setMode(ConvMode.Audio); s.convert()
+        until("request") { converter.requests.size == 1 }
+        assertFalse(converter.requests.single().removeAudio)
+    }
+
+    @Test fun moreOptionsIsClosedByDefaultAndTheTickReachesTheRequest() = runComposeUiTest {
+        val s = state(); show(s); s.setFile(src)
+        waitUntil(timeoutMillis = 5000) { s.probe.value is Probe.Ready }
+        onNodeWithTag("conv-options").assertExists()
+        onNodeWithTag("opt-no-audio").assertDoesNotExist()
+        onNodeWithText("Altre opzioni", substring = true).performClick()
+        onNodeWithTag("opt-no-audio").performClick()
+        onNodeWithTag("convert").performClick()
+        waitUntil(timeoutMillis = 5000) { converter.requests.size == 1 }
+        assertTrue(converter.requests.single().removeAudio)
+        runOnIdle { s.setFormat("gif") }
+        onNodeWithTag("conv-options").assertDoesNotExist() // gif has no audio to remove
     }
 
     @Test fun parsesFfmpegHeader() {

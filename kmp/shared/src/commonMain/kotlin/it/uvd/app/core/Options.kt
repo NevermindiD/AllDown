@@ -68,6 +68,26 @@ fun ytDlpFormatArgs(kind: FormatKind, formatId: String, o: DownloadOptions = Dow
     o.limitMBps?.let { add("-r"); add("${it}M") }
 }
 
+/**
+ * Rough size of the finished download, or null when unknown. MP3 is taken as 190 kbit/s and FLAC as 1000 kbit/s of [durationSeconds];
+ * a valid section scales the result by its share of the duration.
+ */
+fun estimateDownloadBytes(f: VideoFormat, durationSeconds: Long?, o: DownloadOptions): Long? {
+    val dur = durationSeconds?.takeIf { it > 0 }
+    var bytes = f.filesize?.takeIf { it > 0 }
+    if (f.kind == FormatKind.AUDIO_EXTRACT && dur != null) {
+        val kbps = when (o.audioFormat) { AudioFormat.MP3 -> 190L; AudioFormat.FLAC -> 1000L; else -> null }
+        if (kbps != null) bytes = kbps * 125 * dur
+    }
+    if (bytes == null) return null
+    if (o.hasSection && dur != null) {
+        val start = o.startSec ?: 0L
+        val end = minOf(o.endSec ?: dur, dur)
+        if (start in 0 until end) bytes = (bytes.toDouble() * (end - start) / dur).toLong()
+    }
+    return bytes
+}
+
 /** "90", "1:30" or "1:02:03" as seconds; null when it is not a time. */
 fun parseClock(text: String): Long? {
     val parts = text.trim().split(':')

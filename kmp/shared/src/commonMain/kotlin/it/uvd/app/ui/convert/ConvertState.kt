@@ -32,6 +32,8 @@ import kotlin.time.TimeSource
 const val MSG_NO_FFMPEG = "FFmpeg non è installato: senza non posso convertire. Apri la scheda Scarica, che lo prepara da sola."
 const val MSG_UNREADABLE = "Non riesco a leggere questo file: forse non è un video o un audio."
 const val MSG_FILE_UNREADABLE = "Non riesco a leggere il file: riprova o scegline un altro."
+const val MSG_SOME_UNREADABLE = "Alcuni file scelti non si possono leggere: li ho saltati."
+const val MSG_NO_STREAM_FOR_MODE = "Questo file non ha il video o l'audio richiesto: saltato."
 const val MSG_NO_STREAMS = "Questo file non contiene né video né audio."
 const val MSG_CONV_HISTORY_FAILED = "Non riesco a salvare nella cronologia: la conversione è comunque fatta."
 const val MSG_OPEN_FAILED = "Non riesco ad aprire il file: forse è stato spostato o eliminato."
@@ -51,7 +53,8 @@ data class MediaInfo(
 /** What the screen needs from the system; desktop implements it with Swing dialogs, java.io and ffmpeg. */
 interface ConvertHost {
     fun ffmpegAvailable(): Boolean
-    suspend fun pickFile(): String?
+    /** Several files at once; empty = cancelled. */
+    suspend fun pickFiles(): List<String>
     suspend fun pickFolder(current: String): String?
     /** Reads the file header off the UI thread; null when it cannot be read as media. */
     suspend fun probe(path: String): MediaInfo?
@@ -87,6 +90,20 @@ val AUDIO_BITRATES = listOf("128k" to "128 kbps", "192k" to "192 kbps", "256k" t
 fun qualityApplies(mode: ConvMode, format: String) =
     if (mode == ConvMode.Video) format in setOf("mp4", "mkv", "mov", "webm") else format in setOf("mp3", "aac", "m4a", "ogg", "opus")
 
+/** Rough size of the converted file, or null when it cannot be guessed (unknown duration, gif). Video: source size x a factor per quality. */
+fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrate: String, quality: String): Long? {
+    if (mode == ConvMode.Audio) {
+        val dur = info.durationSeconds?.takeIf { it > 0 } ?: return null
+        val kbps = when (format) { "flac" -> 1000 // shortcut: typical music, real size varies
+            "wav" -> 1411
+            else -> bitrate.trimEnd('k').toIntOrNull() ?: 192 }
+        return (kbps * 125 * dur).toLong()
+    }
+    if (format == "gif" || info.sizeBytes <= 0) return null
+    val factor = when (quality) { "high" -> 1.0; "low" -> 0.35; else -> 0.6 } // shortcut: assumes an average source, tune with real files
+    return (info.sizeBytes * factor).toLong()
+}
+
 fun fileNameOf(path: String) = path.substringAfterLast('/').substringAfterLast('\\')
 fun folderOf(path: String) = path.substring(0, maxOf(path.lastIndexOf('/'), path.lastIndexOf('\\')).coerceAtLeast(0))
 private fun join(dir: String, name: String) = if (dir.isEmpty()) name else dir.trimEnd('/', '\\') + (if ('\\' in dir) "\\" else "/") + name
@@ -107,6 +124,10 @@ class ConvertState(
     val formatAudio = MutableStateFlow("mp3")
     val bitrate = MutableStateFlow("192k")
     val quality = MutableStateFlow("medium")
+    val removeAudio = MutableStateFlow(false) // shortcut: not remembered between runs (would need a settings key), add if asked
+    /** Files chosen together with the first one (already read); the first one stays in [file]/[probe]. */
+    val extraFiles = MutableStateFlow<List<Probe.Ready>>(emptyList())
+    val extrasNote = MutableStateFlow<String?>(null)
     private val dirOverride = MutableStateFlow<String?>(null)
     val ffmpegMissing = MutableStateFlow(!host.ffmpegAvailable())
     val items = MutableStateFlow<List<ConvItem>>(emptyList())
@@ -124,6 +145,7 @@ class ConvertState(
 
     private var nextId = 1
     private var probeJob: Job? = null
+    private var extrasJob: Job? = null
     private val jobs = HashMap<Int, Job>()
     private val pending = HashMap<Int, ConvertRequest>()
     private val sources = HashMap<Int, String>()
@@ -148,9 +170,24 @@ class ConvertState(
 
     fun chooseFile() {
         scope.launch {
-            try { host.pickFile()?.let(::setFile) } catch (e: CancellationException) { throw e
+            try {
+                val picked = host.pickFiles()
+                if (picked.isEmpty()) return@launch
+                setFile(picked.first())
+                if (picked.size > 1) extrasJob = launch { readExtras(picked.drop(1)) }
+            } catch (e: CancellationException) { throw e
             } catch (e: Exception) { host.warn("pick failed: ${e::class.simpleName}"); unreadable() }
         }
+    }
+
+    private suspend fun readExtras(paths: List<String>) {
+        val ok = ArrayList<Probe.Ready>()
+        for (p in paths) {
+            val info = if (host.isFile(p)) host.probe(p) else null
+            if (info == null || (!info.hasVideo && !info.hasAudio)) host.warn("a chosen file cannot be read") else ok += Probe.Ready(p, info)
+        }
+        extraFiles.value = ok
+        extrasNote.value = if (ok.size < paths.size) MSG_SOME_UNREADABLE else null
     }
 
     /** The chosen file could not be copied or read: show the message under the file field. */
@@ -159,6 +196,7 @@ class ConvertState(
     fun setFile(raw: String) {
         val path = raw.trim().trim('"')
         file.value = path
+        extrasJob?.cancel(); extraFiles.value = emptyList(); extrasNote.value = null
         probeJob?.cancel()
         if (path.isEmpty() || !host.isFile(path)) { probe.value = if (path.isEmpty()) Probe.Idle else Probe.Error(MSG_UNREADABLE); return }
         probe.value = Probe.Reading
@@ -187,6 +225,7 @@ class ConvertState(
 
     fun setBitrate(b: String) { bitrate.value = b; save { settings.setConverterAudioBitrate(b) } }
     fun setQuality(q: String) { quality.value = q; save { settings.setConverterVideoQuality(q) } }
+    fun setRemoveAudio(v: Boolean) { removeAudio.value = v }
 
     /** Remembered only when it differs from the source file's folder. */
     fun setDir(v: String) {
@@ -204,20 +243,32 @@ class ConvertState(
     /** Enter in the file field: converts only when everything is ready (a file is chosen and read, FFmpeg present). */
     fun onEnter() { if (canConvert) convert() }
 
+    /** Converts the chosen file and every extra one with the same settings, one row each. */
     fun convert() {
         refresh()
         val p = probe.value as? Probe.Ready ?: return
         if (ffmpegMissing.value) return
+        val used = HashSet<String>() // outputs of this batch: two sources with the same name must not write the same file
+        (listOf(p) + extraFiles.value).forEach { convertOne(it, used) }
+    }
+
+    private fun convertOne(f: Probe.Ready, used: MutableSet<String>) {
         val fmt = format
-        val src = p.path
+        val src = f.path
         val name = fileNameOf(src).substringBeforeLast('.', fileNameOf(src))
         var out = join(dir.value.ifEmpty { folderOf(src) }, "$name.$fmt")
         if (out.equals(src, ignoreCase = true)) out = join(folderOf(out), "${name}_converted.$fmt")
+        if (out in used) out = freePath(out) { it in used || host.exists(it) }
+        used += out
         val id = nextId++
-        val req = ConvertRequest(id, src, out, fmt, bitrate.value, quality.value)
         val summary = "${fileNameOf(src).substringAfterLast('.', "").uppercase()} ➜ ${fmt.uppercase()}"
-        sources[id] = summary
         val title = "${fileNameOf(src)} in ${fmt.uppercase()}"
+        if (if (mode.value == ConvMode.Video) !f.info.hasVideo else !f.info.hasAudio) {
+            items.update { it + ConvItem(id, title, ConvStatus.Failed, out, summary, percent = null, message = MSG_NO_STREAM_FOR_MODE) }
+            return
+        }
+        val req = ConvertRequest(id, src, out, fmt, bitrate.value, quality.value, removeAudio.value && mode.value == ConvMode.Video)
+        sources[id] = summary
         if (host.exists(out)) {
             pending[id] = req
             items.update { it + ConvItem(id, title, ConvStatus.Conflict, out, summary) }

@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
     private var linkTick by mutableIntStateOf(0)
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { Pickers.pending?.complete(it) }
+    private val pickerMany = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { Pickers.pendingMany?.complete(it) }
     private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,14 +78,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private val launcher: (Array<String>) -> Unit = { picker.launch(it) }
+    private val launcherMany: (Array<String>) -> Unit = { pickerMany.launch(it) }
 
     override fun onResume() {
         super.onResume()
         Pickers.launch = launcher
+        Pickers.launchMany = launcherMany
     }
 
     override fun onPause() {
         if (Pickers.launch === launcher) Pickers.launch = null // a newer Activity may already own it
+        if (Pickers.launchMany === launcherMany) Pickers.launchMany = null
         super.onPause()
     }
 

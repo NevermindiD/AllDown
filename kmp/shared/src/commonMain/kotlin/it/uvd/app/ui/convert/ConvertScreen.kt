@@ -21,6 +21,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import it.uvd.app.core.formatSize
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.uvd.app.ui.*
+import it.uvd.app.ui.download.TickRow
 
 const val GUIDE_CONVERSIONS = "Scegli un file e premi Converti: le conversioni appaiono qui."
 
@@ -52,6 +54,27 @@ private fun Segment(text: String, selected: Boolean, enabled: Boolean, modifier:
     ) { Text(text, style = UvdType.button, color = c.tx) }
 }
 
+/** Collapsed "Altre opzioni" box (closed by default). */
+@Composable
+private fun MoreOptions(removeAudio: Boolean, onRemoveAudio: (Boolean) -> Unit) {
+    val c = Uvd.colors
+    var expanded by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().border(1.dp, c.bd, UvdShapes.control).testTag("conv-options")) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Uvd.metrics.button).focusRing(UvdShapes.control)
+                .clickable(role = Role.Button) { expanded = !expanded }
+                .semantics { stateDescription = if (expanded) "aperto" else "chiuso" }.padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Altre opzioni" + if (removeAudio) " · senza audio" else "", Modifier.weight(1f), style = UvdType.body, color = c.tx)
+            Icon(if (expanded) UvdIcons.ChevronUp else UvdIcons.ChevronDown, null, Modifier.size(18.dp), tint = c.mu)
+        }
+        if (expanded) Column(Modifier.padding(horizontal = 12.dp)) {
+            TickRow("Togli l'audio", removeAudio, Modifier.testTag("opt-no-audio"), onRemoveAudio)
+        }
+    }
+}
+
 /** The form column: file, type, format and quality, folder, "Converti". */
 @Composable
 fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
@@ -64,6 +87,9 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
     val bitrate by s.bitrate.collectAsState()
     val quality by s.quality.collectAsState()
     val dir by s.dir.collectAsState()
+    val extras by s.extraFiles.collectAsState()
+    val extrasNote by s.extrasNote.collectAsState()
+    val removeAudio by s.removeAudio.collectAsState()
     val noFfmpeg by s.ffmpegMissing.collectAsState()
     LaunchedEffect(Unit) { s.refresh() }
     val info = (probe as? Probe.Ready)?.info
@@ -103,6 +129,20 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
                     }
                     Probe.Idle -> {}
                 }
+                if (extras.isNotEmpty()) {
+                    val names = (listOf(file) + extras.map { it.path }).map(::fileNameOf)
+                    Text("${names.size} file scelti", Modifier.padding(top = 4.dp).live().testTag("files-count"), c.tx, style = UvdType.secondary)
+                    Text(
+                        names.take(5).joinToString("\n") + if (names.size > 5) "\ne altri ${names.size - 5}" else "",
+                        Modifier.testTag("files-list"), c.mu, style = UvdType.secondary,
+                    )
+                }
+                extrasNote?.let {
+                    Row(Modifier.padding(top = 4.dp).live().testTag("extras-note"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(UvdIcons.Warning, null, Modifier.size(16.dp), tint = c.er)
+                        Text(it, style = UvdType.secondary, color = c.er)
+                    }
+                }
             }
         }
         Line()
@@ -128,6 +168,7 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
                     )
                 }
             }
+            if (mode == ConvMode.Video && format != "gif") MoreOptions(removeAudio, s::setRemoveAudio) // gif has no sound anyway
         }
         if (!Uvd.metrics.touch) { // phone: the result goes to the gallery (Music or Movies)
             Line()
@@ -142,6 +183,11 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
         Line()
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             val enabled = probe is Probe.Ready && !noFfmpeg
+            // the total only when every file can be guessed
+            val sizes = listOfNotNull(info).plus(extras.map { it.info }).map { estimateConvertBytes(it, mode, format, bitrate, quality) }
+            sizes.takeIf { it.isNotEmpty() && it.all { s -> s != null } }?.sumOf { it!! }?.let {
+                Text("Peso previsto: circa ${formatSize(it)}", Modifier.padding(bottom = 8.dp).live().testTag("convert-estimate"), c.mu, style = UvdType.secondary)
+            }
             UvdPrimaryButton("Converti", UvdIcons.Convert, s::convert, Modifier.testTag("convert"), enabled)
         }
     }

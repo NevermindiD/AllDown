@@ -23,6 +23,7 @@ import it.uvd.app.ui.convert.ConvertHost
 import it.uvd.app.ui.convert.MediaInfo
 import it.uvd.app.ui.download.DownloadHost
 import it.uvd.app.ui.history.FileOpener
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -150,9 +151,17 @@ class AndroidDownloadHost(
 class AndroidConvertHost(private val media: MediaStorage, private val ffmpeg: FfmpegBin) : ConvertHost {
     override fun ffmpegAvailable() = ffmpeg.available()
 
-    override suspend fun pickFile(): String? {
-        val uri = Pickers.open(arrayOf("video/*", "audio/*")) ?: return null
-        return withContext(Dispatchers.IO) { media.localize(uri).path }
+    override suspend fun pickFiles(): List<String> {
+        val uris = Pickers.openMany(arrayOf("video/*", "audio/*"))
+        if (uris.isEmpty()) return emptyList()
+        val paths = withContext(Dispatchers.IO) {
+            uris.mapNotNull { uri ->
+                try { media.localize(uri).path } catch (e: CancellationException) { throw e
+                } catch (e: Exception) { warn("cannot read a picked file: ${e::class.simpleName}"); null }
+            }
+        }
+        if (paths.isEmpty()) throw java.io.IOException("no picked file could be read") // the state shows "unreadable"
+        return paths
     }
 
     override suspend fun pickFolder(current: String): String? = null

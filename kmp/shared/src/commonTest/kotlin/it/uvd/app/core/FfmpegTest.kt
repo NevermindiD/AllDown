@@ -37,6 +37,15 @@ class FfmpegTest {
         val gif = buildFfmpegArgs(".GIF"); assertContains(gif, "-an"); assertContains(gif, "-vf")
     }
 
+    @Test fun removeAudioDropsTheAudioOfVideoFormatsOnly() {
+        listOf("mp4", "mkv", "mov", "webm", "avi", "gif").forEach {
+            val a = buildFfmpegArgs(it, "192k", "medium", removeAudio = true)
+            assertContains(a, "-an"); assertFalse("-c:a" in a || "-b:a" in a, it)
+        }
+        assertContains(buildFfmpegArgs("mp3", removeAudio = true), "libmp3lame")
+        assertFalse("-an" in buildFfmpegArgs("mp4"))
+    }
+
     @Test fun everyOfferedFormatBuilds() = (AUDIO_FORMATS + VIDEO_FORMATS).forEach { assertTrue(buildFfmpegArgs(it).isNotEmpty()) }
 
     @Test fun ytDlpProgressLines() {

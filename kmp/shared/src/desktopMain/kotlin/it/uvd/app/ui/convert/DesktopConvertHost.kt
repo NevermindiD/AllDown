@@ -26,7 +26,14 @@ class DesktopConvertHost(private val files: EngineFiles, private val ffmpeg: Lis
         result
     }
 
-    override suspend fun pickFile() = choose { fileSelectionMode = JFileChooser.FILES_ONLY }
+    override suspend fun pickFiles(): List<String> = withContext(Dispatchers.IO) {
+        var result = emptyList<String>()
+        SwingUtilities.invokeAndWait {
+            val c = JFileChooser().apply { fileSelectionMode = JFileChooser.FILES_ONLY; isMultiSelectionEnabled = true }
+            if (c.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) result = c.selectedFiles.map { it.path }
+        }
+        result
+    }
 
     override suspend fun pickFolder(current: String) = choose {
         fileSelectionMode = JFileChooser.DIRECTORIES_ONLY

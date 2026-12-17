@@ -124,10 +124,10 @@ internal fun OptionsBox(s: DownloadState, meta: VideoMetadata?, audioOnly: Boole
             }
             Column {
                 Label("Limita la velocità")
-                ChipGroup {
-                    Chip("Nessun limite", o.limitMBps == null, Modifier.testTag("limit-none")) { s.setLimit(null) }
-                    for (n in SPEED_LIMITS) Chip("$n MB/s", o.limitMBps == n, Modifier.testTag("limit-$n")) { s.setLimit(n) }
-                }
+                Select(
+                    o.limitMBps?.toString() ?: "", listOf("" to "Nessun limite") + SPEED_LIMITS.map { "$it" to "$it MB/s" }, true,
+                    "Limita la velocità", Modifier.fillMaxWidth(), { s.setLimit(it.toIntOrNull()) },
+                )
             }
             TickRow("Proponi il link copiato", clip, Modifier.testTag("opt-clipboard")) { s.setClipboardEnabled(it) }
         }

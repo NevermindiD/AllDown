@@ -62,7 +62,7 @@ data class VideoFormat(
                 if (fps != null && fps > 30) parts += "${fps.toInt()}fps"
                 if (!isMuxed && acodec == "none") parts += "[Richiede fusione audio]"
             }
-            if (filesize != null && filesize > 0) parts += "- $filesizeFormatted"
+            if (filesize != null && filesize > 0) parts += "- circa $filesizeFormatted"
             return parts.joinToString(" ")
         }
 
@@ -160,7 +160,7 @@ fun buildMetadata(info: JsonObject, url: String, ffmpegAvailable: Boolean): Vide
         uploader = info.str("uploader") ?: info.str("channel") ?: info.str("creator"),
         thumbnailUrl = info.str("thumbnail"),
         description = info.str("description"),
-        formats = parseFormats(usable, ffmpegAvailable),
+        formats = parseFormats(usable, ffmpegAvailable, info.num("duration")),
         extractor = info.str("extractor_key") ?: info.str("extractor"),
         finalUrl = info.str("webpage_url"),
         extensions = listOfNotNull(info.str("ext")) + raw.mapNotNull { it.str("ext") },
@@ -185,7 +185,16 @@ private fun autoEntries(ffmpegAvailable: Boolean): List<VideoFormat> =
  * Filters, deduplicates (best bitrate per kind/height/codec) and orders the streams of a `-J` formats array.
  * Without FFmpeg, choices that need merging or conversion are not offered.
  */
-fun parseFormats(raw: List<JsonObject>, ffmpegAvailable: Boolean): List<VideoFormat> {
+fun parseFormats(raw: List<JsonObject>, ffmpegAvailable: Boolean, durationSeconds: Double? = null): List<VideoFormat> {
+    // Declared size, else bitrate x duration; null when neither is known.
+    fun sizeOf(f: JsonObject): Long? =
+        (f.num("filesize")?.takeIf { it > 0 } ?: f.num("filesize_approx")?.takeIf { it > 0 }
+            ?: f.num("tbr")?.takeIf { it > 0 && durationSeconds != null && durationSeconds > 0 }?.let { it * 1000 / 8 * durationSeconds!! })?.toLong()
+    // The audio a video-only stream gets merged with: best m4a, else best audio.
+    val audioOnly = raw.filter { (it.str("vcodec") ?: "none") == "none" && (it.str("acodec") ?: "none") != "none" }
+    val bestAudio = audioOnly.filter { it.str("ext") == "m4a" }.maxByOrNull { it.num("tbr") ?: 0.0 } ?: audioOnly.maxByOrNull { it.num("tbr") ?: 0.0 }
+    val bestAudioSize = bestAudio?.let(::sizeOf)
+    val anyAudioSize = audioOnly.maxByOrNull { it.num("tbr") ?: 0.0 }?.let(::sizeOf)
     val bestByKey = LinkedHashMap<String, VideoFormat>()
     for (f in raw) {
         val vcodec = f.str("vcodec") ?: "none"
@@ -195,7 +204,7 @@ fun parseFormats(raw: List<JsonObject>, ffmpegAvailable: Boolean): List<VideoFor
 
         val height = f.num("height")?.toInt()?.takeIf { it > 0 }
         val width = f.num("width")?.toInt()?.takeIf { it > 0 }
-        val filesize = (f.num("filesize")?.takeIf { it > 0 } ?: f.num("filesize_approx"))?.toLong()
+        val filesize = sizeOf(f)
         val fps = f.num("fps")
         val tbr = f.num("tbr")
         val ext = f.str("ext") ?: "mp4"
@@ -219,7 +228,8 @@ fun parseFormats(raw: List<JsonObject>, ffmpegAvailable: Boolean): List<VideoFor
             }
             else -> FormatKind.AUDIO to id
         }
-        val fmt = VideoFormat(selector, ext, res, height, width, filesize, vcodec, acodec, fps, tbr, f.str("format_note") ?: "",
+        val fmt = VideoFormat(selector, ext, res, height, width,
+            if (kind == FormatKind.VIDEO) filesize?.let { it + (bestAudioSize ?: 0L) } else filesize, vcodec, acodec, fps, tbr, f.str("format_note") ?: "",
             isVideo, isAudio, isMuxed, kind)
         val key = if (kind == FormatKind.AUDIO) "$kind|$ext"
         else "$kind|$height|${fps != null && fps > 30}|${fmt.codecLabel.ifEmpty { vcodec.substringBefore('.') }}"
@@ -235,7 +245,15 @@ fun parseFormats(raw: List<JsonObject>, ffmpegAvailable: Boolean): List<VideoFor
         f.isVideo -> Triple(40, 0, f.tbr ?: 0.0)
         else -> Triple(10, 0, f.tbr ?: 0.0)
     }
-    return (autoEntries(ffmpegAvailable) + bestByKey.values).sortedWith(
+    val sorted = (autoEntries(ffmpegAvailable) + bestByKey.values).sortedWith(
         compareByDescending<VideoFormat> { rank(it).first }.thenByDescending { rank(it).second }.thenByDescending { rank(it).third },
     )
+    val top = sorted.firstOrNull { it.kind == FormatKind.VIDEO || it.kind == FormatKind.MUXED }
+    return sorted.map {
+        when {
+            it.kind == FormatKind.AUTO_BEST -> it.copy(filesize = top?.filesize)
+            it.kind == FormatKind.AUDIO_EXTRACT || (it.kind == FormatKind.AUDIO && it.formatId == "bestaudio/best") -> it.copy(filesize = anyAudioSize)
+            else -> it
+        }
+    }
 }

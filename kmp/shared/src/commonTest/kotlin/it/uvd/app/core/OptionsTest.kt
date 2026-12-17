@@ -100,4 +100,18 @@ class OptionsTest {
         assertNull(resolveSubLang("de", listOf("fr")))
         assertEquals("bv*[height<=720]+ba/b[height<=720]", heightSelector(720))
     }
+
+    @Test
+    fun `download size estimate scales with the section and depends on the audio format`() {
+        val video = VideoFormat("f", "mp4", filesize = 1000, kind = FormatKind.MUXED)
+        assertEquals(1000L, estimateDownloadBytes(video, 100, on))
+        assertEquals(500L, estimateDownloadBytes(video, 100, on.copy(startSec = 0, endSec = 50)))
+        assertEquals(250L, estimateDownloadBytes(video, 100, on.copy(startSec = 75))) // open end = to the end
+        assertEquals(500L, estimateDownloadBytes(video, 100, on.copy(startSec = 50, endSec = 500))) // end clamped to the duration
+        assertNull(estimateDownloadBytes(VideoFormat("f", "mp4"), 100, on))
+        val extract = VideoFormat("bestaudio/best", "mp3", filesize = 5000, kind = FormatKind.AUDIO_EXTRACT)
+        assertEquals(190L * 125 * 100, estimateDownloadBytes(extract, 100, on))
+        assertEquals(1000L * 125 * 100, estimateDownloadBytes(extract, 100, on.copy(audioFormat = AudioFormat.FLAC)))
+        assertEquals(5000L, estimateDownloadBytes(extract, 100, on.copy(audioFormat = AudioFormat.M4A)))
+    }
 }

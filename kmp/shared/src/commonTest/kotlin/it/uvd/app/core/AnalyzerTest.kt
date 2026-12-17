@@ -104,7 +104,7 @@ class AnalyzerTest {
     @Test fun labelsShowCodecAndFilesize() {
         val v = of(FormatKind.VIDEO).first { it.formatId.startsWith("398") }
         assertEquals("720p (MP4) · AV1 [Richiede fusione audio]", v.displayName)
-        assertTrue(VideoFormat("1", "mp4", "1080p", filesize = 1048576, isAudio = true, isMuxed = true, kind = FormatKind.MUXED).displayName.endsWith("- 1.0 MB"))
+        assertTrue(VideoFormat("1", "mp4", "1080p", filesize = 1048576, isAudio = true, isMuxed = true, kind = FormatKind.MUXED).displayName.endsWith("- circa 1.0 MB"))
         assertEquals("Solo Audio (M4A) 129kbps", of(FormatKind.AUDIO)[0].displayName)
     }
 
@@ -174,5 +174,22 @@ class AnalyzerTest {
         assertEquals(1000L, m.formats.first { it.kind == FormatKind.MUXED }.filesize)
         assertFailsWith<AnalyzerException> { analyzeJson("not json", "https://example.com/v", true) }
         assertFailsWith<AnalyzerException> { analyzeJson("[]", "https://example.com/v", true) }
+    }
+
+    @Test
+    fun `sizes are estimated from bitrate and duration, video includes audio, auto takes the top entry`() {
+        val f = parseFormats(RAW, ffmpegAvailable = true, durationSeconds = 100.0)
+        val audio = 129L * 125 * 100
+        assertEquals(audio, f.first { it.kind == FormatKind.AUDIO }.filesize)
+        assertEquals(500L * 125 * 100, f.first { it.kind == FormatKind.MUXED }.filesize) // no audio added: it already has it
+        assertEquals(1500L * 125 * 100 + audio, f.first { it.formatId.startsWith("398") }.filesize)
+        assertEquals(1500L * 125 * 100 + audio, f.first { it.kind == FormatKind.AUTO_BEST }.filesize)
+        assertEquals(audio, f.first { it.kind == FormatKind.AUDIO_EXTRACT }.filesize)
+        assertTrue(f.first { it.kind == FormatKind.AUTO_BEST }.displayName.contains("- circa "))
+    }
+
+    @Test
+    fun `without a duration only declared sizes are known`() {
+        assertEquals(null, parseFormats(RAW, ffmpegAvailable = true).first { it.kind == FormatKind.AUTO_BEST }.filesize)
     }
 }

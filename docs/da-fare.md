@@ -5,8 +5,7 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] Convertitore più completo, uguale su PC e telefono. Scelto dall'utente (2026-12-17): **togliere l'audio** e **più file insieme** (stesse impostazioni per tutti), dentro un riquadro «Altre opzioni» chiuso finché non serve. Niente taglio né risoluzione.
-- [ ] Stima del peso del file prima di scaricare o convertire (es. «circa 85 MB»), in base alla qualità e alle opzioni scelte.
+- [ ] Nuova versione per Windows e Linux (e telefono) con le novità di dicembre: convertitore sistemato e più completo, stima del peso, tendina della velocità. Alzare il numero di versione, rifare `.msi`, `.deb` e `.apk`, pubblicarli su GitHub.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
@@ -14,6 +13,9 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-17 · Convertitore (PC e telefono): più file insieme con le stesse impostazioni e «Togli l'audio» in «Altre opzioni». Provato sul telefono in verticale e orizzontale.
+- 2026-12-17 · Stima del peso («circa … MB») prima di scaricare e di convertire. Provata sul telefono: download +5%, MP3 +0.4%.
+- 2026-12-17 · Opzioni di download: il limite di velocità è una tendina (di base «Nessun limite»).
 - 2026-12-17 · Telefono: il Convertitore ora legge il file scelto dal selettore (prima diceva «non riesco a leggere il file») e «Apri» apre il file convertito nella Galleria. Provato dall'utente.
 - 2026-12-11 · Release `v1.0.3` su GitHub con gli installatori per Windows, Linux e Android.
 - 2026-12-11 · Linux: pacchetto `alldown_1.0.3_amd64.deb`, installato e provato dall'utente: tutto ok.

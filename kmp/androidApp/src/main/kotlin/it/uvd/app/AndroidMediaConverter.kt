@@ -36,7 +36,7 @@ class AndroidMediaConverter(private val ffmpeg: FfmpegBin, private val media: Me
             if (!input.isFile) { send(ConvertEvent.Failed(UserError("Il file scelto non c'è più: sceglilo di nuovo.", ""))); return@withContext }
             val duration = ffmpeg.probe(input.path)?.durationSeconds
             val args = listOf("-hide_banner", "-nostats", "-progress", "pipe:1", "-y", "-i", input.path) +
-                buildFfmpegArgs(request.targetFormat, request.audioBitrate, request.videoQuality) + out.path
+                buildFfmpegArgs(request.targetFormat, request.audioBitrate, request.videoQuality, request.removeAudio) + out.path
             val p = ffmpeg.builder(args).start()
             running[request.id] = p
             p.outputStream.close()
@@ -62,7 +62,7 @@ class AndroidMediaConverter(private val ffmpeg: FfmpegBin, private val media: Me
                 }
                 else -> { Log.w("UVD", "convert ${request.id} failed, exit $exit"); out.delete(); send(ConvertEvent.Failed(translateError(tail.joinToString("\n")))) }
             }
-            } finally { media.release(input) } // the temporary copy lives only as long as the conversion
+            } finally { if (media.isUri(request.inputPath)) media.release(input) } // a copy made here dies with the conversion; a picked copy stays for "Converti" again (purged after a day)
         }
     }
 

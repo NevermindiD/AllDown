@@ -44,7 +44,7 @@ class FfmpegConverter(
     override fun convert(request: ConvertRequest): Flow<ConvertEvent> = channelFlow {
         val duration = withContext(Dispatchers.IO) { durationSeconds(request.inputPath) }
         val args = listOf("-hide_banner", "-nostats", "-progress", "pipe:1", "-y", "-i", request.inputPath) +
-            buildFfmpegArgs(request.targetFormat, request.audioBitrate, request.videoQuality) + request.outputPath
+            buildFfmpegArgs(request.targetFormat, request.audioBitrate, request.videoQuality, request.removeAudio) + request.outputPath
         // withContext rethrows the cancellation on return even under NonCancellable, so keep the process in a var to kill it then
         var started: Process? = null
         try {

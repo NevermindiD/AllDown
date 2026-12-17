@@ -73,6 +73,7 @@ data class ConvertRequest(
     val targetFormat: String,
     val audioBitrate: String = "192k",
     val videoQuality: String = "medium",
+    val removeAudio: Boolean = false,
 )
 
 sealed interface ConvertEvent {

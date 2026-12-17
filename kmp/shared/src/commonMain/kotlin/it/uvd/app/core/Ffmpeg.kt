@@ -10,9 +10,11 @@ private val VP9_CRF = mapOf("high" to "28", "medium" to "32", "low" to "38")
  * Codec/quality arguments for FFmpeg (everything between the input and the output file).
  * Audio bitrate applies to lossy audio and to the audio track of video containers; quality (CRF) to mp4/mkv/mov/webm.
  */
-fun buildFfmpegArgs(targetFormat: String, audioBitrate: String = "192k", videoQuality: String = "medium"): List<String> {
+fun buildFfmpegArgs(targetFormat: String, audioBitrate: String = "192k", videoQuality: String = "medium", removeAudio: Boolean = false): List<String> {
     val fmt = targetFormat.lowercase().trimStart('.')
     val abr = audioBitrate.ifEmpty { "192k" }
+    // removeAudio only matters for video formats; audio formats already drop the picture and keep the sound
+    fun audio(codec: String) = if (removeAudio) listOf("-an") else listOf("-c:a", codec, "-b:a", abr)
     return when (fmt) {
         "wav" -> listOf("-vn", "-c:a", "pcm_s16le")
         "flac" -> listOf("-vn", "-c:a", "flac")
@@ -21,10 +23,10 @@ fun buildFfmpegArgs(targetFormat: String, audioBitrate: String = "192k", videoQu
             listOf("-vn", "-c:a", codec, "-b:a", abr)
         }
         "gif" -> listOf("-an", "-vf", "fps=12,scale=480:-1:flags=lanczos")
-        "webm" -> listOf("-c:v", "libvpx-vp9", "-crf", VP9_CRF[videoQuality] ?: "32", "-b:v", "0", "-c:a", "libopus", "-b:a", abr)
-        "avi" -> listOf("-c:v", "mpeg4", "-q:v", "4", "-c:a", "libmp3lame", "-b:a", abr)
+        "webm" -> listOf("-c:v", "libvpx-vp9", "-crf", VP9_CRF[videoQuality] ?: "32", "-b:v", "0") + audio("libopus")
+        "avi" -> listOf("-c:v", "mpeg4", "-q:v", "4") + audio("libmp3lame")
         else -> {
-            val args = listOf("-c:v", "libx264", "-preset", "fast", "-crf", H264_CRF[videoQuality] ?: "23", "-c:a", "aac", "-b:a", abr)
+            val args = listOf("-c:v", "libx264", "-preset", "fast", "-crf", H264_CRF[videoQuality] ?: "23") + audio("aac")
             if (fmt == "mp4") args + listOf("-movflags", "+faststart") else args
         }
     }
