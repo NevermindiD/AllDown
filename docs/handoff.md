@@ -1,5 +1,5 @@
 # Handoff
-Aggiornato: 2026-12-18 sera (Windows) · Stato: **AllDown 1.0.9** su GitHub come pre-release (`v1.0.9`: `.msi`, due `.apk`); manca il `.deb` Linux. Ultima «Latest»: 1.0.7. Telefono di prova con la 1.0.9.
+Aggiornato: 2026-12-18 sera (Windows) · Stato: **AllDown 1.0.10** (commit `05683d4`) su GitHub come pre-release `v1.0.10` (`.msi`, due `.apk`; sostituisce la pre-release 1.0.9); manca il `.deb` Linux. Ultima «Latest»: 1.0.7. Telefono di prova e PC dell'utente: 1.0.10 / 1.0.9.
 
 ## Next session
 1. `git pull origin master`.
@@ -7,9 +7,9 @@ Aggiornato: 2026-12-18 sera (Windows) · Stato: **AllDown 1.0.9** su GitHub come
 3. Prompt dell'utente: «continua dal file docs/handoff.md» (sul computer Linux: «segui docs/linux-release.md»).
 
 ## Next goals (da `docs/da-fare.md`)
-1. Linux: `.deb` 1.0.9 seguendo `docs/linux-release.md`, poi release «Latest».
-2. Convertitore: il messaggio «FFmpeg non è installato» non si aggiorna quando il motore finisce d'installarsi (`ConvertState.refresh()` è chiamato solo su scelta file/convert: chiamarlo anche quando l'installazione del motore finisce, es. osservando `DownloadState.engineStatus`).
-3. iPhone: `docs/iphone.md`.
+1. Linux: `.deb` 1.0.10 seguendo `docs/linux-release.md`, poi release «Latest».
+2. iPhone: `docs/iphone.md`.
+3. Stima GIF: fattore 0.235 byte/pixel/fotogramma da due campioni (0.17 cartone, 0.33 video sgranato); ricalibrare se l'utente segnala stime lontane.
 
 ## Prove automatiche su Windows (chieste dall'utente: non vuole cliccare)
 App da `:desktopApp:createDistributable` (`kmp/desktopApp/build/compose/binaries/main/app/AllDown/AllDown.exe`) avviata con `~/.claude/scripts/isolate.sh` (dati usa e getta, l'AllDown vero dell'utente resta intatto), comandata da PowerShell (user32 per clic e finestre, SendKeys, Set-Clipboard, schermate con System.Drawing). Le finestre di sistema (classe `#32770`) si trovano per nome. Alla fine chiudere solo il PID avviato e cancellare le cartelle `/tmp/claude-*/isolate.*` con `cleanup.sh via`.

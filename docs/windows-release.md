@@ -1,7 +1,7 @@
 # Installatori Windows e Android di una nuova versione
 
 Istruzioni per l'agente sul PC Windows. Si usano quando su GitHub c'è già la release `vX.Y.Z` con il pacchetto Linux
-(segnata come «pre-release») e mancano `.msi` e `.apk`. Ultima versione completata: **1.0.9** (2026-12-18, creata da Windows come pre-release; Linux aggiunge il `.deb`). Alla prossima, aggiornare questo numero. (La release `v1.0.6` è stata cancellata: la 1.0.7 la sostituisce.)
+(segnata come «pre-release») e mancano `.msi` e `.apk`. Ultima versione completata: **1.0.10** (2026-12-18, creata da Windows come pre-release; Linux aggiunge il `.deb`). Alla prossima, aggiornare questo numero. (La release `v1.0.6` è stata cancellata: la 1.0.7 la sostituisce.)
 
 Prompt dell'utente sul PC Windows: «segui docs/windows-release.md».
 

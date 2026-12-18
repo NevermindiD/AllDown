@@ -1,7 +1,7 @@
 # Pacchetto Linux di una nuova versione
 
 Istruzioni per l'agente sul computer Linux. Si usano quando su GitHub c'è già la release `vX.Y.Z` con i file per Windows e Android
-e manca solo il pacchetto `.deb`. Versione attuale da completare: **1.0.9** (release `v1.0.9`, creata da Windows come «pre-release» con `.msi` e `.apk`).
+e manca solo il pacchetto `.deb`. Versione attuale da completare: **1.0.10** (release `v1.0.10`, creata da Windows come «pre-release» con `.msi` e `.apk`).
 
 Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
 
@@ -19,9 +19,12 @@ Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
 4. Provarlo con l'utente: `sudo apt install ./dist/alldown_X.Y.Z_amd64.deb` (l'utente lo digita con `! ` davanti, chiede la password).
    Poi l'utente apre AllDown e controlla, con passi numerati (le prove le può fare anche l'agente se l'utente lo chiede, con una copia isolata
    tramite `~/.claude/scripts/isolate.sh`, senza toccare l'AllDown vero dell'utente):
-   - Informazioni (menu Aiuto) dice «Versione 1.0.9».
+   - Al primo avvio, aprire subito il Convertitore: se c'è l'avviso «FFmpeg non è installato», deve sparire da solo appena il motore finisce di installarsi.
+   - Informazioni (menu Aiuto) dice «Versione 1.0.10».
    - Clic su Convertitore, Cronologia, Scarica: nessun riquadro azzurro attorno alla scheda scelta (solo la pillola dietro l'icona); con il tasto Tab invece il bordo azzurro compare.
    - Scarica: sotto il campo del link c'è «Incolla da solo i link copiati» anche prima di qualsiasi analisi. Spuntarla, copiare un link dal browser, tornare su AllDown: il link è nel campo da solo e l'analisi NON parte.
+   - Con un video già analizzato sullo schermo e la casella attiva, copiare un altro link e tornare su AllDown: compare «Hai copiato un link nuovo (…): usarlo al posto di questo video?» con «Sì»/«No». «No» lascia il risultato; «Sì» mette il link nuovo e toglie il risultato, senza analizzare.
+   - Convertitore, formato «gif»: compare «Peso previsto: circa …».
    - Convertitore → «Scegli file»: si apre la finestra di scelta file di Linux (GTK), con più file selezionabili (Ctrl + clic).
    - Con AllDown aperto e ridotto a icona, cliccare di nuovo l'icona di AllDown: torna davanti la finestra aperta, senza l'avviso «già aperto».
    - Dopo «Scarica» sotto il tasto compare «In lista: 1 in corso o in attesa»; finito il download la riga mostra il peso.

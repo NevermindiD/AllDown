@@ -5,9 +5,7 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] Linux: pacchetto `alldown_1.0.9_amd64.deb` da preparare sul computer Linux e aggiungere alla release `v1.0.9` (poi segnarla «Latest»). Istruzioni: `docs/linux-release.md`.
-- [ ] Convertitore: il messaggio «FFmpeg non è installato» resta anche quando il motore finisce di installarsi (sparisce solo scegliendo un file). Visto nella prova automatica su Windows con una copia nuova. Va aggiornato appena l'installazione finisce.
-- [ ] Convertitore: «Peso previsto» (e «Tempo previsto») anche per la conversione in GIF; oggi `estimateConvertBytes` in `ConvertState.kt` restituisce null per `gif`. La GIF esce a 12 fotogrammi al secondo, larga 480 px (`buildFfmpegArgs` in `core/Ffmpeg.kt`): stimare da durata × fotogrammi × dimensione del fotogramma, poi tarare con una conversione vera. Chiesto dall'utente il 2026-12-18.
+- [ ] Linux: pacchetto `alldown_1.0.10_amd64.deb` da preparare sul computer Linux e aggiungere alla release `v1.0.10` (poi segnarla «Latest»). Istruzioni: `docs/linux-release.md`.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
@@ -15,6 +13,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-18 · Versione 1.0.10 (sostituisce la pre-release 1.0.9): con un risultato sullo schermo, un link copiato chiede «usarlo al posto di questo video?» (scelta dell'utente); «Peso previsto» anche per le GIF (tarato su due conversioni vere); l'avviso «FFmpeg non è installato» sparisce da solo appena il motore è pronto.
 - 2026-12-18 · Release `v1.0.9` (pre-release, manca il `.deb`): bordo azzurro delle schede solo con la tastiera; finestra di Windows/Linux per scegliere i file (su Windows è lo stile classico: scelto dall'utente); «Incolla da solo i link copiati» attivabile subito e incolla da sola senza analizzare; secondo clic sull'icona riporta davanti la finestra; «In lista: …» e peso vero anche su PC. Provata in automatico su Windows (copia isolata) e sul telefono in verticale e orizzontale.
 - 2026-12-18 · Release `v1.0.7` completa: `.msi` (stesso codice del `.deb`) e `.apk` con due correzioni solo per il telefono: in orizzontale «Scarica» mostra subito «In lista: …» (prima si rischiava il doppio download) e la riga del download mostra il peso vero (il reel non lo mostrava; l'MP3 da 646 KB era giusto, era la Galleria a dire 447 KB). Provato su PC dall'utente e sul telefono in verticale e orizzontale.
 - 2026-12-18 · Linux: pacchetto `alldown_1.0.7_amd64.deb` provato dall'utente e pubblicato nella release `v1.0.7` (pre-release finché non arrivano Windows e telefono).
