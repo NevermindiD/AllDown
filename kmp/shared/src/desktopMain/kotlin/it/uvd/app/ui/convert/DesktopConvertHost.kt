@@ -2,6 +2,7 @@ package it.uvd.app.ui.convert
 
 import it.uvd.app.engine.EngineFiles
 import it.uvd.app.engine.startProcess
+import it.uvd.app.ui.pickNativeFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -26,14 +27,7 @@ class DesktopConvertHost(private val files: EngineFiles, private val ffmpeg: Lis
         result
     }
 
-    override suspend fun pickFiles(): List<String> = withContext(Dispatchers.IO) {
-        var result = emptyList<String>()
-        SwingUtilities.invokeAndWait {
-            val c = JFileChooser().apply { fileSelectionMode = JFileChooser.FILES_ONLY; isMultiSelectionEnabled = true }
-            if (c.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) result = c.selectedFiles.map { it.path }
-        }
-        result
-    }
+    override suspend fun pickFiles(): List<String> = pickNativeFiles("Scegli i file da convertire", multiple = true)
 
     override suspend fun pickFolder(current: String) = choose {
         fileSelectionMode = JFileChooser.DIRECTORIES_ONLY

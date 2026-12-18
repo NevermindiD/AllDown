@@ -70,17 +70,26 @@ private fun showAbout(message: String) = SwingUtilities.invokeLater {
     }
 }
 
+@Volatile private var appWindow: java.awt.Frame? = null
+
 fun main() {
+    try { javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName()) } catch (e: Exception) { java.util.logging.Logger.getLogger("Main").warning("system look and feel unavailable: ${e.message}") }
     val data = dataDir()
     val home = File(System.getProperty("user.home"))
     // Second copy: say so and leave before the database is touched (markInterrupted must not run).
     val instance = SingleInstance(data)
     if (!instance.tryAcquire()) {
+        if (instance.signalRunning()) return // the running copy brings its window to front
         SwingUtilities.invokeAndWait { JOptionPane.showMessageDialog(null, "$APP_NAME è già aperto.", APP_NAME, JOptionPane.INFORMATION_MESSAGE) }
         return
     }
     AppLog.setup(data) { showDialog("Si è verificato un errore imprevisto. Dettagli nel registro.", JOptionPane.ERROR_MESSAGE) }
     val notifier = Notifier { icon(32) }
+    // Second launch: restore and raise; the brief always-on-top toggle is the trick that makes Windows really bring it forward.
+    runCatching { instance.listen { SwingUtilities.invokeLater { appWindow?.run {
+        if (extendedState and java.awt.Frame.ICONIFIED != 0) extendedState = java.awt.Frame.NORMAL
+        isAlwaysOnTop = true; toFront(); isAlwaysOnTop = false; requestFocus()
+    } } } }.onFailure { java.util.logging.Logger.getLogger("Main").warning("single-instance listener failed: ${it.javaClass.simpleName}") }
     Runtime.getRuntime().addShutdownHook(Thread { notifier.close(); instance.release() })
 
     application {
@@ -115,7 +124,7 @@ fun main() {
         ) {
             window.minimumSize = java.awt.Dimension(900, 600)
             window.iconImages = ICON_SIZES.mapNotNull { icon(it) }
-            notifier.window = window
+            notifier.window = window; appWindow = window
             MenuBar {
                 Menu("Strumenti") {
                     Item("Aggiorna motore di download", onClick = { ui?.download?.updateEngine() })

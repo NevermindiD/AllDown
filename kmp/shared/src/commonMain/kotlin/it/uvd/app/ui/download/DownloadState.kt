@@ -224,9 +224,7 @@ class DownloadState(
     val playlistNote = MutableStateFlow<String?>(null)
     val playlistLoadingMore = MutableStateFlow(false)
     val clipboardEnabled = MutableStateFlow(false)
-    /** A link found in the clipboard that differs from the field; only ever offered, never analysed by itself. */
-    val clipboardSuggestion = MutableStateFlow<String?>(null)
-    private var dismissedClip: String? = null
+    private var lastClip: String? = null
 
     /** One-time banner at the top of the screen (e.g. the history was damaged and set aside). */
     val notice = MutableStateFlow(startupNotice)
@@ -413,7 +411,6 @@ class DownloadState(
     fun setSubPref(code: String?) { subPref.value = code; scope.launch { settings.setOptSubLang(code) } }
     fun setClipboardEnabled(v: Boolean) {
         clipboardEnabled.value = v
-        if (!v) clipboardSuggestion.value = null
         scope.launch { settings.setOptClipboard(v) }
     }
 
@@ -427,16 +424,15 @@ class DownloadState(
         return options.value.copy(subLang = resolveSubLang(subPref.value, meta.subtitleLangs), startSec = sec.startSec, endSec = sec.endSec)
     }
 
-    /** The window got the focus: offer the copied link if it is a link and not what the field already holds. Never analyses. */
+    /** The window got the focus: paste a copied link into the field. Never analyses; only when Idle or Error, so a shown result is never replaced. */
     fun checkClipboard(text: String?) {
-        if (!clipboardEnabled.value) { clipboardSuggestion.value = null; return }
+        if (!clipboardEnabled.value || !(analysis.value is Analysis.Idle || analysis.value is Analysis.Error)) return
         val t = text?.trim().orEmpty()
         val url = if (t.any(Char::isWhitespace)) null else try { validateUrl(t) } catch (e: UrlValidationException) { null }
-        clipboardSuggestion.value = url?.takeIf { it != link.value.trim() && it != dismissedClip }
+        if (url == null || url == link.value.trim() || url == lastClip) return
+        lastClip = url
+        setLink(url)
     }
-
-    fun useClipboardLink() { clipboardSuggestion.value?.let(::setLink); clipboardSuggestion.value = null }
-    fun dismissClipboardLink() { dismissedClip = clipboardSuggestion.value; clipboardSuggestion.value = null }
 
     // ---- queue ----
 

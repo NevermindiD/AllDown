@@ -13,6 +13,7 @@ import it.uvd.app.system.createPrivateDir
 import it.uvd.app.system.restrictFileToOwner
 import it.uvd.app.system.Notifier
 import it.uvd.app.ui.history.PlatformFileOpener
+import it.uvd.app.ui.pickNativeFiles
 import java.util.logging.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -22,7 +23,6 @@ import java.io.File
 import java.nio.file.Files
 import javax.swing.JFileChooser
 import javax.swing.SwingUtilities
-import javax.swing.filechooser.FileNameExtensionFilter
 
 class DesktopDownloadHost(
     override val detector: DefaultBrowserDetector = DesktopBrowserDetector(),
@@ -52,7 +52,7 @@ class DesktopDownloadHost(
     }
 
     override suspend fun pickCookiesFile(): String? {
-        val picked = choose { fileFilter = FileNameExtensionFilter("cookies.txt", "txt") } ?: return null
+        val picked = pickNativeFiles("Scegli il file cookies.txt", multiple = false, extension = "txt").firstOrNull() ?: return null
         val dir = cookiesDir ?: return picked
         // yt-dlp rewrites its cookies file with live session cookies: give it a private copy, never the user's own file
         return withContext(Dispatchers.IO) { copyCookies(File(picked).toPath(), dir.toPath()).toString() }

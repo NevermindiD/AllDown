@@ -17,6 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,8 +46,20 @@ fun Modifier.focusRing(shape: Shape): Modifier {
     var focused by remember { mutableStateOf(false) }
     val ring = Uvd.colors.ac
     return onFocusChanged { focused = it.hasFocus }
-        .then(if (focused) Modifier.border(2.dp, ring, shape) else Modifier)
+        .then(if (focused && FocusVisible.keyboard) Modifier.border(2.dp, ring, shape) else Modifier)
 }
+
+/** "Focus visible": the ring shows after keyboard navigation, never after a mouse click or a touch (it looked like a stray box). */
+object FocusVisible { var keyboard by mutableStateOf(false) }
+
+private val NAV_KEYS = setOf(Key.Tab, Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
+
+/** On the app root: a navigation key turns the ring on, any pointer press turns it off. */
+fun Modifier.trackFocusVisible(): Modifier =
+    onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key in NAV_KEYS) FocusVisible.keyboard = true; false }
+        .pointerInput(Unit) {
+            awaitPointerEventScope { while (true) { if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) FocusVisible.keyboard = false } }
+        }
 
 /** Focus target of the link field on Scarica; AppShell requests it on Ctrl+L. */
 val LocalLinkFocus = staticCompositionLocalOf { FocusRequester() }

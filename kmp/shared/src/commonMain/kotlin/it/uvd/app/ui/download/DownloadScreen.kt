@@ -67,9 +67,9 @@ fun DownloadForm(s: DownloadState, modifier: Modifier = Modifier) {
     val banner by s.notice.collectAsState()
     val ready = engine == EngineStatus.Ready
     val clipboard = LocalClipboardManager.current
-    val clipSuggestion by s.clipboardSuggestion.collectAsState()
+    val clipOn by s.clipboardEnabled.collectAsState()
     val windowFocused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(windowFocused) { if (windowFocused) s.checkClipboard(clipboard.getText()?.text) } // only offers; never analyses
+    LaunchedEffect(windowFocused) { if (windowFocused) s.checkClipboard(clipboard.getText()?.text) } // pastes only; never analyses
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         banner?.let { text ->
             Row(
@@ -92,16 +92,11 @@ fun DownloadForm(s: DownloadState, modifier: Modifier = Modifier) {
                         description = "Link del video",
                     )
                 }
-                clipSuggestion?.let { url ->
-                    Row(Modifier.fillMaxWidth().testTag("clipboard-chip"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        UvdButton("Usa il link copiato: ${hostOf(url) ?: url}", s::useClipboardLink, Modifier.weight(1f), icon = UvdIcons.Paste)
-                        UvdIconButton(UvdIcons.Close, "Ignora il link copiato", s::dismissClipboardLink)
-                    }
-                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     UvdButton("Incolla", { clipboard.getText()?.text?.let(s::setLink) }, Modifier.weight(1f), icon = UvdIcons.Paste)
                     UvdButton("Analizza", s::analyze, Modifier.weight(1f), tonal = true, enabled = ready)
                 }
+                TickRow("Incolla da solo i link copiati", clipOn, Modifier.testTag("opt-clipboard")) { s.setClipboardEnabled(it) }
                 when (val a = analysis) {
                     Analysis.Idle -> {}
                     Analysis.Running -> Row(Modifier.live(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

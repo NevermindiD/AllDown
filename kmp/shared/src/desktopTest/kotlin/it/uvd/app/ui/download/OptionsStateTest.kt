@@ -160,41 +160,35 @@ class OptionsStateTest {
         until { s.analysis.value is Analysis.Error }
     }
 
-    @Test fun clipboardIsOnlyOfferedWhenEnabledAndDifferent() {
+    @Test fun copiedLinkIsPastedOnlyWhenEnabledValidAndNeverAnalysed() {
         val s = state()
-        s.checkClipboard("https://example.com/new"); assertNull(s.clipboardSuggestion.value)
+        s.checkClipboard("https://example.com/new"); assertEquals("", s.link.value) // disabled
         s.setClipboardEnabled(true)
-        s.checkClipboard("hello there"); assertNull(s.clipboardSuggestion.value)
-        s.checkClipboard("not a link"); assertNull(s.clipboardSuggestion.value)
-        s.checkClipboard(null); assertNull(s.clipboardSuggestion.value)
-        s.checkClipboard(" https://example.com/new "); assertEquals("https://example.com/new", s.clipboardSuggestion.value)
-        s.setLink("https://example.com/new"); s.checkClipboard("https://example.com/new"); assertNull(s.clipboardSuggestion.value)
-        s.setLink(""); s.checkClipboard("https://example.com/new")
-        s.useClipboardLink()
-        assertEquals("https://example.com/new", s.link.value); assertNull(s.clipboardSuggestion.value)
-        assertEquals(Analysis.Idle, s.analysis.value) // never analyses by itself
+        s.checkClipboard("hello there"); s.checkClipboard("not a link"); s.checkClipboard(null); assertEquals("", s.link.value)
+        s.checkClipboard(" https://example.com/new "); assertEquals("https://example.com/new", s.link.value)
+        s.setLink(""); s.checkClipboard("https://example.com/new"); assertEquals("", s.link.value) // same link is not pasted twice
+        s.checkClipboard("https://example.com/other"); assertEquals("https://example.com/other", s.link.value)
+        assertEquals(Analysis.Idle, s.analysis.value)
         assertTrue(engine.requests.isEmpty())
     }
 
-    @Test fun dismissedClipboardLinkIsNotOfferedAgainAndOffSwitchClearsIt() {
-        val s = state(); s.setClipboardEnabled(true)
-        s.checkClipboard("https://example.com/x"); s.dismissClipboardLink()
-        s.checkClipboard("https://example.com/x"); assertNull(s.clipboardSuggestion.value)
-        s.checkClipboard("https://example.com/y"); assertEquals("https://example.com/y", s.clipboardSuggestion.value)
-        s.setClipboardEnabled(false); assertNull(s.clipboardSuggestion.value)
+    @Test fun copiedLinkDoesNotReplaceAResultOnScreen() {
+        val s = state().analyzed(); s.setClipboardEnabled(true)
+        s.checkClipboard("https://example.com/other"); assertEquals("https://example.com/v", s.link.value)
     }
 
-    @Test fun clipboardChipShowsTheHostAndFillsTheFieldWithoutAnalysing() = runComposeUiTest {
-        val s = state(); s.setClipboardEnabled(true)
+    @Test fun clipboardTickIsVisibleBeforeAnyAnalysisAndPastesOnFocus() = runComposeUiTest {
+        val s = state()
         setContent {
             val cb = LocalClipboardManager.current
             remember { cb.setText(AnnotatedString("https://example.com/watch?v=1")) }
             App(dark = false, download = s)
         }
-        waitUntil(timeoutMillis = 5000) { onAllNodesWithTag("clipboard-chip").fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText("Usa il link copiato: example.com").performClick()
+        onNodeWithTag("opt-clipboard").assertExists(); onNodeWithText("Incolla da solo i link copiati").assertExists()
+        onNodeWithTag("opt-clipboard").performClick()
+        assertTrue(s.clipboardEnabled.value)
+        s.checkClipboard("https://example.com/watch?v=1")
         waitUntil(timeoutMillis = 5000) { s.link.value == "https://example.com/watch?v=1" }
-        onNodeWithTag("clipboard-chip").assertDoesNotExist()
         assertEquals(Analysis.Idle, s.analysis.value)
     }
 

@@ -80,7 +80,6 @@ internal fun OptionsBox(s: DownloadState, meta: VideoMetadata?, audioOnly: Boole
     val pref by s.subPref.collectAsState()
     val from by s.sectionFrom.collectAsState()
     val to by s.sectionTo.collectAsState()
-    val clip by s.clipboardEnabled.collectAsState()
     var expanded by remember { mutableStateOf(false) }
     val langs = meta?.subtitleLangs.orEmpty()
     val lang = resolveSubLang(pref, langs)
@@ -129,7 +128,6 @@ internal fun OptionsBox(s: DownloadState, meta: VideoMetadata?, audioOnly: Boole
                     "Limita la velocità", Modifier.fillMaxWidth(), { s.setLimit(it.toIntOrNull()) },
                 )
             }
-            TickRow("Proponi il link copiato", clip, Modifier.testTag("opt-clipboard")) { s.setClipboardEnabled(it) }
         }
     }
 }

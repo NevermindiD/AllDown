@@ -71,6 +71,23 @@ class SystemTest {
         assertTrue(second.tryAcquire()); second.release()
     }
 
+    @Test fun signalWithoutListenerReturnsFalse() {
+        assertFalse(SingleInstance(dir.toFile()).signalRunning())
+    }
+
+    @Test fun listenerCallsBackOnShowOnly() {
+        val first = SingleInstance(dir.toFile()); val second = SingleInstance(dir.toFile())
+        assertTrue(first.tryAcquire())
+        val shown = java.util.concurrent.LinkedBlockingQueue<Boolean>()
+        first.listen { shown.add(true) }
+        val port = Files.readString(dir.resolve("app.port")).trim().toInt()
+        java.net.Socket(java.net.InetAddress.getLoopbackAddress(), port).use { it.getOutputStream().write("NOPE\n".toByteArray()) }
+        assertNull(shown.poll(500, java.util.concurrent.TimeUnit.MILLISECONDS))
+        assertTrue(second.signalRunning())
+        assertEquals(true, shown.poll(3, java.util.concurrent.TimeUnit.SECONDS))
+        first.release()
+    }
+
     @Test fun logHidesLinkSecrets() {
         val line = RedactingFormatter().format(LogRecord(Level.INFO, "fetching https://x.com/v?id=1&pwd=hunter2&token=abc"))
         assertTrue("pwd=***" in line && "token=***" in line && "hunter2" !in line, line)
