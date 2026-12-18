@@ -667,8 +667,9 @@ class DownloadState(
             if (x.historyId != 0L) hist(x) { history.update(x.historyId, "blocked", moved, errorMessage = MSG_BLOCKED) }
             return
         }
+        val localSize = host.fileSize(path) // Android: right after publishing, the gallery may not know the size yet (or reports a stale one)
         val final = host.publish(path)
-        x.size = host.fileSize(final)
+        x.size = localSize.takeIf { it > 0 } ?: host.fileSize(final)
         queue.finish(id, QueueStatus.DONE, filePath = final)
         if (x.historyId != 0L) hist(x) { history.update(x.historyId, "completed", final, x.size) }
         learnSpeed(item, x.size, wallSeconds)

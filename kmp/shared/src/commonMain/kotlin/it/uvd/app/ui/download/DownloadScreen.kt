@@ -194,7 +194,10 @@ private fun Result(meta: VideoMetadata, warnings: List<String>, safety: SafetyRe
             val speed = learned?.let { l -> opts.limitMBps?.let { minOf(l, it * 1024.0 * 1024.0) } ?: l }
             if (estimate != null && speed != null && speed > 0) Text("Tempo previsto: ${formatEta(estimate / speed)}", Modifier.testTag("download-time"), style = UvdType.secondary, color = c.mu)
             UvdPrimaryButton("Scarica", UvdIcons.Download, s::downloadSelected, Modifier.testTag("download-button"), enabled = !safety.blocked && (!safety.needsConfirm || confirmed) && rangeError == null)
-            Text("Aggiunge alla lista dei download", style = UvdType.secondary, color = c.mu)
+            // the list may be below the screen (phone held sideways): the count shows at once that "Scarica" worked
+            val list by s.items.collectAsState()
+            val active = list.count { !it.item.status.isFinished }
+            Text(if (active > 0) "In lista: $active in corso o in attesa" else "Aggiunge alla lista dei download", Modifier.live().testTag("queued-count"), style = UvdType.secondary, color = c.mu)
         }
     }
 }

@@ -72,7 +72,10 @@ class FakeHost(var names: List<String> = emptyList()) : DownloadHost {
     var pickFails = false
     override suspend fun pickCookiesFile(): String? = if (pickFails) error("boom") else null
     override fun fileNames(dir: String) = names
-    override fun fileSize(path: String) = 90_000_000L
+    /** Android-like: the file moves to the gallery, whose size is not known yet right after the move. */
+    var gallery = false
+    override fun fileSize(path: String) = if (path.startsWith("content://")) 0L else 90_000_000L
+    override suspend fun publish(path: String) = if (gallery) "content://media/1" else path
     override fun openFile(path: String) = true
 }
 
@@ -128,6 +131,24 @@ class DownloadStateTest {
         engine.send(1, DownloadEvent.Done("/videos/a.mp4"))
         until("second starts") { engine.requests.size == 2 }
         assertEquals(QueueStatus.DONE, s.item(0).item.status); assertEquals(90_000_000L, s.item(0).sizeBytes)
+    }
+
+    @Test fun sizeIsReadBeforeTheFileMovesToTheGallery() {
+        host.gallery = true
+        val s = state().analyzed()
+        s.downloadSelected(); until { engine.requests.size == 1 }
+        engine.send(1, DownloadEvent.Done("/videos/a.mp4"))
+        until("done") { s.item(0).item.status == QueueStatus.DONE }
+        assertEquals(90_000_000L, s.item(0).sizeBytes); assertEquals("content://media/1", s.item(0).item.filePath)
+        until("history") { history().single().fileSize == 90_000_000L }
+    }
+
+    @Test fun queuedCountShowsRightAfterScarica() = runComposeUiTest {
+        val s = state().analyzed()
+        setContent { it.uvd.app.App(dark = false, download = s) }
+        onNodeWithText("Aggiunge alla lista dei download").assertExists()
+        s.downloadSelected()
+        waitUntil(timeoutMillis = 5000) { onAllNodesWithText("In lista: 1 in corso o in attesa").fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun downloadWithClock(limit: Int? = null, section: Boolean = false): DownloadState {

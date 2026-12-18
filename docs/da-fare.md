@@ -5,10 +5,10 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] Windows e telefono: installatori della 1.0.7 (Convertitore con più file, peso dei reel Instagram) da preparare sul PC Windows e aggiungere alla release `v1.0.7`. Istruzioni: `docs/windows-release.md`.
-- [ ] Telefono: nella riga del download, un MP3 scaricato risulta più pesante del file vero (646 KB invece di 447 KB). Capire perché.
+- [ ] Windows e Linux, prossima versione: portare le correzioni fatte solo sul telefono nella 1.0.7: la scritta «In lista: N in corso o in attesa» sotto «Scarica» (sul telefono in orizzontale la lista resta sotto lo schermo) e il peso del file letto prima di spostarlo (sul PC non cambia nulla). Il codice è già su `master`: basta la prossima versione PC.
 - [ ] PC (Linux, 1.0.6): il selettore tra Scarica, Convertitore e Cronologia è «buggato» (segnalato dall'utente il 2026-12-18, dettagli da chiedere: clic, aspetto o quando succede). Nessun errore nel registro.
 - [ ] PC: per scegliere i file (Convertitore, file dei cookie) usare la finestra normale del sistema (Windows/Linux) invece di quella di Java: `java.awt.FileDialog` al posto di `JFileChooser` in `DesktopConvertHost` e `DesktopDownloadHost`. Per le cartelle Java non ha la finestra di sistema: resta `JFileChooser`, ma con l'aspetto del sistema. Telefono già a posto.
+- [ ] «Proponi il link copiato» (Scarica → Opzioni, `opt_clipboard`): (1) nome più semplice, es. «Incolla da solo i link copiati»; (2) deve potersi attivare anche prima del primo link (oggi la casella sta nel riquadro Opzioni, che compare solo dopo un'analisi); (3) quando è attiva, un link copiato va incollato da solo nel campo del link (oggi non lo fa). Chiesto dall'utente il 2026-12-18; vale per PC e telefono.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
@@ -16,6 +16,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-18 · Release `v1.0.7` completa: `.msi` (stesso codice del `.deb`) e `.apk` con due correzioni solo per il telefono: in orizzontale «Scarica» mostra subito «In lista: …» (prima si rischiava il doppio download) e la riga del download mostra il peso vero (il reel non lo mostrava; l'MP3 da 646 KB era giusto, era la Galleria a dire 447 KB). Provato su PC dall'utente e sul telefono in verticale e orizzontale.
 - 2026-12-18 · Linux: pacchetto `alldown_1.0.7_amd64.deb` provato dall'utente e pubblicato nella release `v1.0.7` (pre-release finché non arrivano Windows e telefono).
 - 2026-12-18 · Scarica: per i reel Instagram ora si vede il peso di ogni qualità (l'app lo chiede al server, perché Instagram non lo manda). Nella 1.0.7.
 - 2026-12-18 · Convertitore: con più file scelti insieme (per esempio un audio e un video) il tipo «Video» restava grigio se il primo era un audio. Corretto nella 1.0.6.
