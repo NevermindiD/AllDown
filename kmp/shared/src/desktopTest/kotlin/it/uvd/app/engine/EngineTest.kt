@@ -56,6 +56,16 @@ class EngineTest {
         assertTrue(File(done.path).isFile)
     }
 
+    private fun leftoverPathFiles() = Files.list(Path.of(System.getProperty("java.io.tmpdir"))).use { s -> s.filter { it.fileName.toString().startsWith("uvd-path-") }.count() }
+
+    @Test fun downloadUnicodeNameComesFromThePathFile() = runBlocking {
+        val before = leftoverPathFiles()
+        val done = assertIs<DownloadEvent.Done>(withTimeout(30_000) { engine("downloadUnicode").download(request()).toList() }.last())
+        assertEquals(File(out.toFile(), "Fake \u2661\uD83D\uDE00 Clip [abc123].mp4").path, File(done.path).path)
+        assertTrue(File(done.path).isFile)
+        assertEquals(before, leftoverPathFiles())
+    }
+
     @Test fun downloadRetriesLongerWithPauses() = runBlocking {
         var seen: List<String> = emptyList()
         val e = YtDlpEngine(files, fake("download")) { cmd -> seen = cmd; startProcess(cmd) }

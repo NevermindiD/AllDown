@@ -23,6 +23,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-19 · PC: un download con simboli o emoji nel titolo (es. «♡», visto con un video di X) finiva bene ma l'app diceva «Qualcosa è andato storto» e riprovava, creando copie. Ora il nome del file arriva esatto. Arriva con la prossima versione.
 - 2026-12-18 · Linux: pacchetto `alldown_1.0.10_amd64.deb` provato dall'agente in una copia isolata (tutte le prove di `docs/linux-release.md` ok) e pubblicato nella release `v1.0.10`, ora «Latest».
 - 2026-12-18 · Versione 1.0.10 (sostituisce la pre-release 1.0.9): con un risultato sullo schermo, un link copiato chiede «usarlo al posto di questo video?» (scelta dell'utente); «Peso previsto» anche per le GIF (tarato su due conversioni vere); l'avviso «FFmpeg non è installato» sparisce da solo appena il motore è pronto.
 - 2026-12-18 · Release `v1.0.9` (pre-release, manca il `.deb`): bordo azzurro delle schede solo con la tastiera; finestra di Windows/Linux per scegliere i file (su Windows è lo stile classico: scelto dall'utente); «Incolla da solo i link copiati» attivabile subito e incolla da sola senza analizzare; secondo clic sull'icona riporta davanti la finestra; «In lista: …» e peso vero anche su PC. Provata in automatico su Windows (copia isolata) e sul telefono in verticale e orizzontale.

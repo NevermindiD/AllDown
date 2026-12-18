@@ -18,13 +18,16 @@ object FakeYtDlp {
         when (mode) {
             "analyze" -> { System.err.println("WARNING: [youtube] No supported JavaScript runtime could be found."); println(INFO_JSON) }
             "version" -> println("2026.12.06")
-            "download" -> {
-                val out = rest[rest.indexOf("-o") + 1].replace("%(ext)s", "mp4").replace("%%", "%")
+            "download", "downloadUnicode" -> {
+                var out = rest[rest.indexOf("-o") + 1].replace("%(ext)s", "mp4").replace("%%", "%")
+                if (mode == "downloadUnicode") out = out.replace("Fake Clip", "Fake \u2661\uD83D\uDE00 Clip") // args stay ASCII: the OS code page may mangle them
+                val shown = out.map { if (it.code > 127) ' ' else it }.joinToString("") // Windows yt-dlp stdout drops such characters
                 File(out).writeText("media")
                 println("  0.0%|1.00MiB/s|00:10"); println(" 50.0%|2.00MiB/s|00:05"); println("100.0%|NA|NA")
                 println("  0.0%|1.00MiB/s|00:01"); println("100.0%|NA|NA")
                 println("[Merger] Merging formats into \"$out\"")
-                println(out)
+                println(shown)
+                rest.indexOf("--print-to-file").takeIf { it >= 0 }?.let { File(rest[it + 2]).appendText(out + "\n") }
             }
             "fail" -> { System.err.println("ERROR: [youtube] abc123: Video unavailable"); System.exit(1) }
             "hang" -> {

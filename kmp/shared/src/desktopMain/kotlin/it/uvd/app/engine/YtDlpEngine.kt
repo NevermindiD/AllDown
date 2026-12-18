@@ -18,6 +18,7 @@ import it.uvd.app.core.titleBudget
 import it.uvd.app.core.translateError
 import it.uvd.app.core.ytDlpFormatArgs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -140,13 +141,16 @@ class YtDlpEngine(
         val base = "$title [${request.videoId}]"
         val stem = "$dir${File.separator}$base${request.nameSuffix}".replace("%", "%%") // % is special in -o
         val template = "$stem.%(ext)s"
+        // stdout loses non-cp1252 characters on Windows, so the final path comes from a file (yt-dlp appends UTF-8 to it)
+        val pathFile = withContext(Dispatchers.IO) { Files.createTempFile("uvd-path-", ".txt") }
+        coroutineContext[Job]!!.invokeOnCompletion { try { Files.deleteIfExists(pathFile) } catch (e: java.io.IOException) { log.warning("cannot delete the temp path file: ${e.message}") } }
         val args = buildList {
             addAll(commonArgs(request.auth))
             addAll(ytDlpFormatArgs(request.kind, request.formatId, if (Files.exists(files.ffmpeg)) request.options else request.options.withoutFfmpeg(), request.sourceExt))
             addAll(listOf("--newline", "--progress", "--progress-template", YTDLP_PROGRESS_TEMPLATE))
             // YouTube servers sometimes send truncated pieces several times in a row: insist longer, with growing pauses (1s..8s)
             addAll(listOf("--retries", "30", "--retry-sleep", "exp=1:8"))
-            addAll(listOf("--print", "after_move:filepath", "-o", template))
+            addAll(listOf("--print-to-file", "after_move:filepath", pathFile.toString().replace("%", "%%"), "-o", template))
             add(if (request.overwrite) "--force-overwrites" else "--no-overwrites")
             add(request.url)
         }
@@ -176,7 +180,6 @@ class YtDlpEngine(
             throw CancellationException("cancelled during start")
         }
         val err = TailBuffer()
-        var finalPath: String? = null
         val errJob = launch(Dispatchers.IO) { p.errorStream.bufferedReader(UTF_8).forEachLine { err.addLine(it) } }
         val outJob = launch(Dispatchers.IO) {
             var phase = 0
@@ -190,8 +193,6 @@ class YtDlpEngine(
                     trySendBlocking(DownloadEvent.Progress(pr.percent, pr.speed, pr.eta, phase + 1))
                 } else if (line.startsWith("[Merger]") || line.startsWith("[ExtractAudio]")) {
                     if (!merging) { merging = true; trySendBlocking(DownloadEvent.Merging) }
-                } else if (line.isNotBlank() && runCatching { Files.isRegularFile(Path.of(line.trim())) }.getOrDefault(false)) {
-                    finalPath = line.trim()
                 }
             }
         }
@@ -209,8 +210,8 @@ class YtDlpEngine(
             send(DownloadEvent.Cancelled)
             return@channelFlow
         }
-        val done = finalPath
-        if (exit == 0 && done != null) {
+        val done = if (exit == 0) withContext(Dispatchers.IO) { readFinalPath(pathFile) } else null
+        if (done != null) {
             send(DownloadEvent.Done(done))
         } else {
             log.warning("download ${request.id} failed, exit $exit")
@@ -244,3 +245,7 @@ class YtDlpEngine(
         return UpdateResult(before, after, error)
     }
 }
+
+/** Last non-blank line of the file yt-dlp appended the final path to, if it names an existing file. */
+internal fun readFinalPath(file: Path): String? =
+    runCatching { Files.readAllLines(file, UTF_8).lastOrNull { it.isNotBlank() }?.trim()?.takeIf { Files.isRegularFile(Path.of(it)) } }.getOrNull()
