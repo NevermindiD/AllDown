@@ -17,6 +17,7 @@ import it.uvd.app.core.redactText
 import it.uvd.app.core.sanitizeFileName
 import it.uvd.app.core.titleBudget
 import it.uvd.app.core.translateError
+import it.uvd.app.core.unsizedLinks
 import it.uvd.app.core.ytDlpFormatArgs
 import it.uvd.app.engine.AnalysisResult
 import it.uvd.app.engine.AuthOptions
@@ -29,6 +30,10 @@ import it.uvd.app.engine.VideoEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.runInterruptible
@@ -67,7 +72,7 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
             capture(listOf("-J", "--flat-playlist", "--playlist-items", "1-$MAX_PLAYLIST_SHOWN") + commonArgs(auth) + url)
         } catch (e: YoutubeDLException) { throw EngineException(failure(e)) }
         val meta = try {
-            analyzeJson(r.out, url, ffmpegAvailable = true)
+            analyzeJson(r.out, url, ffmpegAvailable = true, knownSizes = headSizes(unsizedLinks(r.out)))
         } catch (e: PlaylistException) {
             throw EngineException(UserError(e.message ?: "", ""), e.playlist)
         } catch (e: AnalyzerException) {
@@ -75,6 +80,34 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
         }
         val warnings = r.err.lines().filter { it.startsWith("WARNING:") && "javascript runtime" in it.lowercase() }
         return AnalysisResult(meta, warnings.map { redactText(it) })
+    }
+
+    // Instagram and similar: yt-dlp gives no size, so ask the CDN (HEAD, content-length). Failures just leave the size unknown.
+    private suspend fun headSizes(links: Map<String, String>): Map<String, Long> {
+        if (links.isEmpty()) return emptyMap()
+        return withTimeoutOrNull(6_000) {
+            coroutineScope {
+                links.map { (id, link) ->
+                    async(Dispatchers.IO) {
+                        try {
+                            val c = java.net.URL(link).openConnection() as java.net.HttpURLConnection
+                            try {
+                                c.requestMethod = "HEAD"
+                                c.connectTimeout = 4_000
+                                c.readTimeout = 4_000
+                                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36")
+                                c.contentLengthLong.takeIf { c.responseCode == 200 && it > 0 }?.let { id to it }
+                            } finally { c.disconnect() }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.w("UVD", "size lookup failed for format $id: ${e.javaClass.simpleName}")
+                            null
+                        }
+                    }
+                }.awaitAll().filterNotNull().toMap()
+            }
+        } ?: emptyMap<String, Long>().also { Log.w("UVD", "size lookup timed out") }
     }
 
     override suspend fun playlistPage(url: String, start: Int, auth: AuthOptions?): List<PlaylistEntry> {

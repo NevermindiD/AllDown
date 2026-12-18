@@ -110,14 +110,33 @@ private fun JsonObject.num(key: String): Double? = (this[key] as? JsonPrimitive)
 private fun JsonObject.flag(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull == true
 
 /** Parses the stdout of `yt-dlp -J --no-playlist <link>` and builds the metadata, or throws [AnalyzerException]. */
-fun analyzeJson(text: String, url: String, ffmpegAvailable: Boolean): VideoMetadata {
+fun analyzeJson(text: String, url: String, ffmpegAvailable: Boolean, knownSizes: Map<String, Long> = emptyMap()): VideoMetadata {
     val root: JsonElement = try {
         json.parseToJsonElement(text)
     } catch (e: Exception) {
         throw AnalyzerException("Nessuna informazione estratta dal link indicato.")
     }
     val info = root as? JsonObject ?: throw AnalyzerException("Nessuna informazione estratta dal link indicato.")
-    return buildMetadata(info, url, ffmpegAvailable)
+    return buildMetadata(info, url, ffmpegAvailable, knownSizes)
+}
+
+/**
+ * format_id -> direct https url of the formats whose size yt-dlp could not tell (no filesize and no tbr x duration),
+ * so the engine can ask the server for it (HEAD). Empty for playlists or invalid JSON; never throws.
+ */
+fun unsizedLinks(text: String, max: Int = 12): Map<String, String> {
+    val info = try { json.parseToJsonElement(text) as? JsonObject } catch (e: Exception) { null } ?: return emptyMap()
+    if (info.str("_type") == "playlist" || "entries" in info) return emptyMap()
+    val noDuration = (info.num("duration") ?: 0.0) <= 0
+    val out = LinkedHashMap<String, String>()
+    for (f in (info["formats"] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()) {
+        val id = f.str("format_id") ?: continue
+        val link = f.str("url") ?: continue
+        val unsized = (f.num("filesize") ?: 0.0) <= 0 && (f.num("filesize_approx") ?: 0.0) <= 0 && ((f.num("tbr") ?: 0.0) <= 0 || noDuration)
+        if (unsized && !f.flag("has_drm") && f.str("protocol") == "https" && link.startsWith("https://")) out[id] = link
+        if (out.size >= max) break
+    }
+    return out
 }
 
 private fun JsonObject.keys(key: String): List<String> = ((this[key] as? JsonObject)?.keys ?: emptySet()).filter { it != "live_chat" }
@@ -140,7 +159,7 @@ private fun buildPlaylist(info: JsonObject, url: String): PlaylistInfo {
     )
 }
 
-fun buildMetadata(info: JsonObject, url: String, ffmpegAvailable: Boolean): VideoMetadata {
+fun buildMetadata(info: JsonObject, url: String, ffmpegAvailable: Boolean, knownSizes: Map<String, Long> = emptyMap()): VideoMetadata {
     if (info.isEmpty()) throw AnalyzerException("Nessuna informazione estratta dal link indicato.")
     if (info.str("_type") == "playlist" || "entries" in info) throw PlaylistException(buildPlaylist(info, url))
     if (info.flag("is_live") || info.str("live_status") in listOf("is_live", "is_upcoming")) {
@@ -160,7 +179,7 @@ fun buildMetadata(info: JsonObject, url: String, ffmpegAvailable: Boolean): Vide
         uploader = info.str("uploader") ?: info.str("channel") ?: info.str("creator"),
         thumbnailUrl = info.str("thumbnail"),
         description = info.str("description"),
-        formats = parseFormats(usable, ffmpegAvailable, info.num("duration")),
+        formats = parseFormats(usable, ffmpegAvailable, info.num("duration"), knownSizes),
         extractor = info.str("extractor_key") ?: info.str("extractor"),
         finalUrl = info.str("webpage_url"),
         extensions = listOfNotNull(info.str("ext")) + raw.mapNotNull { it.str("ext") },
@@ -185,11 +204,12 @@ private fun autoEntries(ffmpegAvailable: Boolean): List<VideoFormat> =
  * Filters, deduplicates (best bitrate per kind/height/codec) and orders the streams of a `-J` formats array.
  * Without FFmpeg, choices that need merging or conversion are not offered.
  */
-fun parseFormats(raw: List<JsonObject>, ffmpegAvailable: Boolean, durationSeconds: Double? = null): List<VideoFormat> {
-    // Declared size, else bitrate x duration; null when neither is known.
+fun parseFormats(raw: List<JsonObject>, ffmpegAvailable: Boolean, durationSeconds: Double? = null, knownSizes: Map<String, Long> = emptyMap()): List<VideoFormat> {
+    // Declared size, else bitrate x duration, else a size the engine measured; null when none is known.
     fun sizeOf(f: JsonObject): Long? =
         (f.num("filesize")?.takeIf { it > 0 } ?: f.num("filesize_approx")?.takeIf { it > 0 }
             ?: f.num("tbr")?.takeIf { it > 0 && durationSeconds != null && durationSeconds > 0 }?.let { it * 1000 / 8 * durationSeconds!! })?.toLong()
+            ?: f.str("format_id")?.let { knownSizes[it] }
     // The audio a video-only stream gets merged with: best m4a, else best audio.
     val audioOnly = raw.filter { (it.str("vcodec") ?: "none") == "none" && (it.str("acodec") ?: "none") != "none" }
     val bestAudio = audioOnly.filter { it.str("ext") == "m4a" }.maxByOrNull { it.num("tbr") ?: 0.0 } ?: audioOnly.maxByOrNull { it.num("tbr") ?: 0.0 }

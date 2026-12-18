@@ -192,4 +192,21 @@ class AnalyzerTest {
     fun `without a duration only declared sizes are known`() {
         assertEquals(null, parseFormats(RAW, ffmpegAvailable = true).first { it.kind == FormatKind.AUTO_BEST }.filesize)
     }
+
+    private val IG = """{"id":"r","title":"t","formats":[
+        {"format_id":"v1","ext":"mp4","vcodec":"avc1","acodec":"none","height":720,"tbr":900,"protocol":"https","url":"https://cdn.example/v1"},
+        {"format_id":"a1","ext":"m4a","vcodec":"none","acodec":"mp4a","tbr":100,"protocol":"https","url":"https://cdn.example/a1"},
+        {"format_id":"v2","ext":"mp4","vcodec":"avc1","acodec":"none","height":480,"filesize":5,"protocol":"https","url":"https://cdn.example/v2"},
+        {"format_id":"v3","ext":"mp4","vcodec":"avc1","acodec":"none","height":360,"tbr":300,"protocol":"http","url":"http://cdn.example/v3"}]}"""
+
+    @Test fun unsizedLinksPicksOnlyUnsizedHttps() {
+        assertEquals(mapOf("v1" to "https://cdn.example/v1", "a1" to "https://cdn.example/a1"), unsizedLinks(IG))
+        assertEquals(emptyMap(), unsizedLinks("not json"))
+    }
+
+    @Test fun knownSizesFillMissingSizes() {
+        fun video(m: VideoMetadata) = m.formats.first { it.formatId.startsWith("v1") }
+        assertEquals(null, video(analyzeJson(IG, "https://example.com/v", true)).filesize)
+        assertEquals(1_100_000L, video(analyzeJson(IG, "https://example.com/v", true, mapOf("v1" to 1_000_000L, "a1" to 100_000L))).filesize)
+    }
 }

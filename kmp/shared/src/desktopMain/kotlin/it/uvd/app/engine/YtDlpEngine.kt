@@ -13,6 +13,7 @@ import it.uvd.app.core.isPartialDownload
 import it.uvd.app.core.parseYtDlpProgress
 import it.uvd.app.core.redactText
 import it.uvd.app.core.sanitizeFileName
+import it.uvd.app.core.unsizedLinks
 import it.uvd.app.core.titleBudget
 import it.uvd.app.core.translateError
 import it.uvd.app.core.ytDlpFormatArgs
@@ -26,7 +27,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
@@ -85,7 +88,7 @@ class YtDlpEngine(
         val r = capture(listOf("-J", "--flat-playlist", "--playlist-items", "1-$MAX_PLAYLIST_SHOWN") + commonArgs(auth) + url)
         if (r.exit != 0) throw EngineException(translateError(r.err))
         val meta = try {
-            analyzeJson(r.out, url, ffmpegAvailable = Files.exists(files.ffmpeg))
+            analyzeJson(r.out, url, ffmpegAvailable = Files.exists(files.ffmpeg), knownSizes = headSizes(unsizedLinks(r.out)))
         } catch (e: PlaylistException) {
             throw EngineException(UserError(e.message ?: "", ""), e.playlist)
         } catch (e: AnalyzerException) {
@@ -93,6 +96,33 @@ class YtDlpEngine(
         }
         val warnings = r.err.lines().filter { it.startsWith("WARNING:") && "javascript runtime" in it.lowercase() }
         return AnalysisResult(meta, warnings.map { redactText(it) })
+    }
+
+    // Instagram and similar: yt-dlp gives no size, so ask the CDN (HEAD, content-length). Failures just leave the size unknown.
+    private suspend fun headSizes(links: Map<String, String>): Map<String, Long> {
+        if (links.isEmpty()) return emptyMap()
+        val client = java.net.http.HttpClient.newBuilder().followRedirects(java.net.http.HttpClient.Redirect.NORMAL)
+            .connectTimeout(java.time.Duration.ofSeconds(4)).build()
+        return withTimeoutOrNull(6_000) {
+            coroutineScope {
+                links.map { (id, link) ->
+                    async(Dispatchers.IO) {
+                        try {
+                            val req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(link)).timeout(java.time.Duration.ofSeconds(4))
+                                .header("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+                                .method("HEAD", java.net.http.HttpRequest.BodyPublishers.noBody()).build()
+                            val res = client.send(req, java.net.http.HttpResponse.BodyHandlers.discarding())
+                            res.headers().firstValueAsLong("content-length").orElse(0L).takeIf { res.statusCode() == 200 && it > 0 }?.let { id to it }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            log.warning("size lookup failed for format $id: ${e.javaClass.simpleName}")
+                            null
+                        }
+                    }
+                }.awaitAll().filterNotNull().toMap()
+            }
+        } ?: emptyMap<String, Long>().also { log.warning("size lookup timed out") }
     }
 
     override suspend fun playlistPage(url: String, start: Int, auth: AuthOptions?): List<PlaylistEntry> {
