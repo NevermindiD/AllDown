@@ -16,7 +16,10 @@ Prompt dell'utente sul PC Windows: «segui docs/windows-release.md».
    - Convertitore: «Scegli file», un audio e un video insieme (Ctrl + clic). «Video» deve essere selezionabile; «Altre opzioni» →
      «Togli l'audio» → Converti: il video esce muto, l'audio viene saltato con «Questo file non ha il video o l'audio richiesto: saltato.».
    - Scarica: incollare un reel Instagram pubblico e premere Analizza; nella tendina Qualità ogni voce deve dire «circa … MB» e sopra «Scarica» deve comparire «Peso previsto».
-   - Telefono: installare l'`.apk` sopra il vecchio e ripetere la prova del Convertitore e del reel Instagram.
+   - Telefono (Xiaomi Mi A3, Android 11, collegato con il cavo USB e «Debug USB» attivo): installare sopra il vecchio con
+     `adb install -r dist/AllDown-arm64.apk` (`adb` in `%LOCALAPPDATA%\Android\Sdk\platform-tools`); se il telefono non è collegato,
+     dare all'utente i passi per copiare l'`.apk` sul telefono e aprirlo. L'app deve aprirsi con il nome AllDown e la cronologia di prima.
+     Poi ripetere sul telefono la prova del Convertitore (un audio e un video insieme) e del reel Instagram (peso nella tendina Qualità).
 5. Se va tutto bene:
    ```
    gh release upload v1.0.7 dist/AllDown-1.0.7.msi dist/AllDown-arm64.apk dist/AllDown-armeabi-v7a.apk
