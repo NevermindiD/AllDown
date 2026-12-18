@@ -7,6 +7,8 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 ## Da fare
 - [ ] Linux: pacchetto `alldown_1.0.10_amd64.deb` da preparare sul computer Linux e aggiungere alla release `v1.0.10` (poi segnarla «Latest»). Istruzioni: `docs/linux-release.md`.
 - [ ] Telefono, Cronologia: righe strette, la parola «Completato» va a capo («Completat/o») e i titoli vanno su più righe (visto nelle prove del 2026-12-18, verticale). Da sistemare l'impaginazione delle righe sul telefono, in verticale e orizzontale.
+- [ ] Download con sottotitoli: YouTube risponde spesso «troppe richieste» (errore 429) proprio sui sottotitoli (soprattutto quelli tradotti in automatico) e allora fallisce tutto il download; senza sottotitoli lo stesso video va (provato dall'utente il 2026-12-18, Windows 1.0.10, sottotitoli «it»). Correzione: se fallisce solo il passo dei sottotitoli, scaricare comunque il video senza sottotitoli e mostrare un avviso nella riga («scaricato senza sottotitoli: YouTube li ha bloccati, riprova più tardi»). Vale per PC e telefono.
+- [ ] Errore 429 («troppe richieste»): oggi l'app riprova dopo pochi secondi (3 tentativi in ~25 s), e questo allunga il blocco. Con il 429 aspettare di più tra i tentativi (es. 30 s, 1 min, 2 min) e dirlo nella riga.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
