@@ -1,5 +1,5 @@
 # Handoff
-Aggiornato: 2026-12-18 (Windows) · Stato: **AllDown 1.0.4** pubblicata (release `v1.0.4` su GitHub con `.msi` e i due `.apk`); manca il `.deb` Linux.
+Aggiornato: 2026-12-18 (Windows) · Stato: **AllDown 1.0.5** pubblicata (release `v1.0.5` su GitHub con `.msi` e i due `.apk`); manca il `.deb` Linux.
 
 ## Next session
 1. `git pull origin master`.
@@ -7,7 +7,7 @@ Aggiornato: 2026-12-18 (Windows) · Stato: **AllDown 1.0.4** pubblicata (release
 3. Prompt dell'utente: «continua dal file docs/handoff.md» (sul computer Linux: «segui docs/linux-release.md»).
 
 ## Next goals (da `docs/da-fare.md`)
-1. Linux: `.deb` 1.0.4 seguendo `docs/linux-release.md`.
+1. Linux: `.deb` 1.0.5 seguendo `docs/linux-release.md`.
 2. Telefono: un MP3 scaricato risulta più pesante nella riga del download (646 KB) del file vero (447 KB): `DownloadState.done` usa `host.fileSize(final)`; su Android `MediaStorage.size` legge `OpenableColumns.SIZE`.
 3. iPhone: `docs/iphone.md` su un iPhone vero.
 
