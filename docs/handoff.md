@@ -1,17 +1,15 @@
 # Handoff
-Aggiornato: 2026-12-17 (Windows) · Stato: sul `master` (non ancora in una release) ci sono le novità del 2026-12-17: Convertitore del telefono sistemato, stima del peso, Convertitore con più file e «Togli l'audio», tendina della velocità. Ultima release pubblicata: `v1.0.3`.
+Aggiornato: 2026-12-18 (Windows) · Stato: **AllDown 1.0.4** pubblicata (release `v1.0.4` su GitHub con `.msi` e i due `.apk`); manca il `.deb` Linux.
 
 ## Next session
 1. `git pull origin master`.
 2. Primo messaggio all'utente: la lista «Da fare» di `docs/da-fare.md` (regola in CLAUDE.md), poi si fa solo ciò che sceglie.
-3. Prompt dell'utente: «continua dal file docs/handoff.md».
+3. Prompt dell'utente: «continua dal file docs/handoff.md» (sul computer Linux: «segui docs/linux-release.md»).
 
 ## Next goals (da `docs/da-fare.md`)
-1. Prove rimaste sul telefono (Mi A3 via `adb`, sempre in verticale E orizzontale): «Converti» due volte sugli stessi file (fix in `AndroidMediaConverter`: la copia scelta non si cancella più dopo la conversione, la pulisce `clearCache` dopo un giorno); tendina velocità e parte bassa di Scarica in orizzontale.
-2. PC: provare il Convertitore nuovo (JFileChooser a scelta multipla in `DesktopConvertHost.pickFiles`, `-an` vero con FFmpeg). Non avviare `:desktopApp:run` in primo piano: farlo provare all'utente o con `isolate.sh`.
-3. Nuova versione (es. 1.0.4) per Windows, Linux e telefono: vedi sotto.
-4. Proposte da chiedere all'utente: peso previsto che cala con «Togli l'audio» (`estimateConvertBytes` in `ConvertState.kt`); voci doppie nella lista Qualità.
-5. iPhone: `docs/iphone.md` su un iPhone vero.
+1. Linux: `.deb` 1.0.4 seguendo `docs/linux-release.md`.
+2. Telefono: un MP3 scaricato risulta più pesante nella riga del download (646 KB) del file vero (447 KB): `DownloadState.done` usa `host.fileSize(final)`; su Android `MediaStorage.size` legge `OpenableColumns.SIZE`.
+3. iPhone: `docs/iphone.md` su un iPhone vero.
 
 ## Nuova versione
 Alzare `APP_VERSION` in `kmp/shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt` (con lo stesso numero l'`.msi` rifiuta di aggiornare quello installato), rifare `.msi` e `.apk` da Windows e `.deb` da Linux. Nomi in `dist/`: `AllDown-X.Y.Z.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`, `alldown_X.Y.Z_amd64.deb`; poi `gh release create vX.Y.Z` con i quattro file.
