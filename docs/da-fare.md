@@ -8,6 +8,7 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 - [ ] Windows e telefono: installatori della 1.0.7 (Convertitore con più file, peso dei reel Instagram) da preparare sul PC Windows e aggiungere alla release `v1.0.7`. Istruzioni: `docs/windows-release.md`.
 - [ ] Telefono: nella riga del download, un MP3 scaricato risulta più pesante del file vero (646 KB invece di 447 KB). Capire perché.
 - [ ] PC (Linux, 1.0.6): il selettore tra Scarica, Convertitore e Cronologia è «buggato» (segnalato dall'utente il 2026-12-18, dettagli da chiedere: clic, aspetto o quando succede). Nessun errore nel registro.
+- [ ] PC: per scegliere i file (Convertitore, file dei cookie) usare la finestra normale del sistema (Windows/Linux) invece di quella di Java: `java.awt.FileDialog` al posto di `JFileChooser` in `DesktopConvertHost` e `DesktopDownloadHost`. Per le cartelle Java non ha la finestra di sistema: resta `JFileChooser`, ma con l'aspetto del sistema. Telefono già a posto.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
