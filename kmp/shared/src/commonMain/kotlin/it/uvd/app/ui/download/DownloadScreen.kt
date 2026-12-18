@@ -42,6 +42,7 @@ import it.uvd.app.core.VideoFormat
 import it.uvd.app.core.FormatKind
 import it.uvd.app.core.VideoMetadata
 import it.uvd.app.core.formatSize
+import it.uvd.app.core.formatEta
 import it.uvd.app.ui.*
 import it.uvd.app.ui.auth.AccountSection
 
@@ -189,6 +190,9 @@ private fun Result(meta: VideoMetadata, warnings: List<String>, safety: SafetyRe
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (rangeError != null) Text(rangeError, Modifier.live(), style = UvdType.secondary, color = c.er)
             estimate?.let { Text("Peso previsto: circa ${formatSize(it)}", style = UvdType.secondary, color = c.mu) }
+            val learned by s.speed.collectAsState()
+            val speed = learned?.let { l -> opts.limitMBps?.let { minOf(l, it * 1024.0 * 1024.0) } ?: l }
+            if (estimate != null && speed != null && speed > 0) Text("Tempo previsto: ${formatEta(estimate / speed)}", Modifier.testTag("download-time"), style = UvdType.secondary, color = c.mu)
             UvdPrimaryButton("Scarica", UvdIcons.Download, s::downloadSelected, Modifier.testTag("download-button"), enabled = !safety.blocked && (!safety.needsConfirm || confirmed) && rangeError == null)
             Text("Aggiunge alla lista dei download", style = UvdType.secondary, color = c.mu)
         }

@@ -6,10 +6,8 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
 - [ ] Nuova versione per Windows e Linux (e telefono) con le novità di dicembre: convertitore sistemato e più completo, stima del peso, tendina della velocità. Alzare il numero di versione, rifare `.msi`, `.deb` e `.apk`, pubblicarli su GitHub.
-- [ ] Telefono: riprovare «Converti» due volte di fila sugli stessi file (corretto il 2026-12-17, non ancora riprovato).
-- [ ] Telefono in orizzontale: controllare la tendina della velocità e la parte bassa di Scarica (Opzioni, «Peso previsto»).
 - [ ] PC: provare il Convertitore nuovo (più file insieme nella finestra di scelta, «Togli l'audio», peso previsto).
-- [ ] Proposta (chiedere all'utente): con «Togli l'audio» il peso previsto non cala; nella lista Qualità alcune voci sembrano doppie (es. due «240p H.264»).
+- [ ] Telefono: nella riga del download, un MP3 scaricato risulta più pesante del file vero (646 KB invece di 447 KB). Capire perché.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
@@ -17,6 +15,8 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-18 · Stima del tempo («Tempo previsto») in Scarica e nel Convertitore: l'app impara la velocità dai download e dalle conversioni già fatti. Con «Togli l'audio» il peso previsto cala. Stima del peso dei video convertiti rifatta (prima prevedeva 9 MB per un file di 26 MB). «Annulla» su una conversione non mostra più un errore. Provato sul telefono in verticale e orizzontale.
+- 2026-12-18 · Telefono: «Converti» due volte di fila sugli stessi file funziona; tendina della velocità e parte bassa di Scarica a posto anche in orizzontale.
 - 2026-12-17 · Convertitore (PC e telefono): più file insieme con le stesse impostazioni e «Togli l'audio» in «Altre opzioni». Provato sul telefono in verticale e orizzontale.
 - 2026-12-17 · Stima del peso («circa … MB») prima di scaricare e di convertire. Provata sul telefono: download +5%, MP3 +0.4%.
 - 2026-12-17 · Opzioni di download: il limite di velocità è una tendina (di base «Nessun limite»).

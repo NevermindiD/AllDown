@@ -29,3 +29,13 @@ fun formatDuration(seconds: Double?): String {
     fun two(n: Long) = n.toString().padStart(2, '0')
     return if (h > 0) "${two(h)}:${two(m)}:${two(s)}" else "${two(m)}:${two(s)}"
 }
+
+/** Moving average of a learned speed: the first sample is taken as is, then old and new weigh the same. */
+fun blendSpeed(old: Double?, measured: Double): Double = if (old == null) measured else old * 0.5 + measured * 0.5
+
+/** 40 -> "meno di un minuto", 150 -> "circa 3 min", 4500 -> "circa 1 h 15 min". */
+fun formatEta(seconds: Double): String {
+    if (seconds < 60) return "meno di un minuto"
+    val min = kotlin.math.ceil(seconds / 60).toLong()
+    return if (min < 60) "circa $min min" else "circa ${min / 60} h ${min % 60} min"
+}

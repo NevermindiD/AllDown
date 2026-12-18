@@ -2,6 +2,7 @@ package it.uvd.app.ui.convert
 
 import it.uvd.app.core.AUDIO_FORMATS
 import it.uvd.app.core.VIDEO_FORMATS
+import it.uvd.app.core.blendSpeed
 import it.uvd.app.core.formatDuration
 import it.uvd.app.core.formatSize
 import it.uvd.app.core.freePath
@@ -41,6 +42,7 @@ const val MSG_OPEN_FAILED = "Non riesco ad aprire il file: forse è stato sposta
 /** What the chosen file contains. Null width/height/duration = unknown. */
 data class MediaInfo(
     val sizeBytes: Long, val durationSeconds: Double?, val width: Int?, val height: Int?, val hasVideo: Boolean, val hasAudio: Boolean,
+    val audioKbps: Int? = null,
 ) {
     /** "118 MB · 12:34 · 1280×720" (the size is the first part, the picture size only for files with video). */
     val summary: String
@@ -91,7 +93,7 @@ fun qualityApplies(mode: ConvMode, format: String) =
     if (mode == ConvMode.Video) format in setOf("mp4", "mkv", "mov", "webm") else format in setOf("mp3", "aac", "m4a", "ogg", "opus")
 
 /** Rough size of the converted file, or null when it cannot be guessed (unknown duration, gif). Video: source size x a factor per quality. */
-fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrate: String, quality: String): Long? {
+fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrate: String, quality: String, removeAudio: Boolean = false): Long? {
     if (mode == ConvMode.Audio) {
         val dur = info.durationSeconds?.takeIf { it > 0 } ?: return null
         val kbps = when (format) { "flac" -> 1000 // shortcut: typical music, real size varies
@@ -100,8 +102,16 @@ fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrat
         return (kbps * 125 * dur).toLong()
     }
     if (format == "gif" || info.sizeBytes <= 0) return null
-    val factor = when (quality) { "high" -> 1.0; "low" -> 0.35; else -> 0.6 } // shortcut: assumes an average source, tune with real files
-    return (info.sizeBytes * factor).toLong()
+    val dur = info.durationSeconds?.takeIf { it > 0 } ?: return info.sizeBytes
+    val srcKbps = info.sizeBytes * 8 / 1000.0 / dur
+    val srcVideoKbps = (srcKbps - if (info.hasAudio) info.audioKbps ?: 128 else 0).coerceAtLeast(srcKbps / 10)
+    // shortcut: bits per pixel per frame at 30 fps for each CRF preset; real output depends on the content
+    val bpp = when (quality) { "high" -> 0.12; "low" -> 0.05; else -> 0.08 }
+    val modelKbps = if (info.width != null && info.height != null) info.width * info.height * 30 * bpp / 1000 else srcVideoKbps
+    // an already lean source does not shrink when re-encoded, so the source bitrate is the ceiling
+    val videoKbps = minOf(modelKbps, srcVideoKbps)
+    val audioKbps = if (removeAudio || !info.hasAudio) 0 else bitrate.trimEnd('k').toIntOrNull() ?: 192
+    return ((videoKbps + audioKbps) * 125 * dur).toLong()
 }
 
 fun fileNameOf(path: String) = path.substringAfterLast('/').substringAfterLast('\\')
@@ -150,9 +160,16 @@ class ConvertState(
     private val pending = HashMap<Int, ConvertRequest>()
     private val sources = HashMap<Int, String>()
     private val historyIds = HashMap<Int, Long>()
+    private val cancelRequested = HashSet<Int>() // killing ffmpeg may surface as a stream error
+    private val media = HashMap<Int, Pair<ConvMode, Double?>>() // per request: mode and media duration, to learn the speed
+    /** Learned conversion speed (media seconds per second), per mode; null = not learned yet. */
+    val speedVideo = MutableStateFlow<Double?>(null)
+    val speedAudio = MutableStateFlow<Double?>(null)
+    internal var timeSource: TimeSource = TimeSource.Monotonic
 
     init {
         scope.launch {
+            speedVideo.value = settings.speedConvertVideo(); speedAudio.value = settings.speedConvertAudio()
             settings.converterDir()?.let { dirOverride.value = it }
             settings.converterMode()?.let { m -> ConvMode.entries.firstOrNull { it.name.lowercase() == m }?.let { mode.value = it } }
             settings.converterFormatAudio()?.takeIf { it in AUDIO_FORMATS }?.let { formatAudio.value = it }
@@ -269,6 +286,7 @@ class ConvertState(
         }
         val req = ConvertRequest(id, src, out, fmt, bitrate.value, quality.value, removeAudio.value && mode.value == ConvMode.Video)
         sources[id] = summary
+        media[id] = mode.value to f.info.durationSeconds
         if (host.exists(out)) {
             pending[id] = req
             items.update { it + ConvItem(id, title, ConvStatus.Conflict, out, summary) }
@@ -288,7 +306,7 @@ class ConvertState(
     private fun start(req: ConvertRequest) {
         val id = req.id
         jobs[id] = scope.launch {
-            val started = TimeSource.Monotonic.markNow()
+            val started = timeSource.markNow()
             val summary = sources.getValue(id)
             hist(id) {
                 history.insert(
@@ -307,8 +325,9 @@ class ConvertState(
                             val eta = e.percent?.takeIf { it >= 2 }?.let { formatDuration(started.elapsedNow().inWholeMilliseconds / 1000.0 * (100 - it) / it) }
                             update(id) { it.copy(percent = e.percent, eta = eta) }
                         }
-                        is ConvertEvent.Done -> finish(id, req, ConvStatus.Done, "completed", e.path)
-                        is ConvertEvent.Failed -> finish(id, req, ConvStatus.Failed, "failed", message = e.error.message)
+                        is ConvertEvent.Done -> { learnSpeed(id, started.elapsedNow().inWholeMilliseconds / 1000.0); finish(id, req, ConvStatus.Done, "completed", e.path) }
+                        is ConvertEvent.Failed -> if (id in cancelRequested) finish(id, req, ConvStatus.Cancelled, "cancelled")
+                            else finish(id, req, ConvStatus.Failed, "failed", message = e.error.message)
                         ConvertEvent.Cancelled -> finish(id, req, ConvStatus.Cancelled, "cancelled")
                     }
                 }
@@ -316,11 +335,24 @@ class ConvertState(
                 withContext(NonCancellable) { finish(id, req, ConvStatus.Cancelled, "cancelled", deleteOutput = began) }
                 throw e
             } catch (e: Exception) {
-                finish(id, req, ConvStatus.Failed, "failed", message = "Non sono riuscito a avviare la conversione. Controlla che FFmpeg sia installato.", deleteOutput = began)
+                if (id in cancelRequested) { finish(id, req, ConvStatus.Cancelled, "cancelled", deleteOutput = began); return@launch }
+                finish(id, req, ConvStatus.Failed, "failed", message = "Non sono riuscito ad avviare la conversione. Controlla che FFmpeg sia installato.", deleteOutput = began)
             } finally {
                 jobs.remove(id)
             }
         }
+    }
+
+    /** Remembers how fast this mode converted (moving average); skipped when the duration or the time is unknown. */
+    private suspend fun learnSpeed(id: Int, wallSeconds: Double) {
+        val (m, dur) = media[id] ?: return
+        if (dur == null || dur <= 0 || wallSeconds <= 0) return
+        val flow = if (m == ConvMode.Video) speedVideo else speedAudio
+        val v = blendSpeed(flow.value, dur / wallSeconds)
+        flow.value = v
+        try { if (m == ConvMode.Video) settings.setSpeedConvertVideo(v) else settings.setSpeedConvertAudio(v) }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { host.warn("speed not saved: ${e::class.simpleName}") }
     }
 
     private fun update(id: Int, f: (ConvItem) -> ConvItem) = items.update { l -> l.map { if (it.id == id) f(it) else it } }
@@ -358,6 +390,7 @@ class ConvertState(
     fun cancel(id: Int) {
         if (pending.remove(id) != null) { items.update { l -> l.filter { it.id != id } }; return }
         // Also cancel the job: before ffmpeg is registered converter.cancel does nothing; flow cancellation kills it and removes the output.
+        cancelRequested += id
         scope.launch {
             converter.cancel(id)
             withTimeoutOrNull(2_000) { jobs[id]?.join() } // normal path: the converter reports Cancelled by itself

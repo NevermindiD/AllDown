@@ -46,7 +46,9 @@ internal class FakeConverter : MediaConverter {
         for (e in ch) { emit(e); if (e !is ConvertEvent.Progress) break }
     }
     // The real converter deletes the partial file; this fake does not, so the state must not leave it behind either.
-    override suspend fun cancel(id: Int) { channels[id]?.trySend(ConvertEvent.Cancelled) }
+    /** Set it to make cancel break the stream instead (Android: killing ffmpeg closes its pipes). */
+    var cancelFailsWith: Throwable? = null
+    override suspend fun cancel(id: Int) { cancelFailsWith?.let { channels[id]?.close(it) } ?: channels[id]?.trySend(ConvertEvent.Cancelled) }
     fun send(id: Int, e: ConvertEvent) { channels[id]!!.trySend(e) }
 }
 
@@ -134,6 +136,16 @@ class ConvertStateTest {
         s.cancel(1)
         until("cancelled") { s.items.value.single().status == ConvStatus.Cancelled }
         assertFalse(File(out("ragu.mp3")).exists())
+        until("history") { rows().singleOrNull()?.status == "cancelled" }
+    }
+
+    @Test fun cancelThatBreaksTheStreamIsStillACancel() {
+        converter.cancelFailsWith = java.io.IOException("Stream closed")
+        val s = state(); ready(s); s.setMode(ConvMode.Audio); s.convert()
+        until("request") { converter.requests.size == 1 }
+        s.cancel(1)
+        until("cancelled") { s.items.value.single().status == ConvStatus.Cancelled }
+        assertEquals("", s.items.value.single().message)
         until("history") { rows().singleOrNull()?.status == "cancelled" }
     }
 
@@ -257,11 +269,26 @@ class ConvertStateTest {
               Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706d), 44100 Hz, stereo, fltp, 128 kb/s
         """.trimIndent()
         val v = parseFfmpegHeader(video, 100)!!
-        assertEquals(754.5, v.durationSeconds); assertEquals(1280 to 720, v.width to v.height); assertTrue(v.hasVideo && v.hasAudio)
+        assertEquals(128, v.audioKbps); assertEquals(754.5, v.durationSeconds); assertEquals(1280 to 720, v.width to v.height); assertTrue(v.hasVideo && v.hasAudio)
         val mp3 = "  Duration: 00:03:00.02, start: 0.025057, bitrate: 128 kb/s\n  Stream #0:0: Audio: mp3, 44100 Hz, stereo, fltp, 128 kb/s\n  Stream #0:1: Video: mjpeg (Baseline), yuvj420p(pc), 500x500, 90k tbr (attached pic)"
         val a = parseFfmpegHeader(mp3, 100)!!
         assertFalse(a.hasVideo); assertTrue(a.hasAudio)
         assertNull(parseFfmpegHeader("a.txt: Invalid data found when processing input", 1))
+    }
+
+    @Test fun learnsConversionSpeedFromADoneRun() {
+        val s = state(); ready(s)
+        val clock = kotlin.time.TestTimeSource(); s.timeSource = clock
+        assertNull(s.speedVideo.value)
+        s.convert(); until("request") { converter.requests.size == 1 }
+        clock += kotlin.time.Duration.parse("PT7.54S") // 754 media seconds in 7.54 s = 100x
+        File(out("ragu.mp4")).writeText("done!!")
+        converter.send(1, ConvertEvent.Done(out("ragu.mp4")))
+        until("speed") { s.speedVideo.value != null }
+        assertEquals(100.0, s.speedVideo.value!!, 0.001)
+        assertNull(s.speedAudio.value)
+        assertEquals(100.0, runBlocking { AppSettings(db.settings()).speedConvertVideo() }!!, 0.001)
+        assertEquals(100.0, state().also { until("reload") { it.speedVideo.value != null } }.speedVideo.value!!, 0.001)
     }
 
     // --- screen ---

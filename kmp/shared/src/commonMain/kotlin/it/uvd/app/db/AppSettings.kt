@@ -45,6 +45,14 @@ class AppSettings(private val dao: SettingsDao) {
     suspend fun optClipboard() = str("opt_clipboard") == "1"
     suspend fun setOptClipboard(v: Boolean) = dao.put("opt_clipboard", if (v) "1" else "0")
 
+    // Learned speeds (bytes/s for downloads, media-seconds per second for conversions); null = not learned yet.
+    suspend fun speedDownload() = str("speed_download")?.toDoubleOrNull()
+    suspend fun setSpeedDownload(v: Double) = dao.put("speed_download", v.toString())
+    suspend fun speedConvertVideo() = str("speed_convert_video")?.toDoubleOrNull()
+    suspend fun setSpeedConvertVideo(v: Double) = dao.put("speed_convert_video", v.toString())
+    suspend fun speedConvertAudio() = str("speed_convert_audio")?.toDoubleOrNull()
+    suspend fun setSpeedConvertAudio(v: Double) = dao.put("speed_convert_audio", v.toString())
+
     suspend fun pythonImportDone() = str("python_import_done") == "1"
     suspend fun setPythonImportDone() = dao.put("python_import_done", "1")
 

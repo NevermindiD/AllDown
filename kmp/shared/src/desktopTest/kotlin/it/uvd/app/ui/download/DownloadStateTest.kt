@@ -130,6 +130,30 @@ class DownloadStateTest {
         assertEquals(QueueStatus.DONE, s.item(0).item.status); assertEquals(90_000_000L, s.item(0).sizeBytes)
     }
 
+    private fun downloadWithClock(limit: Int? = null, section: Boolean = false): DownloadState {
+        val s = state().analyzed()
+        val clock = kotlin.time.TestTimeSource(); s.timeSource = clock
+        limit?.let { s.setLimit(it) }
+        if (section) { s.sectionFrom.value = "0:10"; s.sectionTo.value = "0:20" }
+        s.downloadSelected(); until { engine.channels.containsKey(1) }
+        clock += kotlin.time.Duration.parse("PT10S")
+        engine.send(1, DownloadEvent.Done("/videos/a.mp4"))
+        until("done") { s.items.value.firstOrNull()?.item?.status == QueueStatus.DONE }
+        return s
+    }
+
+    @Test fun learnsDownloadSpeedAndKeepsAMovingAverage() {
+        val s = downloadWithClock()
+        until("speed") { s.speed.value != null }
+        assertEquals(9_000_000.0, s.speed.value!!, 0.001) // 90 MB in 10 s
+        assertEquals(9_000_000.0, runBlocking { AppSettings(db.settings()).speedDownload() }!!, 0.001)
+    }
+
+    @Test fun speedIsNotLearnedWithALimitOrASection() {
+        assertEquals(null, downloadWithClock(limit = 2).speed.value)
+        assertEquals(null, runBlocking { AppSettings(db.settings()).speedDownload() })
+    }
+
     @Test fun progressIsShownAndHistoryRowsAreWritten() {
         val s = state().analyzed(); s.downloadSelected()
         until { engine.channels.containsKey(1) }

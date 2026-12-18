@@ -22,6 +22,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import it.uvd.app.core.formatSize
+import it.uvd.app.core.formatEta
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -184,9 +185,14 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             val enabled = probe is Probe.Ready && !noFfmpeg
             // the total only when every file can be guessed
-            val sizes = listOfNotNull(info).plus(extras.map { it.info }).map { estimateConvertBytes(it, mode, format, bitrate, quality) }
+            val sizes = listOfNotNull(info).plus(extras.map { it.info }).map { estimateConvertBytes(it, mode, format, bitrate, quality, removeAudio) }
             sizes.takeIf { it.isNotEmpty() && it.all { s -> s != null } }?.sumOf { it!! }?.let {
                 Text("Peso previsto: circa ${formatSize(it)}", Modifier.padding(bottom = 8.dp).live().testTag("convert-estimate"), c.mu, style = UvdType.secondary)
+            }
+            val speed by (if (mode == ConvMode.Video) s.speedVideo else s.speedAudio).collectAsState()
+            val durations = listOfNotNull(info).plus(extras.map { it.info }).map { it.durationSeconds }
+            if (durations.isNotEmpty() && durations.all { it != null }) speed?.takeIf { it > 0 }?.let {
+                Text("Tempo previsto: ${formatEta(durations.sumOf { d -> d!! } / it)}", Modifier.padding(bottom = 8.dp).live().testTag("convert-time"), c.mu, style = UvdType.secondary)
             }
             UvdPrimaryButton("Converti", UvdIcons.Convert, s::convert, Modifier.testTag("convert"), enabled)
         }

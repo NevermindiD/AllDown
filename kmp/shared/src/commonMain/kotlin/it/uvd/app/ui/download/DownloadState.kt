@@ -33,6 +33,7 @@ import it.uvd.app.core.MSG_NON_VIDEO
 import it.uvd.app.core.QueueItem
 import it.uvd.app.core.SafetyReport
 import it.uvd.app.core.assessLink
+import it.uvd.app.core.blendSpeed
 import it.uvd.app.core.isNonVideoUrl
 import it.uvd.app.core.QueueStatus
 import it.uvd.app.core.UrlValidationException
@@ -207,6 +208,9 @@ class DownloadState(
     val items = MutableStateFlow<List<ItemView>>(emptyList())
     val thumbnail = MutableStateFlow<ImageBitmap?>(null)
     val maxConcurrent = MutableStateFlow(DEFAULT_MAX_CONCURRENT)
+    /** Learned download speed in bytes per second; null = not learned yet. */
+    val speed = MutableStateFlow<Double?>(null)
+    internal var timeSource: kotlin.time.TimeSource = kotlin.time.TimeSource.Monotonic
 
     // "Opzioni": [options] holds what is remembered between runs; the rest belongs to the video on screen.
     val options = MutableStateFlow(DownloadOptions())
@@ -239,6 +243,7 @@ class DownloadState(
         loaded = scope.launch(serial) {
             try {
                 dir.value = settings.downloadDir() ?: host.defaultDir()
+                speed.value = settings.speedDownload()
                 queue.maxConcurrent = settings.maxConcurrentDownloads()
                 maxConcurrent.value = queue.maxConcurrent
                 val detected = host.detector.detect()
@@ -611,6 +616,7 @@ class DownloadState(
             val auth = item.cookieFile?.let { AuthOptions.CookiesFile(it) } ?: item.browser?.let { AuthOptions.Browser(it) }
             val req = DownloadRequest(id, item.url, x.videoId, item.title, item.formatId, item.kind, item.outputDir, auth, item.overwrite, item.nameSuffix, item.options, item.sourceExt)
             var terminal = false
+            val began = timeSource.markNow()
             engine.download(req).collect { e ->
                 when (e) {
                     is DownloadEvent.Progress -> {
@@ -618,7 +624,7 @@ class DownloadState(
                         queue.updateProgress(id, e.percent)
                     }
                     DownloadEvent.Merging -> { x.phase = "Unione…"; x.speed = null; x.eta = null }
-                    is DownloadEvent.Done -> { terminal = true; done(id, x, e.path) }
+                    is DownloadEvent.Done -> { terminal = true; done(id, x, e.path, item, began.elapsedNow().inWholeMilliseconds / 1000.0) }
                     is DownloadEvent.Failed -> { terminal = true; fail(id, x, e.error) }
                     DownloadEvent.Cancelled -> { terminal = true; cancelled(id, x) }
                 }
@@ -652,7 +658,7 @@ class DownloadState(
         null
     }
 
-    private suspend fun done(id: Int, x: Extra, path: String) {
+    private suspend fun done(id: Int, x: Extra, path: String, item: QueueItem, wallSeconds: Double) {
         x.speed = null; x.eta = null; x.phase = ""
         val verdict = host.verifyFile(path)
         if (verdict is FileVerdict.Blocked) {
@@ -665,7 +671,17 @@ class DownloadState(
         x.size = host.fileSize(final)
         queue.finish(id, QueueStatus.DONE, filePath = final)
         if (x.historyId != 0L) hist(x) { history.update(x.historyId, "completed", final, x.size) }
+        learnSpeed(item, x.size, wallSeconds)
         host.onFinished(queue.get(id)?.title.orEmpty())
+    }
+
+    /** Remembers the real speed (moving average); a speed limit, a section or a small file would make it meaningless. */
+    private suspend fun learnSpeed(item: QueueItem, bytes: Long, wallSeconds: Double) {
+        val o = item.options
+        if (o.limitMBps != null || o.hasSection || bytes < 1_000_000 || wallSeconds <= 0) return
+        val v = blendSpeed(speed.value, bytes / wallSeconds)
+        speed.value = v
+        try { settings.setSpeedDownload(v) } catch (e: CancellationException) { throw e } catch (e: Exception) { host.warn("speed not saved: ${e::class.simpleName}") }
     }
 
     private suspend fun fail(id: Int, x: Extra, error: UserError) {
