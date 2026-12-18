@@ -5,7 +5,7 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] Linux: pacchetto `alldown_1.0.5_amd64.deb` da preparare sul computer Linux e aggiungere alla release `v1.0.5`. Istruzioni: `docs/linux-release.md`.
+- [ ] Windows e telefono: installatori della 1.0.6 (correzione del Convertitore con più file) da preparare sul PC Windows e aggiungere alla release `v1.0.6`. Istruzioni: `docs/windows-release.md`.
 - [ ] Telefono: nella riga del download, un MP3 scaricato risulta più pesante del file vero (646 KB invece di 447 KB). Capire perché.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
@@ -14,6 +14,8 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-18 · Convertitore: con più file scelti insieme (per esempio un audio e un video) il tipo «Video» restava grigio se il primo era un audio. Corretto nella 1.0.6.
+- 2026-12-18 · Linux: pacchetto `alldown_1.0.6_amd64.deb` provato dall'utente e pubblicato nella release `v1.0.6`.
 - 2026-12-18 · Release `v1.0.5` su GitHub con l'installatore Windows e i due `.apk` (manca il `.deb`).
 - 2026-12-18 · I file della vecchia cartella «Universal Video Downloader» passano da soli in «AllDown» (PC: file e cronologia; telefono: album AllDown e Music/AllDown). Provato sul telefono: 6 file spostati.
 - 2026-12-18 · PC: Convertitore nuovo provato dall'utente con la 1.0.4 (poi rinominata 1.0.5): tutto ok.

@@ -1,0 +1,29 @@
+# Installatori Windows e Android di una nuova versione
+
+Istruzioni per l'agente sul PC Windows. Si usano quando su GitHub c'è già la release `vX.Y.Z` con il pacchetto Linux
+(segnata come «pre-release») e mancano `.msi` e `.apk`. Versione attuale da completare: **1.0.6** (release `v1.0.6`).
+
+Prompt dell'utente sul PC Windows: «segui docs/windows-release.md».
+
+## Passi
+1. Nella cartella del progetto: `git pull origin master`. Se `git status` mostra solo fine riga o permessi, non sono modifiche vere.
+2. `grep APP_VERSION kmp/shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt` deve dire `1.0.6`.
+3. Da `kmp/`, con `JAVA_HOME=$HOME/AppData/Local/Programs/jdk-21`, sempre con `~/.claude/scripts/watch.sh --heavy`:
+   `./gradlew --no-daemon :shared:desktopTest :desktopApp:packageMsi :androidApp:assembleRelease`.
+   In `dist/`: `AllDown-1.0.6.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`; togliere i file della 1.0.5.
+4. Provarli con l'utente (passi numerati):
+   - Windows: doppio clic sul `.msi`; deve aggiornare la 1.0.5 (una sola voce AllDown nel menu Start, cronologia presente).
+   - Convertitore: «Scegli file», un audio e un video insieme (Ctrl + clic). «Video» deve essere selezionabile; «Altre opzioni» →
+     «Togli l'audio» → Converti: il video esce muto, l'audio viene saltato con «Questo file non ha il video o l'audio richiesto: saltato.».
+   - Telefono: installare l'`.apk` sopra il vecchio e ripetere la prova del Convertitore.
+5. Se va tutto bene:
+   ```
+   gh release upload v1.0.6 dist/AllDown-1.0.6.msi dist/AllDown-arm64.apk dist/AllDown-armeabi-v7a.apk
+   gh release view v1.0.6 --json body -q .body > notes.md   # togliere le due «(in arrivo)» e salvare (file temporaneo, non committarlo)
+   gh release edit v1.0.6 --notes-file notes.md --prerelease=false --latest
+   ```
+6. In `docs/da-fare.md` spostare in «Fatte» la voce, con la data; commit e `git push origin master`.
+
+## Regole
+- Mai email personale, nome utente del PC o seriali nei file e nei commit (il progetto è pubblico).
+- Non avviare `:desktopApp:run` in primo piano.
