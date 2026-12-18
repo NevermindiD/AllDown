@@ -1,15 +1,13 @@
 # Handoff
-Aggiornato: 2026-12-18 sera (Windows) · Stato: **AllDown 1.0.10** (commit `05683d4`) su GitHub come pre-release `v1.0.10` (`.msi`, due `.apk`; sostituisce la pre-release 1.0.9); manca il `.deb` Linux. Ultima «Latest»: 1.0.7. Telefono di prova e PC dell'utente: 1.0.10 / 1.0.9.
+Aggiornato: 2026-12-18 (Linux) · Stato: **AllDown 1.0.10** completa e «Latest» su GitHub (`.msi`, `.deb`, due `.apk`); pacchetto Linux provato e installato.
 
 ## Next session
-1. `git pull origin master`.
-2. Primo messaggio all'utente: la lista «Da fare» di `docs/da-fare.md` (regola in CLAUDE.md), poi si fa solo ciò che sceglie.
-3. Prompt dell'utente: «continua dal file docs/handoff.md» (sul computer Linux: «segui docs/linux-release.md»).
+Sul **PC Windows con il telefono collegato**. Prompt dell'utente: «segui docs/windows-release.md» (versione 1.0.11: GIF sul telefono e controlli del Convertitore, più ciò che l'utente sceglie dalla lista).
 
 ## Next goals (da `docs/da-fare.md`)
-1. Linux: `.deb` 1.0.10 seguendo `docs/linux-release.md`, poi release «Latest».
+1. 1.0.11 da Windows (PC e telefono), poi il `.deb` da Linux con `docs/linux-release.md`.
 2. iPhone: `docs/iphone.md`.
-3. Stima GIF: fattore 0.235 byte/pixel/fotogramma da due campioni (0.17 cartone, 0.33 video sgranato); ricalibrare se l'utente segnala stime lontane.
+3. Stima GIF: fattore 0.235 byte/pixel/fotogramma da due campioni (0.17 cartone, 0.33 video sgranato); su Linux un video sintetico di 5 min: previsti 104,6 MB, veri 48,2 MB.
 
 ## Prove automatiche su Windows (chieste dall'utente: non vuole cliccare)
 App da `:desktopApp:createDistributable` (`kmp/desktopApp/build/compose/binaries/main/app/AllDown/AllDown.exe`) avviata con `~/.claude/scripts/isolate.sh` (dati usa e getta, l'AllDown vero dell'utente resta intatto), comandata da PowerShell (user32 per clic e finestre, SendKeys, Set-Clipboard, schermate con System.Drawing). Le finestre di sistema (classe `#32770`) si trovano per nome. Alla fine chiudere solo il PID avviato e cancellare le cartelle `/tmp/claude-*/isolate.*` con `cleanup.sh via`.
@@ -25,7 +23,7 @@ Niente in sospeso: alla prossima sessione scegli dall'elenco «Da fare».
 - Peso sul telefono: `MediaStore`/`OpenableColumns.SIZE` di un file appena pubblicato può essere vuoto o vecchio (la Galleria diceva 447 KB per un MP3 da 646 KB): il peso si legge dal file locale prima di `publish`.
 - Prove sul telefono: ogni passo in verticale E orizzontale, il resoconto dice OK/KO per entrambe (regola dell'utente). Un agente via `adb` non riesce a scegliere più file nel selettore di sistema: quella prova la fa l'utente a mano.
 - Il selettore file di sistema sul Mi A3 (`documentsui`) va spesso in crash da solo: non è AllDown. Scelta multipla: tenere premuto il primo file.
-- Scelta dei file sul PC: oggi `JFileChooser` (finestra di Java); l'utente vuole quella del sistema (voce in «Da fare»). Le cartelle restano `JFileChooser`.
+- Scelta dei file sul PC: finestra del sistema (Windows/GTK) dalla 1.0.9. Le cartelle restano `JFileChooser`.
 - Windows: `JAVA_HOME=$HOME/AppData/Local/Programs/jdk-21 ./gradlew ...` dentro `kmp/`; Android SDK in `%LOCALAPPDATA%\Android\Sdk`; build pesanti con `~/.claude/scripts/watch.sh --heavy`.
 - Linux: copia di lavoro `~/AllDown`; `JAVA_HOME=$(echo ~/.local/share/jdk21-dl/jdk-21*)`; `fakeroot` e `dpkg-dev` presenti.
 - Telefono di prova: Xiaomi Mi A3 (Android 11) via `adb`; app `it.uvd.app`; video in `Movies/AllDown`. Le prove cancellano solo i file che creano.

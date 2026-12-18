@@ -1,32 +1,64 @@
-# Installatori Windows e Android di una nuova versione
+# Prossima versione: lavoro da fare sul PC Windows (app per PC e per telefono)
 
-Istruzioni per l'agente sul PC Windows. Si usano quando su GitHub c'è già la release `vX.Y.Z` con il pacchetto Linux
-(segnata come «pre-release») e mancano `.msi` e `.apk`. Ultima versione completata: **1.0.10** (2026-12-18, creata da Windows come pre-release; Linux aggiunge il `.deb`). Alla prossima, aggiornare questo numero. (La release `v1.0.6` è stata cancellata: la 1.0.7 la sostituisce.)
+Istruzioni per l'agente sul PC Windows. Versione da preparare: **1.0.11**. Ultima completata: 1.0.10 (2026-12-18, Windows, Linux e Android, «Latest»).
 
-Prompt dell'utente sul PC Windows: «segui docs/windows-release.md».
+Prompt dell'utente sul PC Windows, con il telefono collegato: «segui docs/windows-release.md».
 
-## Passi
+## 1. Preparazione
 1. Nella cartella del progetto: `git pull origin master`. Se `git status` mostra solo fine riga o permessi, non sono modifiche vere.
-2. `grep APP_VERSION kmp/shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt` deve dire `1.0.7`.
-3. Da `kmp/`, con `JAVA_HOME=$HOME/AppData/Local/Programs/jdk-21`, sempre con `~/.claude/scripts/watch.sh --heavy`:
+2. Primo messaggio all'utente: la lista «Da fare» di `docs/da-fare.md` (regola in CLAUDE.md). Già scelti dall'utente per la 1.0.11: i punti A e B.
+   Chiedere quali altri (C, D, E) aggiungere. I dettagli di ogni voce stanno in `docs/da-fare.md`.
+3. Telefono di prova collegato con il cavo e «Debug USB» attivo: `adb devices` (`adb` in `%LOCALAPPDATA%\Android\Sdk\platform-tools`).
+
+## 2. Lavoro
+| | Cosa | Dove vale | Scelto |
+|---|---|---|---|
+| A | GIF che non si aprono | telefono | sì |
+| B | Controlli quando si sceglie un file nel Convertitore | PC e telefono | sì |
+| C | Sottotitoli bloccati da YouTube e attese più lunghe con l'errore 429 (piano già approvato) | PC e telefono | da chiedere |
+| D | Cronologia: righe strette, «Completato» a capo | telefono | da chiedere |
+| E | Piccoli difetti visti su Linux | PC | da chiedere |
+
+**A. GIF (telefono).** Prima riprodurre il difetto sulla 1.0.10: convertire un video corto in GIF e premere «Apri». Poi:
+- `galleryTarget` (`core/Gallery.kt`): `gif` → `image/gif`, cartella `Pictures/AllDown` (oggi cade nel valore di riserva `video/mp4`);
+- `MediaStorage.publish` (`androidApp/.../Media.kt`): per le GIF usare la raccolta `MediaStore.Images`, non `Video`; aggiornare anche `galleryNames`;
+- controllare che Apri, Condividi e la Cronologia usino il tipo giusto;
+- test su `galleryTarget`. Le GIF già salvate dalle versioni vecchie non si correggono: dire all'utente di riconvertirle.
+
+**B. Controlli del Convertitore (PC e telefono).** `ConvertState.setFile` legge già durata, dimensioni e tracce (`MediaInfo`). Usarli per:
+- proporre solo i formati che hanno senso per quel file (più file insieme: basta che uno sia adatto, come `modeAvailable`);
+- GIF da un video lungo: avviso chiaro con il peso previsto, senza vietarla. La soglia la decide l'utente: proporre 1 minuto;
+- nel peso previsto non contare i file che verranno saltati (oggi con GIF, un audio e un video insieme conta anche l'audio).
+Con test.
+
+## 3. Versione e installatori
+1. `APP_VERSION` in `kmp/shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt` → `1.0.11`.
+2. Da `kmp/`, con `JAVA_HOME=$HOME/AppData/Local/Programs/jdk-21`, sempre con `~/.claude/scripts/watch.sh --heavy`:
    `./gradlew --no-daemon :shared:desktopTest :desktopApp:packageMsi :androidApp:assembleRelease`.
-   In `dist/`: `AllDown-1.0.7.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`; togliere i file della 1.0.5.
-4. Provarli con l'utente (passi numerati):
-   - Windows: doppio clic sul `.msi`; deve aggiornare la 1.0.5 installata (una sola voce AllDown nel menu Start, cronologia presente).
-   - Convertitore: «Scegli file», un audio e un video insieme (Ctrl + clic). «Video» deve essere selezionabile; «Altre opzioni» →
-     «Togli l'audio» → Converti: il video esce muto, l'audio viene saltato con «Questo file non ha il video o l'audio richiesto: saltato.».
-   - Scarica: incollare un reel Instagram pubblico e premere Analizza; nella tendina Qualità ogni voce deve dire «circa … MB» e sopra «Scarica» deve comparire «Peso previsto».
-   - Telefono (Xiaomi Mi A3, Android 11, collegato con il cavo USB e «Debug USB» attivo): installare sopra il vecchio con
-     `adb install -r dist/AllDown-arm64.apk` (`adb` in `%LOCALAPPDATA%\Android\Sdk\platform-tools`); se il telefono non è collegato,
-     dare all'utente i passi per copiare l'`.apk` sul telefono e aprirlo. L'app deve aprirsi con il nome AllDown e la cronologia di prima.
-     Poi ripetere sul telefono la prova del Convertitore (un audio e un video insieme) e del reel Instagram (peso nella tendina Qualità).
-5. Se va tutto bene:
-   ```
-   gh release upload v1.0.7 dist/AllDown-1.0.7.msi dist/AllDown-arm64.apk dist/AllDown-armeabi-v7a.apk
-   gh release view v1.0.7 --json body -q .body > notes.md   # togliere le due «(in arrivo)» e salvare (file temporaneo, non committarlo)
-   gh release edit v1.0.7 --notes-file notes.md --prerelease=false --latest
-   ```
-6. In `docs/da-fare.md` spostare in «Fatte» la voce, con la data; commit e `git push origin master`.
+3. In `dist/`: `AllDown-1.0.11.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`; togliere i file della versione prima.
+
+## 4. Prove
+Le fa l'agente dove può (metodo in `docs/handoff.md`, «Prove automatiche su Windows»); all'utente solo quelle che richiedono le sue mani, in passi numerati.
+
+**Telefono** (ogni prova in verticale E in orizzontale; cancellare solo i file creati dalle prove)
+1. `adb install -r dist/AllDown-arm64.apk`: versione 1.0.11 in Informazioni, cronologia ancora presente.
+2. GIF corta (circa 10 s) e GIF lunga (circa 5 min): «Apri» la mostra e si muove; nella Galleria è un'immagine nell'album AllDown.
+3. Conversione in MP4 e in MP3: si aprono ancora e finiscono in `Movies/AllDown` e `Music/AllDown`.
+4. Convertitore: con un video lungo e formato GIF compare l'avviso; con un file solo audio non si può scegliere «Video».
+5. Scaricare un video YouTube e un reel Instagram pubblico: compare il peso previsto e il file si apre.
+
+**PC Windows**
+1. Doppio clic sul `.msi`: aggiorna la versione installata, una sola voce AllDown nel menu Start, cronologia presente.
+2. Convertitore: stesse prove del telefono (GIF corta e lunga, file solo audio); in più un audio e un video insieme: «Video» selezionabile, l'audio viene saltato con l'avviso.
+3. Scaricare un video e premere «Mostra nella cartella»: si apre la cartella con il file selezionato.
+
+Più le prove delle voci C, D, E che sono state fatte.
+
+## 5. Pubblicazione (dopo l'ok dell'utente)
+1. `gh release create v1.0.11 --prerelease` con `.msi` e i due `.apk`. Note in italiano come quelle della 1.0.10; riga di Linux con «(in arrivo)».
+2. `docs/linux-release.md`: scrivere 1.0.11 come versione da completare e aggiornare le prove. Linux aggiunge il `.deb` e segna la release «Latest».
+3. `docs/da-fare.md`: spostare in «Fatte» ciò che è finito, con la data, e aggiungere la voce del `.deb`. Aggiornare `docs/handoff.md` e la versione in cima a questo file.
+4. Commit e `git push origin master`.
 
 ## Regole
 - Mai email personale, nome utente del PC o seriali nei file e nei commit (il progetto è pubblico).
