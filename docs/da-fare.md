@@ -5,11 +5,8 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] Windows e Linux, prossima versione: portare le correzioni fatte solo sul telefono nella 1.0.7: la scritta «In lista: N in corso o in attesa» sotto «Scarica» (sul telefono in orizzontale la lista resta sotto lo schermo) e il peso del file letto prima di spostarlo (sul PC non cambia nulla). Il codice è già su `master`: basta la prossima versione PC.
-- [ ] PC (Windows e Linux): grafica del selettore tra Scarica, Convertitore e Cronologia. Dopo un clic, attorno alla scheda scelta compare un bordo azzurro (l'anello «focus» per chi usa la tastiera) che avvolge icona e scritta e sembra un riquadro storto sopra la pillola della scheda (screenshot dell'utente 2026-12-18). Causa: `focusRing` in `AppShell.kt` `NavItem` si accende anche col mouse. Correzione: mostrare l'anello solo quando si naviga con la tastiera (es. `LocalInputModeManager.current.inputMode == InputMode.Keyboard`), da applicare a tutti gli usi di `focusRing`. Provare anche sul telefono (in verticale e orizzontale).
-- [ ] PC: per scegliere i file (Convertitore, file dei cookie) usare la finestra normale del sistema (Windows/Linux) invece di quella di Java: `java.awt.FileDialog` al posto di `JFileChooser` in `DesktopConvertHost` e `DesktopDownloadHost`. Per le cartelle Java non ha la finestra di sistema: resta `JFileChooser`, ma con l'aspetto del sistema. Telefono già a posto.
-- [ ] «Proponi il link copiato» (Scarica → Opzioni, `opt_clipboard`): (1) nome più semplice, es. «Incolla da solo i link copiati»; (2) deve potersi attivare anche prima del primo link (oggi la casella sta nel riquadro Opzioni, che compare solo dopo un'analisi); (3) quando è attiva, un link copiato va incollato da solo nel campo del link (oggi non lo fa). Chiesto dall'utente il 2026-12-18; vale per PC e telefono.
-- [ ] PC: se AllDown è già aperto e si clicca di nuovo l'icona, invece dell'avviso «AllDown è già aperto» va portata davanti (e riaperta se ridotta a icona) la finestra già aperta. Oggi `SingleInstance` (lock su `app.lock`) e il messaggio in `desktopApp/.../Main.kt`; serve un modo per avvisare la copia aperta (es. un piccolo file o socket locale che la copia aperta controlla). Chiesto dall'utente il 2026-12-18.
+- [ ] Linux: pacchetto `alldown_1.0.9_amd64.deb` da preparare sul computer Linux e aggiungere alla release `v1.0.9` (poi segnarla «Latest»). Istruzioni: `docs/linux-release.md`.
+- [ ] Convertitore: il messaggio «FFmpeg non è installato» resta anche quando il motore finisce di installarsi (sparisce solo scegliendo un file). Visto nella prova automatica su Windows con una copia nuova. Va aggiornato appena l'installazione finisce.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
@@ -17,6 +14,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-18 · Release `v1.0.9` (pre-release, manca il `.deb`): bordo azzurro delle schede solo con la tastiera; finestra di Windows/Linux per scegliere i file (su Windows è lo stile classico: scelto dall'utente); «Incolla da solo i link copiati» attivabile subito e incolla da sola senza analizzare; secondo clic sull'icona riporta davanti la finestra; «In lista: …» e peso vero anche su PC. Provata in automatico su Windows (copia isolata) e sul telefono in verticale e orizzontale.
 - 2026-12-18 · Release `v1.0.7` completa: `.msi` (stesso codice del `.deb`) e `.apk` con due correzioni solo per il telefono: in orizzontale «Scarica» mostra subito «In lista: …» (prima si rischiava il doppio download) e la riga del download mostra il peso vero (il reel non lo mostrava; l'MP3 da 646 KB era giusto, era la Galleria a dire 447 KB). Provato su PC dall'utente e sul telefono in verticale e orizzontale.
 - 2026-12-18 · Linux: pacchetto `alldown_1.0.7_amd64.deb` provato dall'utente e pubblicato nella release `v1.0.7` (pre-release finché non arrivano Windows e telefono).
 - 2026-12-18 · Scarica: per i reel Instagram ora si vede il peso di ogni qualità (l'app lo chiede al server, perché Instagram non lo manda). Nella 1.0.7.

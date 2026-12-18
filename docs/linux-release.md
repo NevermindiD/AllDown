@@ -1,7 +1,7 @@
 # Pacchetto Linux di una nuova versione
 
 Istruzioni per l'agente sul computer Linux. Si usano quando su GitHub c'è già la release `vX.Y.Z` con i file per Windows e Android
-e manca solo il pacchetto `.deb`. Versione attuale da completare: nessuna (la 1.0.6 è già pubblicata; alla prossima versione scrivere qui il numero).
+e manca solo il pacchetto `.deb`. Versione attuale da completare: **1.0.9** (release `v1.0.9`, creata da Windows come «pre-release» con `.msi` e `.apk`).
 
 Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
 
@@ -17,18 +17,21 @@ Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
    Il file esce in `kmp/desktopApp/build/compose/binaries/main/deb/`. Copiarlo in `~/AllDown/dist/` col nome `alldown_X.Y.Z_amd64.deb`.
    Servono `fakeroot` e `dpkg-dev` (già installati).
 4. Provarlo con l'utente: `sudo apt install ./dist/alldown_X.Y.Z_amd64.deb` (l'utente lo digita con `! ` davanti, chiede la password).
-   Poi l'utente apre AllDown e controlla, con passi numerati:
-   - Scarica: incolla un link, Analizza, nella lista Qualità ogni voce dice «circa … MB», sopra «Scarica» c'è «Peso previsto»;
-     in Opzioni «Limita la velocità» è una tendina che, chiusa, mostra «Nessun limite».
-   - Convertitore: sceglie due file insieme (Ctrl + clic), compare «2 file scelti»; «Altre opzioni» → «Togli l'audio» fa calare il peso; Converti.
-   - Dopo il primo download e la prima conversione compare anche «Tempo previsto».
-   - Se esisteva la cartella `~/Videos/Universal Video Downloader`, al primo avvio i file passano in `~/Videos/AllDown` e la Cronologia li apre ancora.
+   Poi l'utente apre AllDown e controlla, con passi numerati (le prove le può fare anche l'agente se l'utente lo chiede, con una copia isolata
+   tramite `~/.claude/scripts/isolate.sh`, senza toccare l'AllDown vero dell'utente):
+   - Informazioni (menu Aiuto) dice «Versione 1.0.9».
+   - Clic su Convertitore, Cronologia, Scarica: nessun riquadro azzurro attorno alla scheda scelta (solo la pillola dietro l'icona); con il tasto Tab invece il bordo azzurro compare.
+   - Scarica: sotto il campo del link c'è «Incolla da solo i link copiati» anche prima di qualsiasi analisi. Spuntarla, copiare un link dal browser, tornare su AllDown: il link è nel campo da solo e l'analisi NON parte.
+   - Convertitore → «Scegli file»: si apre la finestra di scelta file di Linux (GTK), con più file selezionabili (Ctrl + clic).
+   - Con AllDown aperto e ridotto a icona, cliccare di nuovo l'icona di AllDown: torna davanti la finestra aperta, senza l'avviso «già aperto».
+   - Dopo «Scarica» sotto il tasto compare «In lista: 1 in corso o in attesa»; finito il download la riga mostra il peso.
+   - Il selettore tra le schede segnalato «buggato» su Linux nella 1.0.6 era il riquadro azzurro: chiedere all'utente se ora è a posto.
 5. Se va tutto bene, aggiungere il file alla release e sistemare il nome nelle note:
    ```
    cd ~/AllDown
    gh release upload vX.Y.Z dist/alldown_X.Y.Z_amd64.deb
    gh release view vX.Y.Z --json body -q .body > /tmp/notes.md   # togliere la riga «(in arrivo)» e salvare
-   gh release edit vX.Y.Z --notes-file /tmp/notes.md
+   gh release edit vX.Y.Z --notes-file /tmp/notes.md --prerelease=false --latest
    ```
 6. In `docs/da-fare.md` spostare in «Fatte» la voce della nuova versione, con la data; commit e `git push origin master`.
 
