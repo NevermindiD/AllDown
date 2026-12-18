@@ -7,6 +7,7 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 ## Da fare
 - [ ] Windows e telefono: installatori della 1.0.6 (correzione del Convertitore con più file) da preparare sul PC Windows e aggiungere alla release `v1.0.6`. Istruzioni: `docs/windows-release.md`.
 - [ ] Telefono: nella riga del download, un MP3 scaricato risulta più pesante del file vero (646 KB invece di 447 KB). Capire perché.
+- [ ] PC (Linux, 1.0.6): il selettore tra Scarica, Convertitore e Cronologia è «buggato» (segnalato dall'utente il 2026-12-18, dettagli da chiedere: clic, aspetto o quando succede). Nessun errore nel registro.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
