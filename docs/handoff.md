@@ -1,15 +1,17 @@
 # Handoff
-Aggiornato: 2026-12-18 (Windows) · Stato: **AllDown 1.0.5** pubblicata (release `v1.0.5` su GitHub con `.msi` e i due `.apk`); manca il `.deb` Linux.
+Aggiornato: 2026-12-18 (Windows) · Stato: **AllDown 1.0.7** pubblicata e completa (release `v1.0.7`, «Latest»: `.msi`, `.deb`, due `.apk`). Il `.msi` e il `.deb` sono fatti dal codice prima del commit `fa2c99c`; gli `.apk` lo includono (solo telefono: «In lista» sotto Scarica, peso del file letto prima di spostarlo). Il telefono di prova ha una build identica numerata 1.0.8 (Android non torna indietro di numero senza disinstallare): si allinea con la prossima versione.
 
 ## Next session
 1. `git pull origin master`.
 2. Primo messaggio all'utente: la lista «Da fare» di `docs/da-fare.md` (regola in CLAUDE.md), poi si fa solo ciò che sceglie.
-3. Prompt dell'utente: «continua dal file docs/handoff.md» (sul computer Linux: «segui docs/linux-release.md»).
+3. Prompt dell'utente: «continua dal file docs/handoff.md».
 
 ## Next goals (da `docs/da-fare.md`)
-1. Linux: `.deb` 1.0.5 seguendo `docs/linux-release.md`.
-2. Telefono: un MP3 scaricato risulta più pesante nella riga del download (646 KB) del file vero (447 KB): `DownloadState.done` usa `host.fileSize(final)`; su Android `MediaStorage.size` legge `OpenableColumns.SIZE`.
-3. iPhone: `docs/iphone.md` su un iPhone vero.
+1. Prossima versione PC (Windows e Linux) con le correzioni già su `master`; la prossima versione deve essere almeno 1.0.9 (il telefono di prova ha già 1.0.8).
+2. «Proponi il link copiato»: nome nuovo, attivabile prima del primo link, incolla da solo.
+3. PC: finestra di sistema per scegliere i file (`java.awt.FileDialog`).
+4. Linux: selettore tra le schede «buggato» (dettagli da chiedere).
+5. iPhone: `docs/iphone.md` su un iPhone vero.
 
 ## Nuova versione
 Alzare `APP_VERSION` in `kmp/shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt`, sempre tre numeri X.Y.Z (l'`.msi` legge solo tre numeri; da lì prendono il numero anche `.deb` e `.apk`) (con lo stesso numero l'`.msi` rifiuta di aggiornare quello installato), rifare `.msi` e `.apk` da Windows e `.deb` da Linux. Nomi in `dist/`: `AllDown-X.Y.Z.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`, `alldown_X.Y.Z_amd64.deb`; poi `gh release create vX.Y.Z` con i quattro file.
