@@ -92,6 +92,9 @@ val AUDIO_BITRATES = listOf("128k" to "128 kbps", "192k" to "192 kbps", "256k" t
 fun qualityApplies(mode: ConvMode, format: String) =
     if (mode == ConvMode.Video) format in setOf("mp4", "mkv", "mov", "webm") else format in setOf("mp3", "aac", "m4a", "ogg", "opus")
 
+/** A mode is offered when at least one chosen file has that stream; the others are skipped at convert time. */
+fun modeAvailable(m: ConvMode, infos: List<MediaInfo>) = infos.isEmpty() || infos.any { if (m == ConvMode.Video) it.hasVideo else it.hasAudio }
+
 /** Rough size of the converted file, or null when it cannot be guessed (unknown duration, gif). Video: source size x a factor per quality. */
 fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrate: String, quality: String, removeAudio: Boolean = false): Long? {
     if (mode == ConvMode.Audio) {

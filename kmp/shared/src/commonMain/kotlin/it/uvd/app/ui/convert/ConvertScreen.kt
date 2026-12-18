@@ -94,8 +94,9 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
     val noFfmpeg by s.ffmpegMissing.collectAsState()
     LaunchedEffect(Unit) { s.refresh() }
     val info = (probe as? Probe.Ready)?.info
-    val hasVideo = info?.hasVideo ?: true
-    val hasAudio = info?.hasAudio ?: true
+    val infos = listOfNotNull(info) + extras.map { it.info } // all chosen files, not just the first
+    val hasVideo = modeAvailable(ConvMode.Video, infos)
+    val hasAudio = modeAvailable(ConvMode.Audio, infos)
     val format = if (mode == ConvMode.Video) formatV else formatA
     val usesQuality = qualityApplies(mode, format)
     val qualityOptions = if (mode == ConvMode.Video) VIDEO_QUALITIES else AUDIO_BITRATES

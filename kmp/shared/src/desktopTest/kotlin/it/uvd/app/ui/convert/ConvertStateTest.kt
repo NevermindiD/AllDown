@@ -206,6 +206,12 @@ class ConvertStateTest {
 
     private fun file(name: String) = File(dir, name).apply { writeText("x") }.absolutePath
 
+    @Test fun videoModeStaysAvailableWhenAnyChosenFileHasVideo() { // first file audio, second video
+        assertTrue(modeAvailable(ConvMode.Video, listOf(AUDIO_INFO, VIDEO_INFO)))
+        assertFalse(modeAvailable(ConvMode.Video, listOf(AUDIO_INFO)))
+        assertTrue(modeAvailable(ConvMode.Audio, listOf(AUDIO_INFO)))
+    }
+
     @Test fun severalFilesMakeSeveralRequestsAndSkipTheIncompatibleOne() {
         val a = file("a.mp4"); val b = file("b.mp3"); val c = file("c.mp4")
         val s = state(FakeConvertHost(picked = listOf(a, b, c, File(dir, "gone.mp4").absolutePath), infoByName = mapOf("b.mp3" to AUDIO_INFO)))
