@@ -9,6 +9,7 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 - [ ] PC (Linux, 1.0.6): il selettore tra Scarica, Convertitore e Cronologia è «buggato» (segnalato dall'utente il 2026-12-18, dettagli da chiedere: clic, aspetto o quando succede). Nessun errore nel registro.
 - [ ] PC: per scegliere i file (Convertitore, file dei cookie) usare la finestra normale del sistema (Windows/Linux) invece di quella di Java: `java.awt.FileDialog` al posto di `JFileChooser` in `DesktopConvertHost` e `DesktopDownloadHost`. Per le cartelle Java non ha la finestra di sistema: resta `JFileChooser`, ma con l'aspetto del sistema. Telefono già a posto.
 - [ ] «Proponi il link copiato» (Scarica → Opzioni, `opt_clipboard`): (1) nome più semplice, es. «Incolla da solo i link copiati»; (2) deve potersi attivare anche prima del primo link (oggi la casella sta nel riquadro Opzioni, che compare solo dopo un'analisi); (3) quando è attiva, un link copiato va incollato da solo nel campo del link (oggi non lo fa). Chiesto dall'utente il 2026-12-18; vale per PC e telefono.
+- [ ] PC: se AllDown è già aperto e si clicca di nuovo l'icona, invece dell'avviso «AllDown è già aperto» va portata davanti (e riaperta se ridotta a icona) la finestra già aperta. Oggi `SingleInstance` (lock su `app.lock`) e il messaggio in `desktopApp/.../Main.kt`; serve un modo per avvisare la copia aperta (es. un piccolo file o socket locale che la copia aperta controlla). Chiesto dall'utente il 2026-12-18.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
