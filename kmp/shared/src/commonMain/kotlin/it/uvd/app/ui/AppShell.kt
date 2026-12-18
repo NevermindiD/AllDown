@@ -47,6 +47,9 @@ fun AppShell(
     val converts = convert?.openTick?.collectAsState()?.value ?: 0
     var seenConverts by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(converts) { if (converts > seenConverts) tab = Tab.Convert; seenConverts = converts }
+    // the Convertitore's "FFmpeg non è installato" must go away as soon as Scarica finishes installing the engine
+    val engine = download?.engineStatus?.collectAsState()?.value
+    LaunchedEffect(engine) { convert?.refresh() }
     BoxWithConstraints(
         Modifier.fillMaxSize().background(c.bg).focusRequester(focus).focusTarget().onPreviewKeyEvent { e ->
             val idx = when (e.key) { Key.One -> 0; Key.Two -> 1; Key.Three -> 2; else -> -1 }

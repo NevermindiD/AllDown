@@ -172,9 +172,25 @@ class OptionsStateTest {
         assertTrue(engine.requests.isEmpty())
     }
 
-    @Test fun copiedLinkDoesNotReplaceAResultOnScreen() {
+    @Test fun copiedLinkOverAResultAsksFirst() {
         val s = state().analyzed(); s.setClipboardEnabled(true)
-        s.checkClipboard("https://example.com/other"); assertEquals("https://example.com/v", s.link.value)
+        s.checkClipboard("https://example.com/other")
+        assertEquals("https://example.com/v", s.link.value); assertEquals("https://example.com/other", s.clipboardOffer.value)
+        s.declineClipboardOffer() // "No": the result stays, the same link is not offered again
+        assertNull(s.clipboardOffer.value); assertIs<Analysis.Ready>(s.analysis.value)
+        s.checkClipboard("https://example.com/other"); assertNull(s.clipboardOffer.value)
+        s.checkClipboard("https://example.com/third"); s.acceptClipboardOffer() // "Sì": replaces, never analyses
+        assertEquals("https://example.com/third", s.link.value); assertEquals(Analysis.Idle, s.analysis.value)
+    }
+
+    @Test fun clipboardOfferRowAnswersYes() = runComposeUiTest {
+        val s = state().analyzed(); s.setClipboardEnabled(true)
+        setContent { App(dark = false, download = s) }
+        s.checkClipboard("https://example.com/other")
+        waitUntil(timeoutMillis = 5000) { onAllNodesWithTag("clipboard-offer").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("clipboard-yes").performClick()
+        waitUntil(timeoutMillis = 5000) { s.link.value == "https://example.com/other" && s.analysis.value == Analysis.Idle }
+        onNodeWithTag("clipboard-offer").assertDoesNotExist()
     }
 
     @Test fun clipboardTickIsVisibleBeforeAnyAnalysisAndPastesOnFocus() = runComposeUiTest {

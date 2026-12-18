@@ -97,6 +97,15 @@ fun DownloadForm(s: DownloadState, modifier: Modifier = Modifier) {
                     UvdButton("Analizza", s::analyze, Modifier.weight(1f), tonal = true, enabled = ready)
                 }
                 TickRow("Incolla da solo i link copiati", clipOn, Modifier.testTag("opt-clipboard")) { s.setClipboardEnabled(it) }
+                val offer by s.clipboardOffer.collectAsState()
+                offer?.let { url ->
+                    Row(Modifier.fillMaxWidth().background(c.ec, UvdShapes.control).padding(12.dp).live().testTag("clipboard-offer"),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Hai copiato un link nuovo (${hostOf(url) ?: url}): usarlo al posto di questo video?", Modifier.weight(1f), c.tx, style = UvdType.secondary)
+                        UvdButton("Sì", s::acceptClipboardOffer, Modifier.testTag("clipboard-yes"))
+                        UvdButton("No", s::declineClipboardOffer, Modifier.testTag("clipboard-no"))
+                    }
+                }
                 when (val a = analysis) {
                     Analysis.Idle -> {}
                     Analysis.Running -> Row(Modifier.live(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

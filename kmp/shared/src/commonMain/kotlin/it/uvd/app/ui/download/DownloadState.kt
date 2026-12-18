@@ -411,6 +411,7 @@ class DownloadState(
     fun setSubPref(code: String?) { subPref.value = code; scope.launch { settings.setOptSubLang(code) } }
     fun setClipboardEnabled(v: Boolean) {
         clipboardEnabled.value = v
+        if (!v) clipboardOffer.value = null
         scope.launch { settings.setOptClipboard(v) }
     }
 
@@ -426,13 +427,19 @@ class DownloadState(
 
     /** The window got the focus: paste a copied link into the field. Never analyses; only when Idle or Error, so a shown result is never replaced. */
     fun checkClipboard(text: String?) {
-        if (!clipboardEnabled.value || !(analysis.value is Analysis.Idle || analysis.value is Analysis.Error)) return
+        if (!clipboardEnabled.value) return
         val t = text?.trim().orEmpty()
         val url = if (t.any(Char::isWhitespace)) null else try { validateUrl(t) } catch (e: UrlValidationException) { null }
         if (url == null || url == link.value.trim() || url == lastClip) return
         lastClip = url
-        setLink(url)
+        // a result (or an analysis) on screen is never dropped silently: the user is asked first
+        if (analysis.value is Analysis.Idle || analysis.value is Analysis.Error) setLink(url) else clipboardOffer.value = url
     }
+
+    /** A new copied link while a result is on screen: "Sì" replaces it (never analyses), "No" keeps the result. */
+    val clipboardOffer = MutableStateFlow<String?>(null)
+    fun acceptClipboardOffer() { clipboardOffer.value?.let { cancelAnalysis(); setLink(it) }; clipboardOffer.value = null }
+    fun declineClipboardOffer() { clipboardOffer.value = null }
 
     // ---- queue ----
 

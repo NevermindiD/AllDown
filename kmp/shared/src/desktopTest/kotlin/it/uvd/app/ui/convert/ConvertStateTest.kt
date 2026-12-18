@@ -53,7 +53,7 @@ internal class FakeConverter : MediaConverter {
 }
 
 internal class FakeConvertHost(
-    val ffmpeg: Boolean = true, val info: MediaInfo? = VIDEO_INFO,
+    var ffmpeg: Boolean = true, val info: MediaInfo? = VIDEO_INFO,
     val picked: List<String> = emptyList(), val infoByName: Map<String, MediaInfo?> = emptyMap(),
 ) : ConvertHost {
     override fun ffmpegAvailable() = ffmpeg
@@ -147,6 +147,18 @@ class ConvertStateTest {
         until("cancelled") { s.items.value.single().status == ConvStatus.Cancelled }
         assertEquals("", s.items.value.single().message)
         until("history") { rows().singleOrNull()?.status == "cancelled" }
+    }
+
+    @Test fun ffmpegMessageGoesAwayWhenTheEngineIsReady() = runComposeUiTest {
+        val host = FakeConvertHost(ffmpeg = false)
+        val s = state(host)
+        val d = it.uvd.app.ui.download.DownloadState(scope, it.uvd.app.ui.download.FakeEngine(), db.history(), AppSettings(db.settings()), it.uvd.app.ui.download.FakeHost(), null)
+        d.engineStatus.value = it.uvd.app.ui.download.EngineStatus.Installing("", null)
+        setContent { App(dark = false, download = d, convert = s) }
+        waitUntil(timeoutMillis = 5000) { s.ffmpegMissing.value }
+        host.ffmpeg = true // Scarica finished installing the engine
+        d.engineStatus.value = it.uvd.app.ui.download.EngineStatus.Ready
+        waitUntil(timeoutMillis = 5000) { !s.ffmpegMissing.value }
     }
 
     @Test fun existingOutputAsksThenKeepsBoth() {

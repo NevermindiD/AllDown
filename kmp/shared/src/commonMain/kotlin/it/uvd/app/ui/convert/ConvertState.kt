@@ -95,7 +95,7 @@ fun qualityApplies(mode: ConvMode, format: String) =
 /** A mode is offered when at least one chosen file has that stream; the others are skipped at convert time. */
 fun modeAvailable(m: ConvMode, infos: List<MediaInfo>) = infos.isEmpty() || infos.any { if (m == ConvMode.Video) it.hasVideo else it.hasAudio }
 
-/** Rough size of the converted file, or null when it cannot be guessed (unknown duration, gif). Video: source size x a factor per quality. */
+/** Rough size of the converted file, or null when it cannot be guessed (unknown duration). Video: resolution x quality, capped by the source; gif: frames x pixels. */
 fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrate: String, quality: String, removeAudio: Boolean = false): Long? {
     if (mode == ConvMode.Audio) {
         val dur = info.durationSeconds?.takeIf { it > 0 } ?: return null
@@ -104,7 +104,14 @@ fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrat
             else -> bitrate.trimEnd('k').toIntOrNull() ?: 192 }
         return (kbps * 125 * dur).toLong()
     }
-    if (format == "gif" || info.sizeBytes <= 0) return null
+    if (format == "gif") {
+        val dur = info.durationSeconds?.takeIf { it > 0 } ?: return null
+        // the GIF is 480 px wide at 12 fps (buildFfmpegArgs); unknown picture size counts as 16:9
+        val h = if (info.width != null && info.height != null && info.width > 0) 480.0 * info.height / info.width else 270.0
+        // shortcut: 0.235 bytes per pixel per frame (geometric mean of 0.17 cartoon and 0.33 grainy video); recalibrate with more samples
+        return (dur * 12 * 480 * h * 0.235).toLong()
+    }
+    if (info.sizeBytes <= 0) return null
     val dur = info.durationSeconds?.takeIf { it > 0 } ?: return info.sizeBytes
     val srcKbps = info.sizeBytes * 8 / 1000.0 / dur
     val srcVideoKbps = (srcKbps - if (info.hasAudio) info.audioKbps ?: 128 else 0).coerceAtLeast(srcKbps / 10)
