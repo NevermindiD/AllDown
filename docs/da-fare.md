@@ -7,6 +7,7 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 ## Da fare
 - [ ] Linux: pacchetto `alldown_1.0.9_amd64.deb` da preparare sul computer Linux e aggiungere alla release `v1.0.9` (poi segnarla «Latest»). Istruzioni: `docs/linux-release.md`.
 - [ ] Convertitore: il messaggio «FFmpeg non è installato» resta anche quando il motore finisce di installarsi (sparisce solo scegliendo un file). Visto nella prova automatica su Windows con una copia nuova. Va aggiornato appena l'installazione finisce.
+- [ ] Convertitore: «Peso previsto» (e «Tempo previsto») anche per la conversione in GIF; oggi `estimateConvertBytes` in `ConvertState.kt` restituisce null per `gif`. La GIF esce a 12 fotogrammi al secondo, larga 480 px (`buildFfmpegArgs` in `core/Ffmpeg.kt`): stimare da durata × fotogrammi × dimensione del fotogramma, poi tarare con una conversione vera. Chiesto dall'utente il 2026-12-18.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
