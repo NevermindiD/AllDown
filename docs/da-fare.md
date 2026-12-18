@@ -16,6 +16,7 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
   - «Migliore Qualità (Automatica)»: peso previsto 41 MB, file vero 24 MB (video di prova YouTube 4K da 31 s);
   - Linux, «Mostra nella cartella»: apre la cartella giusta ma non seleziona il file, e se il gestore dei file non parte l'app non dice niente;
   - Convertitore, GIF con un audio e un video insieme: il peso previsto conta anche l'audio, che poi viene saltato.
+- [ ] Nome del file finito letto da un file e non dal messaggio di yt-dlp, su TUTTE le piattaforme (richiesta dell'utente, 2026-12-19). PC (Windows e Linux) fatto il 2026-12-19. Manca il telefono: `AndroidVideoEngine.kt` usa ancora `--print after_move:filepath` letto dallo stdout; passare a `--print-to-file` come `YtDlpEngine.download` (`readFinalPath`), con test e prova sul telefono con un titolo che contiene simboli o emoji (verticale e orizzontale). Controllare anche che nessun altro punto ricavi un percorso dallo stdout.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
