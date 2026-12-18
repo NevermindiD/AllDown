@@ -1,7 +1,7 @@
 # Pacchetto Linux di una nuova versione
 
 Istruzioni per l'agente sul computer Linux. Si usano quando su GitHub c'è già la release `vX.Y.Z` con i file per Windows e Android
-e manca solo il pacchetto `.deb`. Versione attuale da completare: **1.0.10** (release `v1.0.10`, creata da Windows come «pre-release» con `.msi` e `.apk`).
+e manca solo il pacchetto `.deb`. Versione attuale da completare: nessuna (la 1.0.10 è completa; alla prossima versione scrivere qui il numero).
 
 Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
 

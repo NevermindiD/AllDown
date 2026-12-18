@@ -5,12 +5,16 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] Linux: pacchetto `alldown_1.0.10_amd64.deb` da preparare sul computer Linux e aggiungere alla release `v1.0.10` (poi segnarla «Latest»). Istruzioni: `docs/linux-release.md`.
 - [ ] Telefono, Cronologia: righe strette, la parola «Completato» va a capo («Completat/o») e i titoli vanno su più righe (visto nelle prove del 2026-12-18, verticale). Da sistemare l'impaginazione delle righe sul telefono, in verticale e orizzontale.
 - [ ] Download con sottotitoli: YouTube risponde spesso «troppe richieste» (errore 429) proprio sui sottotitoli (soprattutto quelli tradotti in automatico) e allora fallisce tutto il download; senza sottotitoli lo stesso video va (provato dall'utente il 2026-12-18, Windows 1.0.10, sottotitoli «it»). Piano approvato dall'utente: quando il download fallisce, leggere il motivo restituito da yt-dlp; se riguarda SOLO i sottotitoli (es. «Unable to download video subtitles», 429 sui sottotitoli), rilanciare da soli lo stesso download senza le opzioni dei sottotitoli e scrivere nella riga «Scaricato senza sottotitoli: YouTube li ha bloccati, riprova più tardi se ti servono». Se l'errore riguarda il video, comportamento di oggi. Con test; prova dal vivo su Windows e telefono (verticale e orizzontale). Vale per PC e telefono.
 - [ ] Errore 429 («troppe richieste»): oggi l'app riprova dopo pochi secondi (3 tentativi in ~25 s), e così YouTube allunga il blocco. Piano approvato dall'utente: se il motivo è il 429, aspettare 30 s, poi 1 min, poi 2 min prima di riprovare, e scriverlo nella riga («YouTube chiede di rallentare: riprovo tra 30 secondi»); gli altri errori restano come oggi. Con test; prova dal vivo su Windows e telefono.
 - [ ] Convertitore, formato GIF: con i video lunghi non funziona (segnalato dall'utente il 2026-12-18). La conversione finisce, ma aprendo la GIF il lettore dice «impossibile riprodurre il video». Da riprodurre con un video lungo e sistemare.
 - [ ] Convertitore, controlli preliminari (richiesta dell'utente, 2026-12-18): appena si sceglie un file, l'app ne controlla durata e formato di partenza e aggiorna da sola le scelte possibili, lasciando o proponendo solo le conversioni che per quel file hanno senso (es. niente GIF, o GIF con avviso, se il video è troppo lungo) e previsioni attendibili. Parole dell'utente: «fammi dei controlli, vedi in base alla lunghezza del video, al formato di partenza, e poi vedi tutte le possibilità che ci può avere, quindi aggiorni automaticamente in base a quello che carichi».
+- [ ] PC, piccoli difetti visti nelle prove Linux della 1.0.10 (2026-12-18):
+  - passando il mouse su una scheda (Scarica/Convertitore/Cronologia) compare un rettangolo grigio con gli angoli vivi; col tasto Tab il bordo azzurro taglia il testo «Cronologia»;
+  - Scarica, finestra a misura normale: finito il download il titolo si stringe a poche lettere per fare posto ai pulsanti;
+  - «Migliore Qualità (Automatica)»: peso previsto 41 MB, file vero 24 MB (video di prova YouTube 4K da 31 s);
+  - Convertitore, GIF con un audio e un video insieme: il peso previsto conta anche l'audio, che poi viene saltato.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
@@ -18,6 +22,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-18 · Linux: pacchetto `alldown_1.0.10_amd64.deb` provato dall'agente in una copia isolata (tutte le prove di `docs/linux-release.md` ok) e pubblicato nella release `v1.0.10`, ora «Latest».
 - 2026-12-18 · Versione 1.0.10 (sostituisce la pre-release 1.0.9): con un risultato sullo schermo, un link copiato chiede «usarlo al posto di questo video?» (scelta dell'utente); «Peso previsto» anche per le GIF (tarato su due conversioni vere); l'avviso «FFmpeg non è installato» sparisce da solo appena il motore è pronto.
 - 2026-12-18 · Release `v1.0.9` (pre-release, manca il `.deb`): bordo azzurro delle schede solo con la tastiera; finestra di Windows/Linux per scegliere i file (su Windows è lo stile classico: scelto dall'utente); «Incolla da solo i link copiati» attivabile subito e incolla da sola senza analizzare; secondo clic sull'icona riporta davanti la finestra; «In lista: …» e peso vero anche su PC. Provata in automatico su Windows (copia isolata) e sul telefono in verticale e orizzontale.
 - 2026-12-18 · Release `v1.0.7` completa: `.msi` (stesso codice del `.deb`) e `.apk` con due correzioni solo per il telefono: in orizzontale «Scarica» mostra subito «In lista: …» (prima si rischiava il doppio download) e la riga del download mostra il peso vero (il reel non lo mostrava; l'MP3 da 646 KB era giusto, era la Galleria a dire 447 KB). Provato su PC dall'utente e sul telefono in verticale e orizzontale.
