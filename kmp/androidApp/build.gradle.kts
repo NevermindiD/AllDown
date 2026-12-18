@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+// Same version as the desktop app: APP_VERSION in shared/.../AppInfo.kt; versionCode 1.0.5 -> 1000005 (always grows)
+val appVersion = Regex("""APP_VERSION\s*=\s*"([^"]+)"""").find(file("../shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt").readText())!!.groupValues[1]
+val appVersionCode = appVersion.split('.').map(String::toInt).let { (a, b, c) -> a * 1_000_000 + b * 1_000 + c }
+
 android {
     namespace = "it.uvd.app"
     compileSdk = 37
@@ -13,8 +17,8 @@ android {
         applicationId = "it.uvd.app"
         minSdk = 29 // MediaStore folders (Movies/, Music/) need Android 10
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersion
     }
     // Local release key (kmp/keystore.properties, never committed); without it the release APK stays unsigned.
     val keys = Properties().apply { rootProject.file("keystore.properties").takeIf { it.exists() }?.reader()?.use(::load) }
