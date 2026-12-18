@@ -28,6 +28,7 @@ Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
    - Convertitore → «Scegli file»: si apre la finestra di scelta file di Linux (GTK), con più file selezionabili (Ctrl + clic).
    - Con AllDown aperto e ridotto a icona, cliccare di nuovo l'icona di AllDown: torna davanti la finestra aperta, senza l'avviso «già aperto».
    - Dopo «Scarica» sotto il tasto compare «In lista: 1 in corso o in attesa»; finito il download la riga mostra il peso.
+   - Se un download con i sottotitoli dà «Troppe richieste (errore 429)», non è un difetto del pacchetto: YouTube blocca i sottotitoli (voce già in `docs/da-fare.md`). Riprovare senza sottotitoli (Opzioni).
    - Il selettore tra le schede segnalato «buggato» su Linux nella 1.0.6 era il riquadro azzurro: chiedere all'utente se ora è a posto.
 5. Se va tutto bene, aggiungere il file alla release e sistemare il nome nelle note:
    ```
