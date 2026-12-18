@@ -78,8 +78,37 @@ class MediaStorage(private val ctx: Context) {
     /** Deletes [f] when it is one of our temporary copies (never a user file), and its folder once empty. */
     fun release(f: File) { if (isInside(convertDir, f)) { f.delete(); f.parentFile?.takeIf { isInside(convertDir, it) }?.delete() } }
 
+    /** App start: gallery files saved under the old folder name move to the new one (same URIs). Files we do not own are skipped. */
+    fun migrateLegacyGallery(): Int {
+        if (android.os.Build.VERSION.SDK_INT < 29) return 0
+        var moved = 0
+        for (c in listOf(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI)) try {
+            val rows = resolver.query(c, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.RELATIVE_PATH), "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf("%/$LEGACY_GALLERY_FOLDER%"), null)
+                ?.use { cur -> generateSequence { if (cur.moveToNext()) cur.getLong(0) to cur.getString(1) else null }.toList() }.orEmpty()
+            for ((id, rel) in rows) {
+                val target = migratedGalleryPath(rel ?: continue) ?: continue
+                try {
+                    if (resolver.update(android.content.ContentUris.withAppendedId(c, id), ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, target) }, null, null) > 0) moved++
+                } catch (e: Exception) { android.util.Log.w("UVD", "gallery move skipped: ${e.javaClass.simpleName}") }
+            }
+        } catch (e: Exception) { android.util.Log.w("UVD", "gallery migration failed: ${e.javaClass.simpleName}") }
+        if (moved > 0) android.util.Log.i("UVD", "moved $moved gallery files to the new folder")
+        return moved
+    }
+
     /** App start: copies left behind by a crash are removed once they are a day old. */
     fun clearCache() { purgeOlderThan(convertDir, DAY_MS) }
+}
+
+private const val LEGACY_GALLERY_FOLDER = "Universal Video Downloader"
+
+/** `Movies/Universal Video Downloader/x` -> `Movies/AllDown/x` (same for Music); null for any other folder. */
+fun migratedGalleryPath(rel: String): String? {
+    for (top in listOf("Movies", "Music")) {
+        val old = "$top/$LEGACY_GALLERY_FOLDER"
+        if (rel == old || rel.startsWith("$old/")) return "$top/AllDown" + rel.removePrefix(old)
+    }
+    return null
 }
 
 private const val DAY_MS = 24 * 3600_000L

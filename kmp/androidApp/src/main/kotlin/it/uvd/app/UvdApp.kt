@@ -52,7 +52,7 @@ class UvdApp : Application() {
     }
 
     private fun build(): Ui {
-        val media = MediaStorage(this).also { it.clearCache() }
+        val media = MediaStorage(this).also { it.clearCache(); it.migrateLegacyGallery() }
         val ffmpeg = FfmpegBin(this)
         val opener = AndroidFileOpener(this, media)
         val db = openAppDb(this)

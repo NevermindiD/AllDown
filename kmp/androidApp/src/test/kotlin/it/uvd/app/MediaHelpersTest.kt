@@ -22,6 +22,15 @@ class MediaHelpersTest {
         assertTrue(isInside(dir, a)); assertFalse(isInside(dir, File(dir.parentFile, "x.mp4"))); assertFalse(isInside(dir, dir))
     }
 
+    @Test fun legacyGalleryPathMapsOnlyOurOldFolders() {
+        assertEquals("Movies/AllDown/", migratedGalleryPath("Movies/Universal Video Downloader/"))
+        assertEquals("Music/AllDown/sub/", migratedGalleryPath("Music/Universal Video Downloader/sub/"))
+        assertEquals("Movies/AllDown", migratedGalleryPath("Movies/Universal Video Downloader"))
+        assertEquals(null, migratedGalleryPath("Movies/Universal Video Downloader 2/"))
+        assertEquals(null, migratedGalleryPath("Movies/AllDown/"))
+        assertEquals(null, migratedGalleryPath("Download/Universal Video Downloader/"))
+    }
+
     @Test fun purgeRemovesOnlyStaleFiles() {
         val old = File(dir, "old").apply { writeText("x"); setLastModified(1_000) }
         val fresh = File(dir, "fresh").apply { writeText("x") }

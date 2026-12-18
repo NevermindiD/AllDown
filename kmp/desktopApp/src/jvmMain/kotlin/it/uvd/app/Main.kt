@@ -18,6 +18,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import it.uvd.app.db.AppSettings
 import it.uvd.app.db.importPythonOnce
+import it.uvd.app.db.migrateLegacyFolder
 import it.uvd.app.db.openAppDbRecovering
 import it.uvd.app.ui.CloseGuard
 import it.uvd.app.ui.MSG_CLOSE_BUSY
@@ -71,6 +72,7 @@ private fun showAbout(message: String) = SwingUtilities.invokeLater {
 
 fun main() {
     val data = dataDir()
+    val home = File(System.getProperty("user.home"))
     // Second copy: say so and leave before the database is touched (markInterrupted must not run).
     val instance = SingleInstance(data)
     if (!instance.tryAcquire()) {
@@ -100,6 +102,7 @@ fun main() {
                 scope, FfmpegConverter(files), db.history(), AppSettings(db.settings()), DesktopConvertHost(files), PlatformFileOpener(),
             )
             val imported = importPythonOnce(db, data)
+            home.resolve("Videos").let { migrateLegacyFolder(it.resolve("Universal Video Downloader").toPath(), it.resolve("AllDown").toPath(), db.history(), AppSettings(db.settings())) }
             if (imported != null) download.notice.value = imported
             Ui(HistoryState(db.history(), scope, PlatformFileOpener(), onRetry = download::retry, onConvert = convert::preselect), download, convert)
         } }

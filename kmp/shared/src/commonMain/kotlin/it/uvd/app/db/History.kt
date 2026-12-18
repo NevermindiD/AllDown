@@ -69,6 +69,10 @@ interface HistoryDao {
     )
     suspend fun search(query: String, limit: Int, offset: Int = 0): List<HistoryEntry>
 
+    /** Points rows at a file that moved: [old] -> [new] in both the result and the source path. */
+    @Query("UPDATE download_history SET file_path = CASE WHEN file_path = :old THEN :new ELSE file_path END, source_path = CASE WHEN source_path = :old THEN :new ELSE source_path END WHERE file_path = :old OR source_path = :old")
+    suspend fun movePath(old: String, new: String)
+
     @Query("DELETE FROM download_history WHERE id = :id")
     suspend fun delete(id: Long)
 
