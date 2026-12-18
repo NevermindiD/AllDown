@@ -1,5 +1,5 @@
 # Handoff
-Aggiornato: 2026-12-18 (Windows) · Stato: **AllDown 1.0.7** pubblicata e completa (release `v1.0.7`, «Latest»: `.msi`, `.deb`, due `.apk`). Il `.msi` e il `.deb` sono fatti dal codice prima del commit `fa2c99c`; gli `.apk` lo includono (solo telefono: «In lista» sotto Scarica, peso del file letto prima di spostarlo). Il telefono di prova ha una build identica numerata 1.0.8 (Android non torna indietro di numero senza disinstallare): si allinea con la prossima versione.
+Aggiornato: 2026-12-18 pomeriggio (Windows) · Stato: **AllDown 1.0.7** pubblicata e completa (release `v1.0.7`, «Latest»: `.msi`, `.deb`, due `.apk`). Il `.msi` e il `.deb` sono fatti dal codice prima del commit `fa2c99c`; gli `.apk` lo includono (solo telefono: «In lista» sotto Scarica, peso del file letto prima di spostarlo). Il telefono di prova ha una build identica numerata 1.0.8 (Android non torna indietro di numero senza disinstallare): si allinea con la prossima versione.
 
 ## Next session
 1. `git pull origin master`.
@@ -7,11 +7,13 @@ Aggiornato: 2026-12-18 (Windows) · Stato: **AllDown 1.0.7** pubblicata e comple
 3. Prompt dell'utente: «continua dal file docs/handoff.md».
 
 ## Next goals (da `docs/da-fare.md`)
-1. Prossima versione PC (Windows e Linux) con le correzioni già su `master`; la prossima versione deve essere almeno 1.0.9 (il telefono di prova ha già 1.0.8).
-2. «Proponi il link copiato»: nome nuovo, attivabile prima del primo link, incolla da solo.
-3. PC: finestra di sistema per scegliere i file (`java.awt.FileDialog`).
-4. Linux: selettore tra le schede «buggato» (dettagli da chiedere).
-5. iPhone: `docs/iphone.md` su un iPhone vero.
+Proposta all'utente: i punti 1-5 insieme in un'unica versione **1.0.9** per PC e telefono (il telefono di prova ha già 1.0.8: il numero deve essere più alto).
+1. Correzioni già su `master` (solo nei `.apk` della 1.0.7): «In lista: …» sotto Scarica, peso letto prima di spostare il file.
+2. Selettore delle schede (Windows e Linux): il bordo azzurro del focus compare anche col mouse (`focusRing` in `AppShell.kt` `NavItem`): mostrarlo solo con la tastiera, per tutti gli usi di `focusRing`. Screenshot dell'utente visto il 2026-12-18.
+3. PC: finestra di sistema per scegliere i file (`java.awt.FileDialog`; cartelle restano `JFileChooser`).
+4. «Proponi il link copiato»: nome nuovo (es. «Incolla da solo i link copiati»), attivabile prima del primo link, incolla da solo.
+5. PC: secondo clic sull'icona con AllDown già aperto → portare davanti la finestra aperta invece dell'avviso «già aperto» (`SingleInstance` + `Main.kt`).
+6. iPhone: `docs/iphone.md` su un iPhone vero.
 
 ## Nuova versione
 Flusso usato per la 1.0.7: da Linux si crea la release con il `.deb` come «pre-release» (`docs/linux-release.md`), poi da Windows si aggiungono `.msi` e `.apk` e la si segna «Latest» (`docs/windows-release.md`). Alzare `APP_VERSION` in `kmp/shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt`, sempre tre numeri X.Y.Z (l'`.msi` legge solo tre numeri; da lì prendono il numero anche `.deb` e `.apk`) (con lo stesso numero l'`.msi` rifiuta di aggiornare quello installato), rifare `.msi` e `.apk` da Windows e `.deb` da Linux. Nomi in `dist/`: `AllDown-X.Y.Z.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`, `alldown_X.Y.Z_amd64.deb`; poi `gh release create vX.Y.Z` con i quattro file.
