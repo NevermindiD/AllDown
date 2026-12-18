@@ -1,7 +1,7 @@
 # Installatori Windows e Android di una nuova versione
 
 Istruzioni per l'agente sul PC Windows. Si usano quando su GitHub c'è già la release `vX.Y.Z` con il pacchetto Linux
-(segnata come «pre-release») e mancano `.msi` e `.apk`. Versione attuale da completare: **1.0.7** (release `v1.0.7`). La release `v1.0.6` ha solo il pacchetto Linux: resta così (la 1.0.7 la sostituisce).
+(segnata come «pre-release») e mancano `.msi` e `.apk`. Versione attuale da completare: **1.0.7** (release `v1.0.7`). (La release `v1.0.6` è stata cancellata: la 1.0.7 la sostituisce.)
 
 Prompt dell'utente sul PC Windows: «segui docs/windows-release.md».
 
