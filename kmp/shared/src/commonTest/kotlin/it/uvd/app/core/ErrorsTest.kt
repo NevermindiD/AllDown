@@ -45,6 +45,11 @@ class ErrorsTest {
         assertTrue("Mostra dettagli" in e.message)
     }
 
+    @Test fun blankStderrGetsExitCodeDetail() {
+        assertTrue("codice 7" in translateError("  ", 7).detail)
+        assertEquals("boom", translateError("ERROR: boom", 7).detail)
+    }
+
     @Test fun detailIsRedacted() {
         val e = translateError("ERROR: weird failure at https://us02web.zoom.us/rec/share/abc?pwd=XyZ123")
         assertTrue("pwd=***" in e.detail && "XyZ123" !in e.detail + e.message)

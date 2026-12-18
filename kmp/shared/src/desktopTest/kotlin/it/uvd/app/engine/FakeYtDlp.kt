@@ -29,6 +29,8 @@ object FakeYtDlp {
                 println(shown)
                 rest.indexOf("--print-to-file").takeIf { it >= 0 }?.let { File(rest[it + 2]).appendText(out + "\n") }
             }
+            "noPath" -> println("100.0%|NA|NA") // exits 0 but never writes the --print-to-file file
+            "failSilent" -> System.exit(3)
             "fail" -> { System.err.println("ERROR: [youtube] abc123: Video unavailable"); System.exit(1) }
             "hang" -> {
                 val child = ProcessBuilder(File(System.getProperty("java.home"), "bin/java").path, "-cp", System.getProperty("java.class.path"),

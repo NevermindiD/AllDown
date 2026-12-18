@@ -16,7 +16,7 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
   - «Migliore Qualità (Automatica)»: peso previsto 41 MB, file vero 24 MB (video di prova YouTube 4K da 31 s);
   - Linux, «Mostra nella cartella»: apre la cartella giusta ma non seleziona il file, e se il gestore dei file non parte l'app non dice niente;
   - Convertitore, GIF con un audio e un video insieme: il peso previsto conta anche l'audio, che poi viene saltato.
-- [ ] Nome del file finito letto da un file e non dal messaggio di yt-dlp, su TUTTE le piattaforme (richiesta dell'utente, 2026-12-19). PC (Windows e Linux) fatto il 2026-12-19. Manca il telefono: `AndroidVideoEngine.kt` usa ancora `--print after_move:filepath` letto dallo stdout; passare a `--print-to-file` come `YtDlpEngine.download` (`readFinalPath`), con test e prova sul telefono con un titolo che contiene simboli o emoji (verticale e orizzontale). Controllare anche che nessun altro punto ricavi un percorso dallo stdout.
+- [ ] Nome del file finito letto da un file e non dal messaggio di yt-dlp, su TUTTE le piattaforme (richiesta dell'utente, 2026-12-19). PC (Windows e Linux) fatto il 2026-12-19. Manca il telefono: `AndroidVideoEngine.kt` usa ancora `--print after_move:filepath` letto dallo stdout; passare a `--print-to-file` come `YtDlpEngine.download` (`readFinalPath`), con test e prova sul telefono con un titolo che contiene simboli o emoji (verticale e orizzontale). Controllare anche che nessun altro punto ricavi un percorso dallo stdout. Sul telefono anche «Mostra dettagli» può restare vuoto: passare il codice di uscita a `translateError(raw, exitCode)` in `AndroidVideoEngine.kt` e `AndroidMediaConverter.kt` (sul PC fatto il 2026-12-19).
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
@@ -24,6 +24,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-19 · PC: «Mostra dettagli» non è mai vuoto. Se il download finisce ma l'app non trova il file, la riga lo dice e i dettagli mostrano il nome ricevuto e la cartella. Arriva con la prossima versione.
 - 2026-12-19 · PC: un download con simboli o emoji nel titolo (es. «♡», visto con un video di X) finiva bene ma l'app diceva «Qualcosa è andato storto» e riprovava, creando copie. Ora il nome del file arriva esatto. Arriva con la prossima versione.
 - 2026-12-18 · Linux: pacchetto `alldown_1.0.10_amd64.deb` provato dall'agente in una copia isolata (tutte le prove di `docs/linux-release.md` ok) e pubblicato nella release `v1.0.10`, ora «Latest».
 - 2026-12-18 · Versione 1.0.10 (sostituisce la pre-release 1.0.9): con un risultato sullo schermo, un link copiato chiede «usarlo al posto di questo video?» (scelta dell'utente); «Peso previsto» anche per le GIF (tarato su due conversioni vere); l'avviso «FFmpeg non è installato» sparisce da solo appena il motore è pronto.

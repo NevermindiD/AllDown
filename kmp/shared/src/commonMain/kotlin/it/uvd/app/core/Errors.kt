@@ -111,6 +111,12 @@ fun translateError(raw: String): UserError {
     return UserError(rule?.message ?: FALLBACK, detail)
 }
 
+/** Like [translateError] for a process that exited with [exitCode]; a blank stderr still leaves a readable detail. */
+fun translateError(raw: String, exitCode: Int): UserError {
+    val e = translateError(raw)
+    return if (e.detail.isBlank()) e.copy(detail = "Il programma si è fermato con il codice $exitCode senza spiegare il motivo.") else e
+}
+
 private val NETWORK_MARKERS = listOf(
     "timed out", "timeout", "connection reset", "connection refused", "connection aborted",
     "connection broken", "temporary failure in name resolution", "name or service not known",

@@ -81,6 +81,18 @@ class EngineTest {
         assertTrue("Video unavailable" in failed.error.detail)
     }
 
+    @Test fun exitZeroWithoutFinalPathExplainsItself() = runBlocking {
+        val failed = assertIs<DownloadEvent.Failed>(withTimeout(30_000) { engine("noPath").download(request()).toList().last() })
+        assertTrue("non trovo il file scaricato" in failed.error.message)
+        assertTrue("codice 0" in failed.error.detail)
+        assertTrue("Percorso ricevuto: nessuno" in failed.error.detail)
+    }
+
+    @Test fun silentNonZeroExitStillHasDetail() = runBlocking {
+        val failed = assertIs<DownloadEvent.Failed>(withTimeout(30_000) { engine("failSilent").download(request()).toList().last() })
+        assertTrue("codice 3" in failed.error.detail)
+    }
+
     @Test fun cancelKillsParentAndChildAndRemovesOnlyPartials() = runBlocking {
         val partials = listOf("Fake Clip [abc123].f137.mp4.part", "Fake Clip [abc123].mp4.ytdl", "Fake Clip [abc123].f251.webm")
         val keep = listOf("Fake Clip [other].mp4.part", "notes.txt", "Fake Clip [abc123].mp4", "Fake Clip [abc123] (1).f137.mp4.part") // the "keep both" copy owns that partial

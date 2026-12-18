@@ -83,7 +83,7 @@ class FfmpegConverter(
         when {
             registry.wasCancelled(request.id) -> { withContext(Dispatchers.IO) { deleteOutput() }; send(ConvertEvent.Cancelled) }
             exit == 0 -> send(ConvertEvent.Done(request.outputPath))
-            else -> { log.warning("convert ${request.id} failed, exit $exit"); send(ConvertEvent.Failed(translateError(err.toString()))) }
+            else -> { log.warning("convert ${request.id} failed, exit $exit"); send(ConvertEvent.Failed(translateError(err.toString(), exit))) }
         }
     }
 

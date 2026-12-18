@@ -213,9 +213,22 @@ class YtDlpEngine(
         val done = if (exit == 0) withContext(Dispatchers.IO) { readFinalPath(pathFile) } else null
         if (done != null) {
             send(DownloadEvent.Done(done))
+        } else if (exit == 0) {
+            log.warning("download ${request.id} failed, exit 0, final path missing")
+            val received = withContext(Dispatchers.IO) { lastPathLine(pathFile) } ?: "nessuno"
+            val stderr = err.toString().trim()
+            val detail = buildString {
+                append("yt-dlp ha finito senza errori (codice 0), ma non ha indicato un file esistente.\n")
+                append("Percorso ricevuto: $received\nCartella: $dir")
+                if (stderr.isNotBlank()) append("\n$stderr")
+            }
+            send(DownloadEvent.Failed(UserError(
+                "Il download sembra finito, ma non trovo il file scaricato. Guarda nella cartella dei download; se non c'è, riprova.",
+                redactText(detail),
+            )))
         } else {
             log.warning("download ${request.id} failed, exit $exit")
-            send(DownloadEvent.Failed(translateError(err.toString())))
+            send(DownloadEvent.Failed(translateError(err.toString(), exit)))
         }
     }
 
@@ -246,6 +259,10 @@ class YtDlpEngine(
     }
 }
 
-/** Last non-blank line of the file yt-dlp appended the final path to, if it names an existing file. */
+/** Last non-blank line of the file yt-dlp appended the final path to (whether or not it exists). */
+internal fun lastPathLine(file: Path): String? =
+    runCatching { Files.readAllLines(file, UTF_8).lastOrNull { it.isNotBlank() }?.trim() }.getOrNull()
+
+/** The last path line, if it names an existing file. */
 internal fun readFinalPath(file: Path): String? =
-    runCatching { Files.readAllLines(file, UTF_8).lastOrNull { it.isNotBlank() }?.trim()?.takeIf { Files.isRegularFile(Path.of(it)) } }.getOrNull()
+    lastPathLine(file)?.takeIf { runCatching { Files.isRegularFile(Path.of(it)) }.getOrDefault(false) }
