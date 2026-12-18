@@ -6,6 +6,7 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
 - [ ] Linux: pacchetto `alldown_1.0.10_amd64.deb` da preparare sul computer Linux e aggiungere alla release `v1.0.10` (poi segnarla «Latest»). Istruzioni: `docs/linux-release.md`.
+- [ ] Telefono, Cronologia: righe strette, la parola «Completato» va a capo («Completat/o») e i titoli vanno su più righe (visto nelle prove del 2026-12-18, verticale). Da sistemare l'impaginazione delle righe sul telefono, in verticale e orizzontale.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
