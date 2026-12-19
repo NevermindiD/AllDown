@@ -5,6 +5,7 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
+- [ ] PC, Convertitore: la finestra per scegliere i file («Scegli i file da convertire») è ancora quella di Java, non quella di Windows (`java.awt.FileDialog`, stile classico, scelta dall'utente per la 1.0.9). Vista nelle prove automatiche del 2026-12-19. Usare la stessa finestra di sistema anche qui, con la scelta di più file; controllare anche su Linux.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
