@@ -30,6 +30,9 @@ import it.uvd.app.core.MSG_BLOCKED
 import it.uvd.app.core.MSG_HISTORY_FAILED
 import it.uvd.app.core.MSG_NO_SPACE
 import it.uvd.app.core.MSG_NON_VIDEO
+import it.uvd.app.core.MSG_NO_SUBTITLES
+import it.uvd.app.core.RATE_LIMIT_WAITS_SECONDS
+import it.uvd.app.core.rateLimitWaitText
 import it.uvd.app.core.QueueItem
 import it.uvd.app.core.SafetyReport
 import it.uvd.app.core.assessLink
@@ -155,6 +158,8 @@ data class ItemView(
     val conflict: Boolean = false,
     /** Red note under the status (e.g. the history could not be saved); empty = none. */
     val note: String = "",
+    /** Neutral line under the status (waiting after a 429, finished without subtitles); empty = none. */
+    val info: String = "",
 )
 
 fun inferKind(formatId: String): FormatKind = when {
@@ -172,6 +177,7 @@ private class Extra(val videoId: String, val ext: String, var choice: Completabl
     var size = 0L
     var historyId = 0L
     var note = ""
+    var info = ""
     var job: Job? = null
 }
 
@@ -211,6 +217,8 @@ class DownloadState(
     /** Learned download speed in bytes per second; null = not learned yet. */
     val speed = MutableStateFlow<Double?>(null)
     internal var timeSource: kotlin.time.TimeSource = kotlin.time.TimeSource.Monotonic
+    /** The wait (seconds) before a new try after a 429; cancelling the item cancels it. Tests replace it so they never sleep. */
+    internal var pause: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it * 1000) }
 
     // "Opzioni": [options] holds what is remembered between runs; the rest belongs to the video on screen.
     val options = MutableStateFlow(DownloadOptions())
@@ -586,7 +594,7 @@ class DownloadState(
     private fun publish() {
         items.value = queue.items().map { i ->
             val x = extras[i.id]
-            ItemView(i, x?.speed, x?.eta, x?.phase.orEmpty(), x?.detail.orEmpty(), x?.size ?: 0, x?.choice != null, x?.note.orEmpty())
+            ItemView(i, x?.speed, x?.eta, x?.phase.orEmpty(), x?.detail.orEmpty(), x?.size ?: 0, x?.choice != null, x?.note.orEmpty(), x?.info.orEmpty())
         }
     }
 
@@ -617,21 +625,43 @@ class DownloadState(
                 return
             }
             val auth = item.cookieFile?.let { AuthOptions.CookiesFile(it) } ?: item.browser?.let { AuthOptions.Browser(it) }
-            val req = DownloadRequest(id, item.url, x.videoId, item.title, item.formatId, item.kind, item.outputDir, auth, item.overwrite, item.nameSuffix, item.options, item.sourceExt)
+            var req = DownloadRequest(id, item.url, x.videoId, item.title, item.formatId, item.kind, item.outputDir, auth, item.overwrite, item.nameSuffix, item.options, item.sourceExt)
             var terminal = false
+            var rateWaits = 0
+            var noSubs = false
             val began = timeSource.markNow()
-            engine.download(req).collect { e ->
-                when (e) {
-                    is DownloadEvent.Progress -> {
-                        x.speed = e.speed; x.eta = e.eta; x.phase = phaseLabel(item.kind, e.phase)
-                        queue.updateProgress(id, e.percent)
+            while (true) {
+                var waitSeconds: Int? = null // set when the failure is handled by a new try instead of ending the item
+                engine.download(req).collect { e ->
+                    when (e) {
+                        is DownloadEvent.Progress -> {
+                            x.speed = e.speed; x.eta = e.eta; x.phase = phaseLabel(item.kind, e.phase)
+                            queue.updateProgress(id, e.percent)
+                        }
+                        DownloadEvent.Merging -> { x.phase = "Unione…"; x.speed = null; x.eta = null }
+                        is DownloadEvent.Done -> {
+                            terminal = true
+                            x.info = if (noSubs) MSG_NO_SUBTITLES else ""
+                            done(id, x, e.path, item, began.elapsedNow().inWholeMilliseconds / 1000.0)
+                        }
+                        is DownloadEvent.Failed -> when {
+                            e.error.subtitleOnly && req.options.subLang != null -> { noSubs = true; waitSeconds = 0 }
+                            e.error.rateLimited && rateWaits < RATE_LIMIT_WAITS_SECONDS.size -> waitSeconds = RATE_LIMIT_WAITS_SECONDS[rateWaits++]
+                            else -> { terminal = true; fail(id, x, e.error) }
+                        }
+                        DownloadEvent.Cancelled -> { terminal = true; cancelled(id, x) }
                     }
-                    DownloadEvent.Merging -> { x.phase = "Unione…"; x.speed = null; x.eta = null }
-                    is DownloadEvent.Done -> { terminal = true; done(id, x, e.path, item, began.elapsedNow().inWholeMilliseconds / 1000.0) }
-                    is DownloadEvent.Failed -> { terminal = true; fail(id, x, e.error) }
-                    DownloadEvent.Cancelled -> { terminal = true; cancelled(id, x) }
+                    publish()
                 }
-                publish()
+                val secs = waitSeconds ?: break
+                if (secs == 0) req = req.copy(options = req.options.copy(subLang = null)) // subtitles only failed: same download without them
+                else {
+                    x.speed = null; x.eta = null
+                    x.info = rateLimitWaitText(detectPlatform(item.url) == "YouTube", secs)
+                    publish()
+                    pause(secs.toLong())
+                    x.info = ""
+                }
             }
             if (!terminal) fail(id, x, translateError("Il download si è interrotto senza un risultato."))
         } catch (e: CancellationException) {

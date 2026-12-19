@@ -66,4 +66,27 @@ class ErrorsTest {
             "No space left on device", "Unsupported URL: https://x", "boom",
             "Unable to download webpage: HTTP Error 404: Not Found", "unable to download video data: HTTP Error 403: Forbidden")) assertFalse(isNetworkError(m), m)
     }
+
+    @Test fun subtitleOnlyErrorsAreTold() {
+        val sub = "ERROR: Unable to download video subtitles for 'it': HTTP Error 429: Too Many Requests"
+        assertTrue(isSubtitleOnlyError(sub))
+        assertTrue(isSubtitleOnlyError("WARNING: x\n$sub"))
+        assertFalse(isSubtitleOnlyError("$sub\nERROR: unable to download video data: HTTP Error 429"))
+        assertFalse(isSubtitleOnlyError("ERROR: HTTP Error 429: Too Many Requests"))
+        assertFalse(isSubtitleOnlyError("WARNING: Unable to download video subtitles"))
+        assertFalse(isSubtitleOnlyError(""))
+    }
+
+    @Test fun rateLimitIsFlaggedOnlyForTheVideo() {
+        assertTrue(translateError("ERROR: unable to download video data: HTTP Error 429: Too Many Requests").rateLimited)
+        assertFalse(translateError("ERROR: HTTP Error 403: Forbidden").rateLimited)
+        val sub = translateError("ERROR: Unable to download video subtitles for 'it': HTTP Error 429")
+        assertTrue(sub.subtitleOnly); assertFalse(sub.rateLimited)
+    }
+
+    @Test fun waitTextAdaptsToTimeAndSite() {
+        assertEquals("YouTube chiede di rallentare: riprovo tra 30 secondi", rateLimitWaitText(true, 30))
+        assertEquals("YouTube chiede di rallentare: riprovo tra 1 minuto", rateLimitWaitText(true, 60))
+        assertEquals("Il sito chiede di rallentare: riprovo tra 2 minuti", rateLimitWaitText(false, 120))
+    }
 }

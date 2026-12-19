@@ -1,7 +1,14 @@
 package it.uvd.app.core
 
 /** [message] is short, plain Italian and says what to do; [detail] is the technical text for "Mostra dettagli". */
-data class UserError(val message: String, val detail: String)
+data class UserError(
+    val message: String,
+    val detail: String,
+    /** Only the subtitles failed (see [isSubtitleOnlyError]): the video can be fetched without them. */
+    val subtitleOnly: Boolean = false,
+    /** The site says "too many requests" about the video itself: waiting before a new try helps. */
+    val rateLimited: Boolean = false,
+)
 
 private class Rule(val message: String, val any: List<String> = emptyList(), val all: List<String> = emptyList()) {
     fun matches(lower: String) = (any.isEmpty() || any.any { it in lower }) && all.all { it in lower }
@@ -115,8 +122,29 @@ fun translateError(raw: String): UserError {
     val lower = raw.lowercase()
     val detail = redactText(raw.replace("ERROR: ", "").split("; please report")[0].trim())
     val rule = RULES.firstOrNull { it.matches(lower) }
-    return UserError(rule?.message ?: FALLBACK, detail)
+    val subOnly = isSubtitleOnlyError(raw)
+    return UserError(rule?.message ?: FALLBACK, detail, subOnly, !subOnly && isRateLimitError(raw))
 }
+
+/** True when every "ERROR" line of yt-dlp's stderr is about subtitles (and there is at least one). */
+fun isSubtitleOnlyError(raw: String): Boolean {
+    val errors = raw.lowercase().lines().map { it.trim() }.filter { it.startsWith("error") }
+    return errors.isNotEmpty() && errors.all { "subtitle" in it }
+}
+
+/** HTTP 429 / "Too Many Requests" anywhere in [raw]; callers exclude the subtitle-only case with [isSubtitleOnlyError]. */
+fun isRateLimitError(raw: String): Boolean = raw.lowercase().let { "http error 429" in it || "too many requests" in it }
+
+/** Pauses before the 1st, 2nd and 3rd new try after a 429. */
+val RATE_LIMIT_WAITS_SECONDS = listOf(30, 60, 120)
+
+/** Row text shown while waiting after a 429; the wording follows the site. */
+fun rateLimitWaitText(youtube: Boolean, seconds: Int): String {
+    val t = if (seconds < 60) "$seconds secondi" else if (seconds == 60) "1 minuto" else "${seconds / 60} minuti"
+    return (if (youtube) "YouTube chiede di rallentare" else "Il sito chiede di rallentare") + ": riprovo tra $t"
+}
+
+const val MSG_NO_SUBTITLES = "Scaricato senza sottotitoli: YouTube li ha bloccati, riprova più tardi se ti servono"
 
 /** Like [translateError] for a process that exited with [exitCode]; a blank stderr still leaves a readable detail. */
 fun translateError(raw: String, exitCode: Int): UserError {
