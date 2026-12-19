@@ -74,6 +74,11 @@ private val RULES = listOf(
         "Il contenuto è protetto da DRM e non si può scaricare.",
         any = listOf("drm"),
     ),
+    // before "unsupported url": yt-dlp may follow the warning with the generic extractor's error
+    Rule(
+        "Telegram non mostra questo post fuori dalla sua app: aprilo in Telegram.",
+        all = listOf("telegram", "returned nothing"),
+    ),
     Rule(
         "Questo link non è supportato. Copia il link della pagina del video e riprova.",
         any = listOf("unsupported url"),

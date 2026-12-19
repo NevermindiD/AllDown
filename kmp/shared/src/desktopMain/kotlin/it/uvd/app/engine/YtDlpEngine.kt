@@ -88,7 +88,8 @@ class YtDlpEngine(
         log.info("analyze ${redactText(url)}")
         // --flat-playlist: a playlist is listed without opening every video (no effect on a single video)
         val r = capture(listOf("-J", "--flat-playlist", "--playlist-items", "1-$MAX_PLAYLIST_SHOWN") + commonArgs(auth) + url)
-        if (r.exit != 0) throw EngineException(translateError(r.err))
+        // exit 0 with no JSON but a warning on stderr (e.g. "Extractor telegram:embed returned nothing"): let the warning explain it
+        if (r.exit != 0 || (r.out.isBlank() && r.err.isNotBlank())) throw EngineException(translateError(r.err))
         val meta = try {
             analyzeJson(r.out, url, ffmpegAvailable = Files.exists(files.ffmpeg), knownSizes = headSizes(unsizedLinks(r.out)))
         } catch (e: PlaylistException) {

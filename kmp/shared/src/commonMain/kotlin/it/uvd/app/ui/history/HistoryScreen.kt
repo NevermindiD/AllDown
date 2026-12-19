@@ -181,7 +181,7 @@ private fun Status(status: String) {
     val s = statusLook(status)
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(s.icon, null, Modifier.size(14.dp), tint = s.color)
-        Text(s.label, color = s.color, style = UvdType.label.copy(fontSize = UvdType.secondary.fontSize))
+        Text(s.label, color = s.color, style = UvdType.label.copy(fontSize = UvdType.secondary.fontSize), maxLines = 1, softWrap = false)
     }
 }
 
@@ -207,15 +207,16 @@ private fun HistoryRow(state: HistoryState, e: HistoryEntry, wide: Boolean, firs
                 if (retry) UvdButton("Riprova", { state.retry(e) }, icon = UvdIcons.Retry)
                 UvdButton("Rimuovi", onRemove)
             }
-        } else Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(e.title, color = c.tx, style = UvdType.itemTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("${e.platform} · ${sizeText(e)} · ${formatDate(e.createdAt)}", color = c.mu, style = UvdType.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Status(e.status)
+        } else Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Narrow: text first, buttons on their own line so the title and the status word never get squeezed.
+            Text(e.title, color = c.tx, style = UvdType.itemTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("${e.platform} · ${sizeText(e)} · ${formatDate(e.createdAt)}", color = c.mu, style = UvdType.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Status(e.status)
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (hasFile) { UvdIconButton(UvdIcons.Open, "Apri", { state.open(e) }); UvdIconButton(UvdIcons.Folder, if (Uvd.metrics.touch) "Condividi" else "Mostra nella cartella", { state.showInFolder(e) }); UvdIconButton(UvdIcons.Convert, "Converti", { state.convert(e) }) }
+                if (retry) UvdIconButton(UvdIcons.Retry, "Riprova", { state.retry(e) })
+                UvdIconButton(UvdIcons.Close, "Rimuovi", onRemove)
             }
-            if (hasFile) { UvdIconButton(UvdIcons.Open, "Apri", { state.open(e) }); UvdIconButton(UvdIcons.Folder, if (Uvd.metrics.touch) "Condividi" else "Mostra nella cartella", { state.showInFolder(e) }); UvdIconButton(UvdIcons.Convert, "Converti", { state.convert(e) }) }
-            if (retry) UvdIconButton(UvdIcons.Retry, "Riprova", { state.retry(e) })
-            UvdIconButton(UvdIcons.Close, "Rimuovi", onRemove)
         }
         msg?.takeIf { it.first == e.id }?.let {
             Text(it.second, Modifier.live().padding(start = if (wide) 16.dp else 12.dp, end = 16.dp, bottom = 8.dp), c.er, style = UvdType.secondary)

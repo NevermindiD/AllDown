@@ -63,6 +63,8 @@ class ShotTest {
         return s
     }
 
+    private data class Quad(val a: String, val b: Int, val c: Int, val d: Boolean)
+
     private fun renderHistory(dir: File) {
         val db = it.uvd.app.db.openAppDb(java.nio.file.Files.createTempFile("uvd-shot", ".db").toString())
         val day = 86_400_000L
@@ -83,16 +85,20 @@ class ShotTest {
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default)
         val state = it.uvd.app.ui.history.HistoryState(db.history(), scope, it.uvd.app.ui.history.PlatformFileOpener())
         kotlinx.coroutines.runBlocking { state.list.first { l -> l != null } }
-        val scene = ImageComposeScene(1100, 720, Density(1f)) {
-            UvdTheme(false) {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(Uvd.colors.bg)) {
-                    it.uvd.app.ui.history.HistoryScreen(state, true) { m -> androidx.compose.material3.Text("Cronologia", m, Uvd.colors.tx, style = UvdType.screenTitle) }
+        for ((name, w, h, wide) in listOf(Quad("history-light", 1100, 720, true), Quad("history-phone-portrait", 360, 780, false), Quad("history-phone-landscape", 780, 360, false))) {
+            val scene = ImageComposeScene(w, h, Density(1f)) {
+                UvdTheme(false) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalUvdMetrics provides if (wide) UvdMetrics.Desktop else UvdMetrics.Touch) {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(Uvd.colors.bg)) {
+                            it.uvd.app.ui.history.HistoryScreen(state, wide) { m -> androidx.compose.material3.Text("Cronologia", m, Uvd.colors.tx, style = UvdType.screenTitle) }
+                        }
+                    }
                 }
             }
+            val png = scene.render().encodeToData(EncodedImageFormat.PNG)!!.bytes
+            scene.close()
+            File(dir, "$name.png").writeBytes(png)
         }
-        val png = scene.render().encodeToData(EncodedImageFormat.PNG)!!.bytes
-        scene.close()
-        File(dir, "history-light.png").writeBytes(png)
         kotlinx.coroutines.runBlocking { scope.coroutineContext[kotlinx.coroutines.Job]!!.cancelAndJoin() }; db.close()
     }
 }
