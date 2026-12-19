@@ -17,6 +17,8 @@ class ErrorsTest {
         "Sign in to confirm you're not a bot" to "robot",
         "ERROR: [TikTok] 77: TikTok is requiring login for access to this content. Use --cookies-from-browser or --cookies for the authentication." to "solo a chi ha fatto l'accesso",
         "ERROR: Video unavailable" to "non è più disponibile",
+        "OSError: [Errno 22] Invalid argument: 'a?b.mp4'" to "il nome non va bene",
+        "[WinError 123] The filename, directory name, or volume label syntax is incorrect" to "il nome non va bene",
         "This video is not available in your country" to "restrizioni geografiche",
         "ERROR: DRM protected" to "DRM",
         "Unsupported URL: https://x" to "non è supportato",

@@ -11,6 +11,7 @@ import it.uvd.app.core.PlaylistEntry
 import it.uvd.app.core.PlaylistException
 import it.uvd.app.core.UserError
 import it.uvd.app.core.analyzeJson
+import it.uvd.app.core.fileSafeId
 import it.uvd.app.core.isPartialDownload
 import it.uvd.app.core.parsePlaylistPage
 import it.uvd.app.core.redactText
@@ -119,7 +120,7 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
 
     override fun download(request: DownloadRequest): Flow<DownloadEvent> = channelFlow {
         val dir = File(request.outputDir).apply { mkdirs() }
-        val base = sanitizeFileName(request.title, titleBudget(dir.path, false)) + " [${request.videoId}]" + request.nameSuffix
+        val base = sanitizeFileName(request.title, titleBudget(dir.path, false)) + " [${fileSafeId(request.videoId)}]" + request.nameSuffix
         val template = "${dir.path}/$base".replace("%", "%%") + ".%(ext)s"
         val args = buildList {
             addAll(commonArgs(request.auth))
@@ -129,7 +130,7 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
             add(if (request.overwrite) "--force-overwrites" else "--no-overwrites")
             add(request.url)
         }
-        fun partials() = dir.listFiles().orEmpty().filter { it.name.startsWith("$base.") && isPartialDownload(it.name, request.videoId) }
+        fun partials() = dir.listFiles().orEmpty().filter { it.name.startsWith("$base.") && isPartialDownload(it.name, fileSafeId(request.videoId)) }
         fun cleanPartials() = partials().forEach { it.delete() }
         val id = "dl${request.id}"
         val lines = DownloadLines()
@@ -137,7 +138,7 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
         try {
             val r = capture(args, { line -> lines.map(line)?.let { trySend(it) } }, id)
             val done = r.out.lines().map { it.trim() }.lastOrNull { it.isNotEmpty() && File(it).isFile }
-                ?: dir.listFiles().orEmpty().filter { it.name.startsWith("$base.") && !isPartialDownload(it.name, request.videoId) }.maxByOrNull { it.lastModified() }?.path
+                ?: dir.listFiles().orEmpty().filter { it.name.startsWith("$base.") && !isPartialDownload(it.name, fileSafeId(request.videoId)) }.maxByOrNull { it.lastModified() }?.path
             if (done != null) send(DownloadEvent.Done(done))
             else send(DownloadEvent.Failed(translateError(r.err)))
         } catch (e: CancellationException) {

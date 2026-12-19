@@ -59,4 +59,19 @@ class FilesTest {
         for (n in listOf("T [abc].mp4", "T [abc] (1).mp3", "T [abd].mp4.part", "other.part"))
             assertFalse(isPartialDownload(n, "abc"), n)
     }
+
+    @Test fun fileSafeIdDropsQueryAndIllegalChars() {
+        assertEquals("five-gang-4dTxuM", fileSafeId("five-gang-4dTxuM?utm_content=gold&wtp=abc-1"))
+        assertEquals("a_b", fileSafeId("a:b#frag"))
+        assertEquals("a_b_c", fileSafeId("a<b|c"))
+        assertEquals("abc", fileSafeId("abc"))
+        assertEquals("", fileSafeId(""))
+        assertEquals(64, fileSafeId("x".repeat(200)).length)
+    }
+
+    @Test fun fileSafeIdFallsBackToHash() {
+        val id = fileSafeId("?only=query")
+        assertTrue(id.isNotEmpty() && '?' !in id)
+        assertEquals(id, fileSafeId("?only=query"))
+    }
 }

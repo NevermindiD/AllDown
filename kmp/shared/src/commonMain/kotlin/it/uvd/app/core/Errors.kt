@@ -114,6 +114,11 @@ private val RULES = listOf(
         "Spazio sul disco insufficiente. Libera spazio o scegli un'altra cartella e riprova.",
         any = listOf("no space left on device", "not enough space"),
     ),
+    // last: a bad file name is only the cause when nothing more specific matched
+    Rule(
+        "Non riesco a creare il file: il nome non va bene per questo sistema. Riprova; se succede ancora apri «Mostra dettagli».",
+        any = listOf("[errno 22]", "winerror 123", "syntax is incorrect", "invalid filename", "invalid file name"),
+    ),
 )
 
 private const val FALLBACK = "Qualcosa è andato storto. Riprova; se succede ancora apri «Mostra dettagli»."
