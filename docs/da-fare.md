@@ -5,6 +5,7 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
+- [ ] Linux: pacchetto `alldown_1.0.12_amd64.deb` da fare e provare dal PC Linux con `docs/linux-release.md`, poi segnare la release `v1.0.12` «Latest».
 - [ ] DA VALUTARE (idea, 2026-12-19): telefono, accesso ai siti dentro l'app. Android non lascia leggere l'accesso salvato nei browser o nelle app (es. X), quindi i post che chiedono l'accesso sul telefono falliscono; oggi l'unica via è un file cookies.txt preparato sul PC. Idea: una pagina in AllDown (WebView) dove l'utente fa l'accesso al sito una volta e l'app usa quell'accesso per yt-dlp. Da valutare prima di farla: sicurezza (dove si salvano i cookie, mai nei registri né in cronologia), regole di `CLAUDE.md` (niente aggiramento di protezioni: è l'accesso dell'utente), siti che bloccano gli accessi da WebView, quanto lavoro serve.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
@@ -13,6 +14,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-20 · Release `v1.0.12` su GitHub (pre-release, manca il `.deb`): tutte le correzioni del 2026-12-19 più il Convertitore che salva nella cartella dei download con «Mostra nella cartella». Installata e provata dall'utente sul PC; sul telefono installata. La 1.0.11 non è stata pubblicata (assorbita dalla 1.0.12).
 - 2026-12-20 · PC, Convertitore: i file convertiti (GIF comprese) ora finiscono nella stessa cartella dei download (quella di Scarica, di solito Video/AllDown) invece che accanto al file originale; la cartella scelta con «Sfoglia» vale ancora e viene ricordata, e sotto «Salva in» si vede dove vanno. Sulle righe «Convertito» c'è il nuovo pulsante «Mostra nella cartella» (sul telefono «Condividi»). Il telefono non cambia. Da provare dal vivo.
 - 2026-12-20 · PC, Convertitore: controllato, la finestra per scegliere i file è già quella di Windows (stile classico, più file insieme) come nel resto dell'app; nella prova automatica era stata scambiata per quella di Java. Resta di Java solo la scelta di una cartella, come deciso.
 - 2026-12-19 · Le GIF convertite sul telefono ora vanno nella cartella Immagini (Immagini/AllDown) e si aprono come immagini, non più come video. Da provare dal vivo con una GIF corta e una lunga.

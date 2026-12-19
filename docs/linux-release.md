@@ -1,7 +1,7 @@
 # Pacchetto Linux di una nuova versione
 
 Istruzioni per l'agente sul computer Linux. Si usano quando su GitHub c'è già la release `vX.Y.Z` con i file per Windows e Android
-e manca solo il pacchetto `.deb`. Versione attuale da completare: nessuna (la 1.0.10 è completa; alla prossima versione scrivere qui il numero).
+e manca solo il pacchetto `.deb`. Versione attuale da completare: **1.0.12** (release `v1.0.12` pre-release del 2026-12-20 con `.msi` e `.apk`; manca il `.deb`, poi segnarla «Latest» con `gh release edit v1.0.12 --prerelease=false --latest` e togliere «(in arrivo)» dalla riga Linux delle note).
 
 Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
 
@@ -19,15 +19,14 @@ Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
 4. Provarlo con l'utente: `sudo apt install ./dist/alldown_X.Y.Z_amd64.deb` (l'utente lo digita con `! ` davanti, chiede la password).
    Poi l'utente apre AllDown e controlla, con passi numerati (le prove le può fare anche l'agente se l'utente lo chiede, con una copia isolata
    tramite `~/.claude/scripts/isolate.sh`, senza toccare l'AllDown vero dell'utente):
-   - Al primo avvio, aprire subito il Convertitore: se c'è l'avviso «FFmpeg non è installato», deve sparire da solo appena il motore finisce di installarsi.
-   - Informazioni (menu Aiuto) dice «Versione 1.0.10».
-   - Clic su Convertitore, Cronologia, Scarica: nessun riquadro azzurro attorno alla scheda scelta (solo la pillola dietro l'icona); con il tasto Tab invece il bordo azzurro compare.
-   - Scarica: sotto il campo del link c'è «Incolla da solo i link copiati» anche prima di qualsiasi analisi. Spuntarla, copiare un link dal browser, tornare su AllDown: il link è nel campo da solo e l'analisi NON parte.
-   - Con un video già analizzato sullo schermo e la casella attiva, copiare un altro link e tornare su AllDown: compare «Hai copiato un link nuovo (…): usarlo al posto di questo video?» con «Sì»/«No». «No» lascia il risultato; «Sì» mette il link nuovo e toglie il risultato, senza analizzare.
-   - Convertitore, formato «gif»: compare «Peso previsto: circa …».
-   - Convertitore → «Scegli file»: si apre la finestra di scelta file di Linux (GTK), con più file selezionabili (Ctrl + clic).
-   - Con AllDown aperto e ridotto a icona, cliccare di nuovo l'icona di AllDown: torna davanti la finestra aperta, senza l'avviso «già aperto».
-   - Dopo «Scarica» sotto il tasto compare «In lista: 1 in corso o in attesa»; finito il download la riga mostra il peso.
+   - Informazioni (menu Aiuto) dice «Versione 1.0.12».
+   - Tasto Tab sulle schede: il bordo azzurro non taglia «Cronologia»; «Convertitore» sta su una riga; passando il mouse l'evidenziazione è arrotondata.
+   - Scaricare un video con emoji o simboli nel titolo: finisce «Scaricato» (non «Qualcosa è andato storto»); il file ha le emoji nel nome.
+   - A fine download i pulsanti stanno sotto il titolo; «Mostra nella cartella» apre il gestore dei file con il file SELEZIONATO (novità Linux: dbus `FileManager1`); se non riesce, la riga lo dice.
+   - «Controlli di sicurezza»: un secondo clic sul titolo la richiude.
+   - Analizzare `https://t.me/hfc_revival/42464` → «Telegram non mostra questo post fuori dalla sua app: aprilo in Telegram.»; un link TikTok che chiede l'accesso → messaggio «…il sito lo mostra solo a chi ha fatto l'accesso…». Nel registro c'è la riga «analyze failed, exit …: …» senza percorsi dei cookie.
+   - Convertitore (file di prova fatti con ffmpeg): un MP3 → «Video» spento con «Questo file ha solo l'audio»; un MP4 senza audio → «Audio» spento; un video di 75 s in GIF → «GIF molto lunga…»; un MP4 in MP4 → «Il file è già in questo formato…».
+   - Convertitore: senza cartella scelta, «Salva in» propone la cartella dei download (`~/Video/AllDown` o `~/Videos/AllDown`); finita la conversione, «Mostra nella cartella» nella riga apre quella cartella col file selezionato.
    - Se un download con i sottotitoli dà «Troppe richieste (errore 429)», non è un difetto del pacchetto: YouTube blocca i sottotitoli (voce già in `docs/da-fare.md`). Riprovare senza sottotitoli (Opzioni).
    - Il selettore tra le schede segnalato «buggato» su Linux nella 1.0.6 era il riquadro azzurro: chiedere all'utente se ora è a posto.
 5. Se va tutto bene, aggiungere il file alla release e sistemare il nome nelle note:

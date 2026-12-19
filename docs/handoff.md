@@ -1,8 +1,13 @@
 # Handoff
-Aggiornato: 2026-12-19 sera (Windows) · Stato: **AllDown 1.0.10** «Latest» su GitHub. Sul `master` c'è tutto il lavoro della 1.0.11, provato dal vivo ma **non ancora pubblicato** (`APP_VERSION` è ancora 1.0.10). Telefono di prova (Mi A3): build di prova di `master` installata (dice 1.0.10). PC dell'utente: 1.0.10.
+Aggiornato: 2026-12-20 (Windows) · Stato: **AllDown 1.0.12** pubblicata su GitHub come **pre-release** (`.msi` + due `.apk`); manca il `.deb`. La 1.0.11 non è mai uscita (assorbita dalla 1.0.12). PC dell'utente: 1.0.12 installata e provata dall'utente («funziona tutto»). Telefono di prova: 1.0.12. «Latest» su GitHub è ancora la 1.0.10 finché Linux non completa la 1.0.12.
 
 ## Next session
-Sul **PC Windows con il telefono collegato**. Prima elencare le voci «Da fare» di `docs/da-fare.md` e far scegliere l'utente. Proposta: pubblicare la **1.0.11** con `docs/windows-release.md` (alzare `APP_VERSION` a 1.0.11, `.msi` + `.apk`, release), poi il `.deb` da Linux con `docs/linux-release.md`.
+- **Sul PC Linux:** «segui docs/linux-release.md» → `.deb` della 1.0.12, prove, poi release «Latest».
+- **Sul PC Windows:** elencare «Da fare» e far scegliere l'utente (restano: idea da valutare dell'accesso ai siti dentro l'app sul telefono, iPhone).
+
+## Fatto il 2026-12-20
+- Convertitore sul PC: senza cartella scelta salva nella cartella dei download (impostazione di Scarica o `Video/AllDown`), non accanto al file di partenza (richiesta dell'utente: «tutto nella stessa cartella»); pulsante «Mostra nella cartella» nelle righe convertite (sul telefono «Condividi», che apre la condivisione di Android). Telefono invariato: video `Movies/AllDown`, audio `Music/AllDown`, GIF `Pictures/AllDown`.
+- «Finestra di Java nel Convertitore»: falso allarme, `pickFiles` usa già `java.awt.FileDialog` (finestra di Windows); resta `JFileChooser` solo per le cartelle, come deciso.
 
 ## Fatto il 2026-12-19 (su `master`, tutto con test)
 - PC e telefono: nome del file finito letto da un file (`--print-to-file`), non dallo stdout (perdeva ♡/emoji/accenti → falso «errore» e copie); «Mostra dettagli» mai vuoto; motivo delle analisi fallite nel registro (`failureReason`, cookie nascosti).
