@@ -1,6 +1,6 @@
 # Prossima versione: lavoro da fare sul PC Windows (app per PC e per telefono)
 
-Istruzioni per l'agente sul PC Windows. Versione da preparare: la prossima dopo la **1.0.13** (1.0.12 e 1.0.13 pubblicate come pre-release con `.msi` e `.apk`; manca il `.deb` da Linux). Le sezioni sotto descrivono il lavoro fatto per la 1.0.11/1.0.12: riscriverle per la versione nuova.
+Istruzioni per l'agente sul PC Windows. Versione da preparare: la prossima dopo la **1.0.13** (1.0.13 completa e «Latest»; la 1.0.12 resta pre-release senza `.deb`). Le sezioni sotto descrivono il lavoro fatto per la 1.0.11/1.0.12: riscriverle per la versione nuova.
 
 Prompt dell'utente sul PC Windows, con il telefono collegato: «segui docs/windows-release.md».
 

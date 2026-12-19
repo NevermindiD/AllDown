@@ -1,7 +1,7 @@
 # Pacchetto Linux di una nuova versione
 
 Istruzioni per l'agente sul computer Linux. Si usano quando su GitHub c'è già la release `vX.Y.Z` con i file per Windows e Android
-e manca solo il pacchetto `.deb`. Versione attuale da completare: **1.0.13** (release `v1.0.13` pre-release con `.msi` e `.apk`; manca il `.deb`, poi segnarla «Latest» con `gh release edit v1.0.13 --prerelease=false --latest` e togliere «(in arrivo)» dalla riga Linux delle note). La `v1.0.12` resta pre-release senza `.deb`: non serve completarla.
+e manca solo il pacchetto `.deb`. Ultima completata: **1.0.13** (2026-12-19, «Latest»). Da completare: nessuna, finché Windows non pubblica la prossima. La `v1.0.12` resta pre-release senza `.deb`: non serve completarla.
 
 Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
 

@@ -1,9 +1,15 @@
 # Handoff
-Aggiornato: 2026-12-19 sera (Windows) · Stato: **AllDown 1.0.13** pubblicata su GitHub come **pre-release** (`.msi` + due `.apk`); manca il `.deb`. Anche la `v1.0.12` è pre-release senza `.deb` (non va completata). «Latest» è ancora la 1.0.10 finché Linux non completa la 1.0.13. PC dell'utente: 1.0.13 installata e provata («ottimo»). Telefono di prova: 1.0.13.
+Aggiornato: 2026-12-19 sera (Linux) · Stato: **AllDown 1.0.13** completa su GitHub e «Latest» (`.msi`, due `.apk`, `.deb`). La `v1.0.12` resta pre-release senza `.deb` (non va completata). PC Windows, PC Linux e telefono di prova: 1.0.13.
 
 ## Next session
-- **Sul PC Linux:** «segui docs/linux-release.md» → `.deb` della 1.0.13, prove, poi release «Latest».
+- **Ovunque:** elencare «Da fare» e far scegliere (nuove voci: faccine nei nomi con «Scegli file» su Linux, note sui cookie, peso e qualità delle GIF).
 - **Sul PC Windows:** elencare «Da fare» e far scegliere. In cima: «Mostra nella cartella» che non evidenzia il file su Windows (per tutti i file).
+
+## Prove su Linux senza installare nulla (2026-12-19)
+- `isolate.sh --xvfb` non va (manca `xvfb-run`): `apt-get download` di `xvfb xdotool libxdo3 openbox libobrender32 libobt2 libimlib2t64 xclip`, `dpkg-deb -x` in una cartella temporanea, `LD_LIBRARY_PATH` su quella.
+- Java prende la cartella dell'utente dal sistema, non da `HOME`: serve `JAVA_TOOL_OPTIONS=-Duser.home=$HOME`, altrimenti i file finiscono nei Video veri.
+- Nella copia isolata Firefox è vuoto: «Accesso con account» → «Nessuno».
+- «Mostra nella cartella»: avviare prima `nautilus --gapplication-service` con `DISPLAY` e lo stesso bus dbus; chiuderlo terminando il processo, non con `xdotool windowclose`.
 
 ## Fatto il 2026-12-19 sera (1.0.13)
 - Copertina con estensione strana: alcuni siti (es. xhamster) danno la miniatura come `…/1280x720.c.jpg.v1626879180`; con `--embed-thumbnail` yt-dlp si ferma su TUTTO il download («The extracted extension ('v1626879180') is unusual and will be skipped for safety reasons»). Ora `DownloadState` riprova una volta con `DownloadOptions.embedThumbnail = false` (come per i sottotitoli) e la riga dice «Scaricato senza copertina: il sito la manda in un formato non sicuro.». Il controllo di sicurezza di yt-dlp resta acceso. Provato dal vivo su PC e telefono.
