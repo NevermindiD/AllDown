@@ -131,6 +131,8 @@ class LinkSafetyStateTest {
         onNodeWithTag("confirm-tick").assertDoesNotExist()
         onNodeWithText("Controlli di sicurezza superati").performClick()
         onNodeWithText("Sito riconosciuto").assertExists(); onNodeWithText("Connessione protetta (https)").assertExists()
+        onNodeWithText("Controlli di sicurezza superati").performClick() // a second click closes it again
+        onNodeWithText("Sito riconosciuto").assertDoesNotExist()
     }
 
     @Test fun unknownSiteBoxListsChecksAndTickEnablesTheButton() = runComposeUiTest {
