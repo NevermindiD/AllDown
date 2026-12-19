@@ -106,14 +106,14 @@ private fun NavItem(tab: Tab, selected: Boolean, onSelect: (Tab) -> Unit) {
         Modifier.defaultMinSize(minWidth = 64.dp, minHeight = 48.dp).testTag("tab-${tab.name}")
             // ring outside, then clip: hover/press follow the rounded shape; the padding keeps the ring off the text
             .focusRing(UvdShapes.navIndicator).clip(UvdShapes.navIndicator).selectable(selected, role = Role.Tab) { onSelect(tab) }
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp), // vertical room for descenders (the "g" of Cronologia)
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(
             Modifier.size(56.dp, 32.dp).background(if (selected) c.pc else androidx.compose.ui.graphics.Color.Transparent, UvdShapes.navIndicator),
             contentAlignment = Alignment.Center,
         ) { Icon(tab.icon, null, Modifier.size(22.dp), tint = if (selected) c.ac else c.mu) }
-        Text(tab.label, style = UvdType.label, color = if (selected) c.tx else c.mu)
+        Text(tab.label, style = UvdType.label, color = if (selected) c.tx else c.mu, maxLines = 1, softWrap = false) // "Convertitore" must not break
     }
 }
 

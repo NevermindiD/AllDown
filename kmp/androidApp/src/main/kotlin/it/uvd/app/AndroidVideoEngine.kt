@@ -12,6 +12,7 @@ import it.uvd.app.core.PlaylistException
 import it.uvd.app.core.UserError
 import it.uvd.app.core.analyzeJson
 import it.uvd.app.core.failureReason
+import it.uvd.app.core.noAnalysisJson
 import it.uvd.app.core.fileSafeId
 import it.uvd.app.core.isPartialDownload
 import it.uvd.app.core.parsePlaylistPage
@@ -73,6 +74,8 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
         val r = try {
             capture(listOf("-J", "--flat-playlist", "--playlist-items", "1-$MAX_PLAYLIST_SHOWN") + commonArgs(auth) + url)
         } catch (e: YoutubeDLException) { Log.w("UVD", "analyze failed: ${failureReason(e.message ?: "")}"); throw EngineException(failure(e)) }
+        // no JSON but a warning on stderr (e.g. "Extractor telegram:embed returned nothing"): let the warning explain it
+        if (noAnalysisJson(r.out) && r.err.isNotBlank()) { Log.w("UVD", "analyze failed: ${failureReason(r.err)}"); throw EngineException(translateError(r.err)) }
         val meta = try {
             analyzeJson(r.out, url, ffmpegAvailable = true, knownSizes = headSizes(unsizedLinks(r.out)))
         } catch (e: PlaylistException) {
