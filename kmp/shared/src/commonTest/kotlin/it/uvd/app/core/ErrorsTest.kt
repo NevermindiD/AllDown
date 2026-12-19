@@ -15,6 +15,7 @@ class ErrorsTest {
         "sqlite3.OperationalError: database is locked" to "Chiudilo",
         "ERROR: Sign in to confirm your age" to "verifica dell'età",
         "Sign in to confirm you're not a bot" to "robot",
+        "ERROR: [TikTok] 77: TikTok is requiring login for access to this content. Use --cookies-from-browser or --cookies for the authentication." to "solo a chi ha fatto l'accesso",
         "ERROR: Video unavailable" to "non è più disponibile",
         "This video is not available in your country" to "restrizioni geografiche",
         "ERROR: DRM protected" to "DRM",

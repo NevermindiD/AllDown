@@ -48,6 +48,13 @@ private val RULES = listOf(
         "Il sito chiede di verificare che non sei un robot. Apri il video nel browser, poi scegli quel browser in «Accesso con account» e riprova.",
         any = listOf("not a bot", "captcha"),
     ),
+    // after the age and bot rules: their yt-dlp messages also suggest --cookies-from-browser
+    Rule(
+        "Non posso analizzare questo video: il sito lo mostra solo a chi ha fatto l'accesso. Accedi al sito nel tuo browser " +
+            "(per esempio Firefox), poi scegli quel browser in «Accesso con account» e riprova. Se l'hai già scelto, " +
+            "nel browser l'accesso a questo sito manca o è scaduto.",
+        any = listOf("requiring login", "requires login", "login is required", "use --cookies-from-browser or --cookies for the authentication"),
+    ),
     Rule(
         "Il video non è più disponibile o è stato rimosso. Controlla il link.",
         any = listOf("video unavailable"),

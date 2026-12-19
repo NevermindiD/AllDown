@@ -7,6 +7,7 @@ Sul **PC Windows con il telefono collegato**. Come sempre, prima elencare le voc
 ## Fatto il 2026-12-19 (Windows, solo PC, non ancora in una versione)
 - Nome del file finito: ora `YtDlpEngine.download` lo legge da un file temporaneo (`--print-to-file after_move:filepath`, UTF-8, helper `readFinalPath`/`lastPathLine`) e non più dallo stdout. Causa: su Windows yt-dlp.exe scrive sullo stdout i caratteri fuori da cp1252 (♡, emoji; anche «papà» in un caso) come spazi, anche con `PYTHONUTF8`; l'app non trovava il file e diceva «Qualcosa è andato storto» pur avendo scaricato, poi riprovava creando copie (visto con un video di X e uno di un altro sito). Provato a mano con lo yt-dlp vero: lo stdout perde il ♡, il file lo tiene.
 - «Mostra dettagli» mai vuoto: uscita 0 senza file → messaggio proprio («Il download sembra finito, ma non trovo il file scaricato…») e dettagli con percorso ricevuto e cartella; uscita ≠ 0 senza testo → `translateError(raw, exitCode)` scrive il codice. Anche per FFmpeg sul PC.
+- Nuova regola in `core/Errors.kt`: «requiring login» / «use --cookies-from-browser…» → messaggio «il sito lo mostra solo a chi ha fatto l'accesso» (caso TikTok; con Firefox scelto TikTok rifiutava lo stesso: accesso a TikTok assente o scaduto in Firefox). Codice comune, quindi vale anche per il telefono.
 - Telefono ancora da fare per entrambe (voce in `docs/da-fare.md`): `AndroidVideoEngine.kt` usa ancora `--print after_move:filepath`; `AndroidVideoEngine`/`AndroidMediaConverter` possono dare dettagli vuoti.
 
 ## Nuove voci in «Da fare» (2026-12-19)

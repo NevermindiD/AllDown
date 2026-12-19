@@ -22,6 +22,7 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
   1. pulire anche l'id del video nel nome del file (caratteri vietati, coda dopo `?`), come già si fa per il titolo; vale per PC e telefono;
   2. Analizza: riconoscere i link di passaggio, estrarre l'indirizzo vero che contengono e controllare/analizzare quello (l'analisi è un controllo di sicurezza: rafforzarla, mai saltarla);
   3. messaggio chiaro quando il nome del file non è valido (oggi esce quello generico).
+- [ ] Registro: quando un'analisi fallisce, salvare il motivo (testo di yt-dlp, ripulito con `redactText`: niente cookie né dati personali) nel registro `uvd.0.log`; oggi c'è solo la riga «analyze …» e per capire cosa è andato storto bisogna rifare l'analisi a mano (richiesta dell'utente, 2026-12-19). PC e telefono, con test.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
@@ -29,6 +30,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-19 · Messaggio chiaro quando un sito (es. TikTok) mostra il video solo a chi ha fatto l'accesso: «Non posso analizzare questo video: il sito lo mostra solo a chi ha fatto l'accesso…», con cosa fare in Firefox. Prima usciva «Qualcosa è andato storto». Vale per PC e telefono; arriva con la prossima versione.
 - 2026-12-19 · PC: «Mostra dettagli» non è mai vuoto. Se il download finisce ma l'app non trova il file, la riga lo dice e i dettagli mostrano il nome ricevuto e la cartella. Arriva con la prossima versione.
 - 2026-12-19 · PC: un download con simboli o emoji nel titolo (es. «♡», visto con un video di X) finiva bene ma l'app diceva «Qualcosa è andato storto» e riprovava, creando copie. Ora il nome del file arriva esatto. Arriva con la prossima versione.
 - 2026-12-18 · Linux: pacchetto `alldown_1.0.10_amd64.deb` provato dall'agente in una copia isolata (tutte le prove di `docs/linux-release.md` ok) e pubblicato nella release `v1.0.10`, ora «Latest».
