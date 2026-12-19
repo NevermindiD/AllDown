@@ -55,6 +55,10 @@ private fun Segment(text: String, selected: Boolean, enabled: Boolean, modifier:
     ) { Text(text, style = UvdType.button, color = c.tx) }
 }
 
+@Composable
+private fun Hint(text: String, tag: String) =
+    Text(text, Modifier.padding(top = 4.dp).live().testTag(tag), Uvd.colors.mu, style = UvdType.secondary)
+
 /** Collapsed "Altre opzioni" box (closed by default). */
 @Composable
 private fun MoreOptions(removeAudio: Boolean, onRemoveAudio: (Boolean) -> Unit) {
@@ -156,6 +160,8 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
                     Box(Modifier.width(1.dp).height(Uvd.metrics.field).background(c.bi))
                     Segment("Audio", mode == ConvMode.Audio, hasAudio, Modifier.weight(1f)) { s.setMode(ConvMode.Audio) }
                 }
+                (modeBlockedReason(ConvMode.Video, infos) ?: modeBlockedReason(ConvMode.Audio, infos))?.let { Hint(it, "mode-blocked") }
+                skippedHint(mode, infos)?.let { Hint(it, "skipped-hint") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
@@ -170,7 +176,10 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
                     )
                 }
             }
-            if (mode == ConvMode.Video && format != "gif") MoreOptions(removeAudio, s::setRemoveAudio) // gif has no sound anyway
+            if (mode == ConvMode.Video && format != "gif" && infos.any { it.hasAudio }) MoreOptions(removeAudio, s::setRemoveAudio) // gif has no sound anyway
+            val applying = infos.filter { appliesTo(it, mode) }
+            if (mode == ConvMode.Video && format == "gif") gifWarning(applying)?.let { Hint(it, "gif-warning") }
+            sameFormatHint(mode, format, listOfNotNull(probe as? Probe.Ready) + extras)?.let { Hint(it, "same-format") }
         }
         if (!Uvd.metrics.touch) { // phone: the result goes to the gallery (Music or Movies)
             Line()
@@ -186,12 +195,12 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             val enabled = probe is Probe.Ready && !noFfmpeg
             // the total only when every file can be guessed
-            val sizes = listOfNotNull(info).plus(extras.map { it.info }).map { estimateConvertBytes(it, mode, format, bitrate, quality, removeAudio) }
-            sizes.takeIf { it.isNotEmpty() && it.all { s -> s != null } }?.sumOf { it!! }?.let {
+            val applying = infos.filter { appliesTo(it, mode) } // skipped files add nothing (a GIF has no audio, an audio file no picture)
+            estimateTotal(infos, mode, format, bitrate, quality, removeAudio)?.let {
                 Text("Peso previsto: circa ${formatSize(it)}", Modifier.padding(bottom = 8.dp).live().testTag("convert-estimate"), c.mu, style = UvdType.secondary)
             }
             val speed by (if (mode == ConvMode.Video) s.speedVideo else s.speedAudio).collectAsState()
-            val durations = listOfNotNull(info).plus(extras.map { it.info }).map { it.durationSeconds }
+            val durations = applying.map { it.durationSeconds }
             if (durations.isNotEmpty() && durations.all { it != null }) speed?.takeIf { it > 0 }?.let {
                 Text("Tempo previsto: ${formatEta(durations.sumOf { d -> d!! } / it)}", Modifier.padding(bottom = 8.dp).live().testTag("convert-time"), c.mu, style = UvdType.secondary)
             }
@@ -253,6 +262,7 @@ private fun ConvRow(s: ConvertState, v: ConvItem, wide: Boolean) {
         ConvStatus.Done -> Triple(UvdIcons.Check, c.ok, "Convertito · ${v.summary}")
         ConvStatus.Failed -> Triple(UvdIcons.Warning, c.er, v.message)
         ConvStatus.Cancelled -> Triple(UvdIcons.Close, c.mu, "Annullato")
+        ConvStatus.Skipped -> Triple(UvdIcons.Warning, c.mu, v.message)
     }
     Column(
         Modifier.fillMaxWidth().background(if (failed) c.ec else Color.Transparent).padding(horizontal = 16.dp, vertical = 10.dp).testTag("conv-${v.id}"),

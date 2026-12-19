@@ -236,8 +236,61 @@ class ConvertStateTest {
         until("requests") { converter.requests.size == 2 }
         assertEquals(setOf(out("a.mkv"), out("c.mkv")), converter.requests.map { it.outputPath }.toSet())
         assertTrue(converter.requests.all { it.removeAudio })
-        val skipped = s.items.value.single { it.status == ConvStatus.Failed }
-        assertEquals(MSG_NO_STREAM_FOR_MODE, skipped.message)
+        val skipped = s.items.value.single { it.status == ConvStatus.Skipped }
+        assertEquals(MSG_SKIP_AUDIO_ONLY, skipped.message)
+        assertTrue(s.items.value.none { it.status == ConvStatus.Failed })
+    }
+
+    @Test fun audioOnlyFileBlocksVideoAndGifAndSwitchesToAudio() {
+        val s = state(FakeConvertHost(info = AUDIO_INFO)); ready(s)
+        assertEquals(ConvMode.Audio, s.mode.value)
+        assertEquals("Questo file ha solo l'audio", modeBlockedReason(ConvMode.Video, listOf(AUDIO_INFO)))
+        assertNull(modeBlockedReason(ConvMode.Audio, listOf(AUDIO_INFO)))
+    }
+
+    @Test fun videoWithoutAudioBlocksAudioAndSwitchesToVideo() {
+        val silent = VIDEO_INFO.copy(hasAudio = false)
+        val s = state(FakeConvertHost(info = silent)); s.setMode(ConvMode.Audio); ready(s)
+        assertEquals(ConvMode.Video, s.mode.value)
+        assertEquals("Questo video non ha audio", modeBlockedReason(ConvMode.Audio, listOf(silent)))
+        assertEquals("Questi video non hanno audio", modeBlockedReason(ConvMode.Audio, listOf(silent, silent)))
+    }
+
+    @Test fun skippedHintCountsFilesThatDoNotFit() {
+        assertEquals("2 file su 3 verranno saltati: hanno solo l'audio", skippedHint(ConvMode.Video, listOf(VIDEO_INFO, AUDIO_INFO, AUDIO_INFO)))
+        assertEquals("1 file su 2 verrà saltato: ha solo l'audio", skippedHint(ConvMode.Video, listOf(VIDEO_INFO, AUDIO_INFO)))
+        assertEquals("1 file su 2 verrà saltato: non ha audio", skippedHint(ConvMode.Audio, listOf(VIDEO_INFO.copy(hasAudio = false), VIDEO_INFO)))
+        assertNull(skippedHint(ConvMode.Video, listOf(VIDEO_INFO, VIDEO_INFO)))
+        assertNull(skippedHint(ConvMode.Video, listOf(AUDIO_INFO))) // everything skipped = mode blocked instead
+    }
+
+    @Test fun modeSwitchesWhenAnExtraFileMakesTheChoiceInvalid() {
+        val a = file("a.mp3"); val b = file("b.mp3")
+        val s = state(FakeConvertHost(picked = listOf(a, b), info = AUDIO_INFO))
+        s.chooseFile(); until("extras") { s.extraFiles.value.isNotEmpty() }
+        assertEquals(ConvMode.Audio, s.mode.value)
+    }
+
+    @Test fun longGifWarnsWithTheEstimatedSize() {
+        val long = VIDEO_INFO.copy(durationSeconds = 120.0)
+        val bytes = estimateConvertBytes(long, ConvMode.Video, "gif", "", "")!!
+        assertEquals("GIF molto lunga: verrà circa ${it.uvd.app.core.formatSize(bytes)}. Per le GIF meglio pezzi brevi.", gifWarning(listOf(long)))
+        assertNull(gifWarning(listOf(VIDEO_INFO.copy(durationSeconds = 60.0))))
+    }
+
+    @Test fun gifEstimateIgnoresAudioFiles() {
+        val v = VIDEO_INFO.copy(durationSeconds = 10.0)
+        val only = estimateConvertBytes(v, ConvMode.Video, "gif", "", "")
+        assertEquals(only, estimateTotal(listOf(v, AUDIO_INFO), ConvMode.Video, "gif", "", "", false))
+        assertNull(estimateTotal(listOf(AUDIO_INFO), ConvMode.Video, "gif", "", "", false))
+    }
+
+    @Test fun sameContainerGetsAHintButIsNotBlocked() {
+        val p = Probe.Ready("/x/clip.MP4", VIDEO_INFO)
+        assertEquals(MSG_SAME_FORMAT, sameFormatHint(ConvMode.Video, "mp4", listOf(p)))
+        assertNull(sameFormatHint(ConvMode.Video, "mkv", listOf(p)))
+        assertNull(sameFormatHint(ConvMode.Audio, "mp3", listOf(Probe.Ready("/x/a.mp3", AUDIO_INFO.copy(hasAudio = false, hasVideo = true))))) // does not apply
+        assertEquals(MSG_SAME_FORMAT, sameFormatHint(ConvMode.Audio, "mp3", listOf(Probe.Ready("/x/a.mp3", AUDIO_INFO))))
     }
 
     @Test fun sameNameFromTwoFoldersDoesNotCollide() {

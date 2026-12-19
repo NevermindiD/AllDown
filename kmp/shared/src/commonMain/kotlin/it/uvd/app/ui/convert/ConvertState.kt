@@ -35,6 +35,9 @@ const val MSG_UNREADABLE = "Non riesco a leggere questo file: forse non è un vi
 const val MSG_FILE_UNREADABLE = "Non riesco a leggere il file: riprova o scegline un altro."
 const val MSG_SOME_UNREADABLE = "Alcuni file scelti non si possono leggere: li ho saltati."
 const val MSG_NO_STREAM_FOR_MODE = "Questo file non ha il video o l'audio richiesto: saltato."
+const val MSG_SKIP_AUDIO_ONLY = "Questo file ha solo l'audio: saltato."
+const val MSG_SKIP_NO_AUDIO = "Questo video non ha audio: saltato."
+const val MSG_SAME_FORMAT = "Il file è già in questo formato: la conversione serve solo a cambiare qualità o dimensione."
 const val MSG_NO_STREAMS = "Questo file non contiene né video né audio."
 const val MSG_CONV_HISTORY_FAILED = "Non riesco a salvare nella cronologia: la conversione è comunque fatta."
 const val MSG_OPEN_FAILED = "Non riesco ad aprire il file: forse è stato spostato o eliminato."
@@ -76,8 +79,8 @@ sealed interface Probe {
     data class Error(val message: String) : Probe
 }
 
-enum class ConvStatus { Conflict, Running, Done, Failed, Cancelled;
-    val isFinished get() = this == Done || this == Failed || this == Cancelled
+enum class ConvStatus { Conflict, Running, Done, Failed, Cancelled, Skipped;
+    val isFinished get() = this == Done || this == Failed || this == Cancelled || this == Skipped
 }
 
 data class ConvItem(
@@ -94,6 +97,39 @@ fun qualityApplies(mode: ConvMode, format: String) =
 
 /** A mode is offered when at least one chosen file has that stream; the others are skipped at convert time. */
 fun modeAvailable(m: ConvMode, infos: List<MediaInfo>) = infos.isEmpty() || infos.any { if (m == ConvMode.Video) it.hasVideo else it.hasAudio }
+
+/** Whether the chosen target type makes sense for this file (video needs a picture, audio needs a sound track). */
+fun appliesTo(i: MediaInfo, m: ConvMode) = if (m == ConvMode.Video) i.hasVideo else i.hasAudio
+
+/** Why a whole type is switched off (no chosen file can feed it), or null when it is available. */
+fun modeBlockedReason(m: ConvMode, infos: List<MediaInfo>): String? {
+    if (modeAvailable(m, infos)) return null
+    val one = infos.size == 1
+    return if (m == ConvMode.Video) (if (one) "Questo file ha solo l'audio" else "Questi file hanno solo l'audio")
+    else (if (one) "Questo video non ha audio" else "Questi video non hanno audio")
+}
+
+/** With several files: how many will be skipped in this mode and why; null when none (or the whole mode is blocked). */
+fun skippedHint(m: ConvMode, infos: List<MediaInfo>): String? {
+    val n = infos.count { !appliesTo(it, m) }
+    if (n == 0 || n == infos.size) return null
+    val why = if (m == ConvMode.Video) "solo l'audio" else "audio"
+    return if (m == ConvMode.Video) (if (n == 1) "1 file su ${infos.size} verrà saltato: ha $why" else "$n file su ${infos.size} verranno saltati: hanno $why")
+    else (if (n == 1) "1 file su ${infos.size} verrà saltato: non ha $why" else "$n file su ${infos.size} verranno saltati: non hanno $why")
+}
+
+private const val LONG_GIF_SECONDS = 60
+
+/** Warning for a GIF made from a long video, or null. [infos] must be the files that apply to the video mode. */
+fun gifWarning(infos: List<MediaInfo>): String? {
+    if (infos.none { (it.durationSeconds ?: 0.0) > LONG_GIF_SECONDS }) return null
+    val total = infos.sumOf { estimateConvertBytes(it, ConvMode.Video, "gif", "", "") ?: 0L }
+    return "GIF molto lunga: verrà circa ${formatSize(total)}. Per le GIF meglio pezzi brevi."
+}
+
+/** Hint when a file already has the target container (the codec is not probed, so this is a hint only). */
+fun sameFormatHint(m: ConvMode, format: String, files: List<Probe.Ready>): String? =
+    if (files.any { appliesTo(it.info, m) && fileNameOf(it.path).substringAfterLast('.', "").lowercase() == format }) MSG_SAME_FORMAT else null
 
 /** Rough size of the converted file, or null when it cannot be guessed (unknown duration). Video: resolution x quality, capped by the source; gif: frames x pixels. */
 fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrate: String, quality: String, removeAudio: Boolean = false): Long? {
@@ -122,6 +158,12 @@ fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrat
     val videoKbps = minOf(modelKbps, srcVideoKbps)
     val audioKbps = if (removeAudio || !info.hasAudio) 0 else bitrate.trimEnd('k').toIntOrNull() ?: 192
     return ((videoKbps + audioKbps) * 125 * dur).toLong()
+}
+
+/** Total size over the files that apply to [mode] (skipped ones add nothing); null when none or any cannot be guessed. */
+fun estimateTotal(infos: List<MediaInfo>, mode: ConvMode, format: String, bitrate: String, quality: String, removeAudio: Boolean): Long? {
+    val sizes = infos.filter { appliesTo(it, mode) }.map { estimateConvertBytes(it, mode, format, bitrate, quality, removeAudio) }
+    return if (sizes.isEmpty() || sizes.any { it == null }) null else sizes.sumOf { it!! }
 }
 
 fun fileNameOf(path: String) = path.substringAfterLast('/').substringAfterLast('\\')
@@ -214,7 +256,13 @@ class ConvertState(
             if (info == null || (!info.hasVideo && !info.hasAudio)) host.warn("a chosen file cannot be read") else ok += Probe.Ready(p, info)
         }
         extraFiles.value = ok
+        (probe.value as? Probe.Ready)?.let { fixMode(listOf(it.info) + ok.map { f -> f.info }) }
         extrasNote.value = if (ok.size < paths.size) MSG_SOME_UNREADABLE else null
+    }
+
+    /** Pick the mode the files allow; keep the user's choice when it is possible. */
+    private fun fixMode(infos: List<MediaInfo>) {
+        if (!modeAvailable(mode.value, infos)) mode.value = if (mode.value == ConvMode.Video) ConvMode.Audio else ConvMode.Video
     }
 
     /** The chosen file could not be copied or read: show the message under the file field. */
@@ -233,12 +281,7 @@ class ConvertState(
             probe.value = when {
                 info == null -> Probe.Error(MSG_UNREADABLE)
                 !info.hasVideo && !info.hasAudio -> Probe.Error(MSG_NO_STREAMS)
-                else -> {
-                    // Pick the mode the file allows; keep the user's choice when it is possible.
-                    if (mode.value == ConvMode.Video && !info.hasVideo) mode.value = ConvMode.Audio
-                    else if (mode.value == ConvMode.Audio && !info.hasAudio) mode.value = ConvMode.Video
-                    Probe.Ready(path, info)
-                }
+                else -> Probe.Ready(path, info).also { fixMode(listOf(info)) }
             }
         }
     }
@@ -290,8 +333,9 @@ class ConvertState(
         val id = nextId++
         val summary = "${fileNameOf(src).substringAfterLast('.', "").uppercase()} ➜ ${fmt.uppercase()}"
         val title = "${fileNameOf(src)} in ${fmt.uppercase()}"
-        if (if (mode.value == ConvMode.Video) !f.info.hasVideo else !f.info.hasAudio) {
-            items.update { it + ConvItem(id, title, ConvStatus.Failed, out, summary, percent = null, message = MSG_NO_STREAM_FOR_MODE) }
+        if (!appliesTo(f.info, mode.value)) {
+            val why = if (mode.value == ConvMode.Video) MSG_SKIP_AUDIO_ONLY else MSG_SKIP_NO_AUDIO
+            items.update { it + ConvItem(id, title, ConvStatus.Skipped, out, summary, percent = null, message = why) }
             return
         }
         val req = ConvertRequest(id, src, out, fmt, bitrate.value, quality.value, removeAudio.value && mode.value == ConvMode.Video)
