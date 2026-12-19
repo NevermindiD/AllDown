@@ -13,6 +13,8 @@ Sul **PC Windows con il telefono collegato**. Come sempre, prima elencare le voc
 ## Nuove voci in «Da fare» (2026-12-19)
 - Tendina «Controlli di sicurezza» in Scarica: aperta non si richiude (PC).
 - Link «di passaggio» (`…/fh/out?url=…`): yt-dlp prende come id del video anche la coda del link con `?`, finisce nel nome del file e Windows lo rifiuta (causa quasi certa, non confermata: il testo dell'errore non si salva). Tre correzioni in lista.
+- Registro: salvare il motivo quando un'analisi fallisce (oggi c'è solo «analyze …»).
+- Telegram: canali che Telegram nasconde fuori dalla sua app (la pagina `?embed=1` lo dice; yt-dlp: «telegram:embed returned nothing») → messaggio chiaro «aprilo in Telegram».
 
 ## Next goals
 1. 1.0.11 da Windows (PC e telefono), poi il `.deb` da Linux.
@@ -24,6 +26,7 @@ Sul **PC Windows con il telefono collegato**. Come sempre, prima elencare le voc
 - Errore 429 con i sottotitoli: YouTube blocca la richiesta dei sottotitoli (soprattutto tradotti in automatico) e yt-dlp fa fallire tutto il download; senza sottotitoli va. Le prove automatiche possono far scattare il 429 sulla connessione dell'utente: non analizzare YouTube più del necessario. Piano approvato in `docs/da-fare.md`.
 - Incolla automatico: con un risultato sullo schermo l'app chiede «usarlo al posto di questo video?» (scelta dell'utente); l'analisi non parte mai da sola.
 - Finestra per scegliere i file su Windows: `java.awt.FileDialog` (stile classico di Windows), scelta dall'utente; la moderna richiederebbe un pacchetto nuovo.
+- Per capire un'analisi fallita: rifarla a mano con `engine/yt-dlp.exe --ignore-config --no-playlist -J <link>` (eventualmente `--cookies-from-browser firefox`), senza scaricare. TikTok: alcuni video vogliono l'accesso e con Firefox rifiutava lo stesso (accesso a TikTok assente o scaduto nel browser dell'utente).
 - `watch.sh --heavy` vuole la stima con l'unità (`5m`, non `300`).
 
 ## Prove automatiche su Windows (chieste dall'utente: non vuole cliccare)
