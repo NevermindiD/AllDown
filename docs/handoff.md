@@ -1,33 +1,36 @@
 # Handoff
-Aggiornato: 2026-12-19 (Windows) · Stato: **AllDown 1.0.10** «Latest» su GitHub (`.msi`, `.deb`, due `.apk`). Sul `master` ci sono due correzioni per il PC non ancora in nessuna versione (vedi sotto): arriveranno con la 1.0.11. Telefono di prova (Mi A3): 1.0.10. PC Windows dell'utente: 1.0.10 installata.
+Aggiornato: 2026-12-19 sera (Windows) · Stato: **AllDown 1.0.10** «Latest» su GitHub. Sul `master` c'è tutto il lavoro della 1.0.11, provato dal vivo ma **non ancora pubblicato** (`APP_VERSION` è ancora 1.0.10). Telefono di prova (Mi A3): build di prova di `master` installata (dice 1.0.10). PC dell'utente: 1.0.10.
 
 ## Next session
-Sul **PC Windows con il telefono collegato**. Come sempre, prima elencare le voci «Da fare» di `docs/da-fare.md` e far scegliere l'utente. Proposta: 1.0.11 con `docs/windows-release.md` (GIF sul telefono, controlli del Convertitore, più le voci scelte); poi il `.deb` da Linux con `docs/linux-release.md`.
+Sul **PC Windows con il telefono collegato**. Prima elencare le voci «Da fare» di `docs/da-fare.md` e far scegliere l'utente. Proposta: pubblicare la **1.0.11** con `docs/windows-release.md` (alzare `APP_VERSION` a 1.0.11, `.msi` + `.apk`, release), poi il `.deb` da Linux con `docs/linux-release.md`.
 
-## Fatto il 2026-12-19 (Windows, solo PC, non ancora in una versione)
-- Nome del file finito: ora `YtDlpEngine.download` lo legge da un file temporaneo (`--print-to-file after_move:filepath`, UTF-8, helper `readFinalPath`/`lastPathLine`) e non più dallo stdout. Causa: su Windows yt-dlp.exe scrive sullo stdout i caratteri fuori da cp1252 (♡, emoji; anche «papà» in un caso) come spazi, anche con `PYTHONUTF8`; l'app non trovava il file e diceva «Qualcosa è andato storto» pur avendo scaricato, poi riprovava creando copie (visto con un video di X e uno di un altro sito). Provato a mano con lo yt-dlp vero: lo stdout perde il ♡, il file lo tiene.
-- «Mostra dettagli» mai vuoto: uscita 0 senza file → messaggio proprio («Il download sembra finito, ma non trovo il file scaricato…») e dettagli con percorso ricevuto e cartella; uscita ≠ 0 senza testo → `translateError(raw, exitCode)` scrive il codice. Anche per FFmpeg sul PC.
-- Nuova regola in `core/Errors.kt`: «requiring login» / «use --cookies-from-browser…» → messaggio «il sito lo mostra solo a chi ha fatto l'accesso» (caso TikTok; con Firefox scelto TikTok rifiutava lo stesso: accesso a TikTok assente o scaduto in Firefox). Codice comune, quindi vale anche per il telefono.
-- Telefono ancora da fare per entrambe (voce in `docs/da-fare.md`): `AndroidVideoEngine.kt` usa ancora `--print after_move:filepath`; `AndroidVideoEngine`/`AndroidMediaConverter` possono dare dettagli vuoti.
+## Fatto il 2026-12-19 (su `master`, tutto con test)
+- PC e telefono: nome del file finito letto da un file (`--print-to-file`), non dallo stdout (perdeva ♡/emoji/accenti → falso «errore» e copie); «Mostra dettagli» mai vuoto; motivo delle analisi fallite nel registro (`failureReason`, cookie nascosti).
+- Messaggi chiari: siti che chiedono l'accesso (TikTok), Telegram nascosto dal web (yt-dlp stampa `null` con uscita 0: `noAnalysisJson`), nome file non valido.
+- 429: attese 30 s / 1 min / 2 min con testo nella riga; solo sottotitoli bloccati → nuovo download senza sottotitoli.
+- Convertitore: controlli sui file scelti (solo audio, video muto, GIF > 60 s, stesso formato, file saltati con motivo); peso GIF senza audio.
+- PC: schede (hover arrotondato, anello che non taglia il testo, «Convertitore» su una riga), pulsanti sotto il titolo a fine download, peso di «Migliore Qualità» (ora segue `-S res,vcodec:h264,acodec:aac`), Linux «Mostra nella cartella» con selezione del file (dbus-send, attesa max 2 s: `shortcut:` nel codice).
+- Tendina «Controlli di sicurezza» che si richiude; link «di passaggio» (`…/out?url=…`) aperti e controllati sull'indirizzo vero; id del video ripulito nel nome del file (`fileSafeId`).
+- Telefono: GIF in `Pictures/AllDown` come `image/gif`; righe della Cronologia (titolo max 2 righe, stato mai spezzato, pulsanti sotto).
 
-## Nuove voci in «Da fare» (2026-12-19)
-- Tendina «Controlli di sicurezza» in Scarica: aperta non si richiude (PC).
-- Link «di passaggio» (`…/fh/out?url=…`): yt-dlp prende come id del video anche la coda del link con `?`, finisce nel nome del file e Windows lo rifiuta (causa quasi certa, non confermata: il testo dell'errore non si salva). Tre correzioni in lista.
-- Registro: salvare il motivo quando un'analisi fallisce (oggi c'è solo «analyze …»).
-- Telegram: canali che Telegram nasconde fuori dalla sua app (la pagina `?embed=1` lo dice; yt-dlp: «telegram:embed returned nothing») → messaggio chiaro «aprilo in Telegram».
+## Prove dal vivo del 2026-12-19
+- PC (copia isolata) e telefono, verticale e orizzontale: tutto OK dopo le correzioni (Telegram e schede corretti e riprovati).
+- Telefono: un video chiamato «Prova ♡ emoji 😀🎉 città» si sceglie dal Convertitore, si converte in MP3 e GIF con il nome intatto, si apre, si trova in Cronologia. Ricerca con emoji OK; la ricerca non ignora maiuscole/minuscole delle lettere accentate («CITTÀ» non trova «città», limite di SQLite LIKE: segnalato all'utente, non in lista).
+- Non provati dal vivo: 429 e sottotitoli (non si provocano), link di passaggio fino in fondo (il video di prova ora dà 404), download da X con emoji sul telefono (quel post chiede l'accesso e sul telefono non c'è: vedi idea «DA VALUTARE» in lista).
+
+## Imparato il 2026-12-18 / 19 (Windows)
+- Download fallito sul PC dell'utente: registro `%LOCALAPPDATA%\UniversalVideoDownloader\logs\uvd.0.log` («exit 0» = il file c'era ma l'app non lo riconosceva) e `uvd.db`, tabella `download_history`, in sola lettura. Analisi fallita: ora il motivo è nel registro; altrimenti rifarla a mano con `engine/yt-dlp.exe --ignore-config --no-playlist -J <link>`.
+- Prove su PC con `isolate.sh`: Firefox non si vede (cambia `APPDATA`); per i siti che chiedono l'accesso rilanciare con il solo `APPDATA` vero. La cartella di download proposta resta quella vera di Windows: scrivere una cartella di prova in «Salva in».
+- Telefono: Android non lascia leggere l'accesso dei browser; per i siti con accesso serve un `cookies.txt`. Con adb da Git Bash usare `MSYS_NO_PATHCONV=1` per i percorsi `/sdcard`; nomi con emoji: script `.sh` UTF-8 lanciato con `adb shell sh`. Nel selettore file di sistema i tocchi sulle righe a volte non vanno: usare la ricerca del selettore o DPAD + Invio.
+- Errore 429 con i sottotitoli e prove: non analizzare YouTube più del necessario.
+- Incolla automatico: con un risultato sullo schermo l'app chiede «usarlo al posto di questo video?»; l'analisi non parte mai da sola.
+- Finestra file su Windows: `java.awt.FileDialog` scelta dall'utente, ma il Convertitore usa ancora quella Java (voce in lista).
+- `watch.sh --heavy` vuole la stima con l'unità (`5m`). Gli agenti in worktree: le cartelle `.claude/worktrees/` sono escluse in `.git/info/exclude`; dopo il merge si tolgono con `cleanup.sh via` + `git worktree prune`.
 
 ## Next goals
 1. 1.0.11 da Windows (PC e telefono), poi il `.deb` da Linux.
 2. iPhone: `docs/iphone.md`.
 3. Stima GIF: fattore 0.235 byte/pixel/fotogramma da due campioni (0.17 cartone, 0.33 video sgranato); su Linux un video sintetico di 5 min: previsti 104,6 MB, veri 48,2 MB.
-
-## Imparato il 2026-12-18 / 19 (Windows)
-- Per capire un download fallito sul PC dell'utente: registro `%LOCALAPPDATA%\UniversalVideoDownloader\logs\uvd.0.log` (righe `download N failed, exit X`: «exit 0» = il file c'è ma l'app non lo ha riconosciuto) e cronologia in `uvd.db`, tabella `download_history` (aprire in sola lettura). Il testo grezzo dell'errore di yt-dlp non viene salvato.
-- Errore 429 con i sottotitoli: YouTube blocca la richiesta dei sottotitoli (soprattutto tradotti in automatico) e yt-dlp fa fallire tutto il download; senza sottotitoli va. Le prove automatiche possono far scattare il 429 sulla connessione dell'utente: non analizzare YouTube più del necessario. Piano approvato in `docs/da-fare.md`.
-- Incolla automatico: con un risultato sullo schermo l'app chiede «usarlo al posto di questo video?» (scelta dell'utente); l'analisi non parte mai da sola.
-- Finestra per scegliere i file su Windows: `java.awt.FileDialog` (stile classico di Windows), scelta dall'utente; la moderna richiederebbe un pacchetto nuovo.
-- Per capire un'analisi fallita: rifarla a mano con `engine/yt-dlp.exe --ignore-config --no-playlist -J <link>` (eventualmente `--cookies-from-browser firefox`), senza scaricare. TikTok: alcuni video vogliono l'accesso e con Firefox rifiutava lo stesso (accesso a TikTok assente o scaduto nel browser dell'utente).
-- `watch.sh --heavy` vuole la stima con l'unità (`5m`, non `300`).
 
 ## Prove automatiche su Windows (chieste dall'utente: non vuole cliccare)
 App da `:desktopApp:createDistributable` (`kmp/desktopApp/build/compose/binaries/main/app/AllDown/AllDown.exe`) avviata con `~/.claude/scripts/isolate.sh` (dati usa e getta, l'AllDown vero dell'utente resta intatto), comandata da PowerShell (user32 per clic e finestre, SendKeys, Set-Clipboard, schermate con System.Drawing). Le finestre di sistema (classe `#32770`) si trovano per nome. Alla fine chiudere solo il PID avviato e cancellare le cartelle `/tmp/claude-*/isolate.*` con `cleanup.sh via`.
