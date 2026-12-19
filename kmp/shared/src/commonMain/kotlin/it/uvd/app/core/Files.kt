@@ -65,6 +65,18 @@ fun sanitizeFileName(name: String, maxBytes: Int = MAX_TITLE_BYTES): String {
     return out.toString().trimEnd('.', ' ').ifEmpty { "video" }
 }
 
+private const val MAX_ID_LENGTH = 64
+
+/**
+ * A video id made safe for the `[id]` part of a file name: no query or fragment (`abc?utm=1` -> `abc`), no characters
+ * Windows or Android reject, at most 64 chars; a short hash of the raw id when nothing is left; "" for an empty id.
+ */
+fun fileSafeId(rawId: String): String {
+    if (rawId.isBlank()) return ""
+    val clean = ILLEGAL_CHARS.replace(rawId.substringBefore('?').substringBefore('#'), "_").trim().trimEnd('.', ' ').take(MAX_ID_LENGTH)
+    return clean.ifEmpty { rawId.hashCode().toUInt().toString(16) }
+}
+
 private val PARTIAL_REST = Regex("^( \\(\\d+\\))?(\\.f\\d+)?(\\.[A-Za-z0-9]+)?(\\.part(-Frag\\d+)?|\\.ytdl|\\.temp)$")
 private val UNMERGED_REST = Regex("^( \\(\\d+\\))?\\.f\\d+\\.[A-Za-z0-9]+$")
 

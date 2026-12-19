@@ -31,7 +31,12 @@ import it.uvd.app.core.MSG_HISTORY_FAILED
 import it.uvd.app.core.MSG_NO_SPACE
 import it.uvd.app.core.MSG_NON_VIDEO
 import it.uvd.app.core.QueueItem
+import it.uvd.app.core.CheckLevel
+import it.uvd.app.core.MSG_REDIRECT_WRAPPER
+import it.uvd.app.core.SafetyCheck
 import it.uvd.app.core.SafetyReport
+import it.uvd.app.core.fileSafeId
+import it.uvd.app.core.unwrapRedirect
 import it.uvd.app.core.assessLink
 import it.uvd.app.core.blendSpeed
 import it.uvd.app.core.isNonVideoUrl
@@ -290,7 +295,10 @@ class DownloadState(
 
     fun analyze() {
         if (engineStatus.value != EngineStatus.Ready || analysis.value == Analysis.Running) return
-        val url = try { validateUrl(link.value) } catch (e: UrlValidationException) { analysis.value = Analysis.Error(e.message ?: "Link non valido."); return }
+        // a "passage" link is replaced by the real address, which then goes through the same checks
+        val url = try { validateUrl(link.value).let { typed -> unwrapRedirect(typed)?.let(::validateUrl) ?: typed } } catch (e: UrlValidationException) { analysis.value = Analysis.Error(e.message ?: "Link non valido."); return }
+        val wrapped = url != link.value.trim()
+        fun SafetyReport.noted() = if (wrapped) SafetyReport(listOf(SafetyCheck(CheckLevel.INFO, MSG_REDIRECT_WRAPPER)) + checks) else this
         if (isNonVideoUrl(url)) { analysis.value = Analysis.Error(MSG_NON_VIDEO); return } // no need to ask the network
         analysis.value = Analysis.Running
         thumbnail.value = null
@@ -301,14 +309,14 @@ class DownloadState(
             val result = try {
                 val r = engine.analyze(url, authOptions())
                 selectedFormat.value = r.metadata.formats.firstOrNull()?.formatId
-                Analysis.Ready(r.metadata, r.warnings, r.safety(url))
+                Analysis.Ready(r.metadata, r.warnings, r.safety(url).noted())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: EngineException) {
                 val p = e.playlist
                 if (p == null) Analysis.Error(e.error.message)
                 else if (p.entries.isEmpty()) Analysis.Error("La playlist è vuota.")
-                else Analysis.Playlist(p, assessLink(url, p.extractor))
+                else Analysis.Playlist(p, assessLink(url, p.extractor).noted())
             } catch (e: Exception) {
                 Analysis.Error(translateError(e.message ?: e.toString()).message)
             }
@@ -573,7 +581,7 @@ class DownloadState(
 
     private fun addItem(template: QueueItem, videoId: String, ext: String) {
         val item = queue.add(template)
-        extras[item.id] = Extra(videoId, ext)
+        extras[item.id] = Extra(fileSafeId(videoId), ext)
         pump()
     }
 

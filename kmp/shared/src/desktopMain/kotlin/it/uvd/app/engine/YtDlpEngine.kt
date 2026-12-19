@@ -9,6 +9,7 @@ import it.uvd.app.core.parsePlaylistPage
 import it.uvd.app.core.UserError
 import it.uvd.app.core.YTDLP_PROGRESS_TEMPLATE
 import it.uvd.app.core.analyzeJson
+import it.uvd.app.core.fileSafeId
 import it.uvd.app.core.isPartialDownload
 import it.uvd.app.core.parseYtDlpProgress
 import it.uvd.app.core.redactText
@@ -138,7 +139,8 @@ class YtDlpEngine(
         withContext(Dispatchers.IO) { Files.createDirectories(dir) }
         val windows = files.os == Os.WINDOWS
         val title = sanitizeFileName(request.title, titleBudget(dir.toString(), windows))
-        val base = "$title [${request.videoId}]"
+        val fileId = fileSafeId(request.videoId)
+        val base = "$title [$fileId]"
         val stem = "$dir${File.separator}$base${request.nameSuffix}".replace("%", "%%") // % is special in -o
         val template = "$stem.%(ext)s"
         // stdout loses non-cp1252 characters on Windows, so the final path comes from a file (yt-dlp appends UTF-8 to it)
@@ -159,7 +161,7 @@ class YtDlpEngine(
             Files.newDirectoryStream(dir).use { ds ->
                 for (f in ds) {
                     val n = f.fileName.toString()
-                    if (Files.isRegularFile(f) && n.startsWith("$base${request.nameSuffix}.") && isPartialDownload(n, request.videoId)) Files.deleteIfExists(f)
+                    if (Files.isRegularFile(f) && n.startsWith("$base${request.nameSuffix}.") && isPartialDownload(n, fileId)) Files.deleteIfExists(f)
                 }
             }
         }
