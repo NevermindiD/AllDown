@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -103,7 +104,9 @@ private fun NavItem(tab: Tab, selected: Boolean, onSelect: (Tab) -> Unit) {
     val c = Uvd.colors
     Column(
         Modifier.defaultMinSize(minWidth = 64.dp, minHeight = 48.dp).testTag("tab-${tab.name}")
-            .focusRing(UvdShapes.navIndicator).selectable(selected, role = Role.Tab) { onSelect(tab) },
+            // ring outside, then clip: hover/press follow the rounded shape; the padding keeps the ring off the text
+            .focusRing(UvdShapes.navIndicator).clip(UvdShapes.navIndicator).selectable(selected, role = Role.Tab) { onSelect(tab) }
+            .padding(horizontal = 8.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(

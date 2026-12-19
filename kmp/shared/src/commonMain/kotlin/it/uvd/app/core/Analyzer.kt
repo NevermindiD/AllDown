@@ -268,7 +268,10 @@ fun parseFormats(raw: List<JsonObject>, ffmpegAvailable: Boolean, durationSecond
     val sorted = (autoEntries(ffmpegAvailable) + bestByKey.values).sortedWith(
         compareByDescending<VideoFormat> { rank(it).first }.thenByDescending { rank(it).second }.thenByDescending { rank(it).third },
     )
-    val top = sorted.firstOrNull { it.kind == FormatKind.VIDEO || it.kind == FormatKind.MUXED }
+    // what `-S res,vcodec:h264,acodec:aac` picks: tallest, then H.264, then yt-dlp's codec order, then fps, then bitrate
+    fun codecRank(f: VideoFormat) = listOf("H.264", "AV1", "VP9", "H.265").indexOf(f.codecLabel).let { if (it < 0) 9 else it }
+    val top = sorted.filter { it.kind == FormatKind.VIDEO || it.kind == FormatKind.MUXED }
+        .minWithOrNull(compareByDescending<VideoFormat> { it.height ?: 0 }.thenBy { codecRank(it) }.thenByDescending { it.fps ?: 0.0 }.thenByDescending { it.tbr ?: 0.0 })
     return sorted.map {
         when {
             it.kind == FormatKind.AUTO_BEST -> it.copy(filesize = top?.filesize)

@@ -228,15 +228,17 @@ internal fun SafetyBox(report: SafetyReport, confirmed: Boolean, onConfirm: (Boo
     val c = Uvd.colors
     var open by remember(report) { mutableStateOf(!report.allOk) }
     Column(Modifier.fillMaxWidth().testTag("safety"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (report.allOk && !open) Row(
-            Modifier.fillMaxWidth().heightIn(min = Uvd.metrics.button).focusRing(UvdShapes.control).clickable(role = Role.Button) { open = true },
+        // all passed: the header stays and toggles the list (a second click closes it); otherwise the list is always open
+        if (report.allOk) Row(
+            Modifier.fillMaxWidth().heightIn(min = Uvd.metrics.button).focusRing(UvdShapes.control)
+                .clickable(role = Role.Button, onClickLabel = if (open) "Nascondi i controlli" else "Mostra i controlli") { open = !open },
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(UvdIcons.Check, null, Modifier.size(16.dp), tint = c.ok)
             Text(MSG_CHECKS_PASSED, Modifier.weight(1f), c.tx, style = UvdType.secondary)
-            Icon(UvdIcons.ChevronDown, null, Modifier.size(16.dp), tint = c.mu)
-        } else {
-            Text("Controlli di sicurezza", Modifier.semantics { heading() }, c.mu, style = UvdType.label)
+            Icon(if (open) UvdIcons.ChevronUp else UvdIcons.ChevronDown, null, Modifier.size(16.dp), tint = c.mu)
+        } else Text("Controlli di sicurezza", Modifier.semantics { heading() }, c.mu, style = UvdType.label)
+        if (open) {
             for (k in report.checks) {
                 val (icon, tint, word) = when (k.level) {
                     CheckLevel.OK, CheckLevel.INFO -> Triple(UvdIcons.Check, c.ok, "Superato")
@@ -314,7 +316,10 @@ private fun ItemRow(s: DownloadState, v: ItemView, wide: Boolean) {
     val item = v.item
     var showDetail by remember(item.id) { mutableStateOf(false) }
     var openFailed by remember(item.id) { mutableStateOf(false) }
+    var folderFailed by remember(item.id) { mutableStateOf(false) }
     val failed = item.status == QueueStatus.FAILED
+    // finished rows have 2-3 wide buttons: beside the title they squeezed it to a few letters, so they go below it
+    val sideButtons = wide && !item.status.isFinished && !v.conflict
     val blocked = item.status == QueueStatus.BLOCKED
     val buttons = @Composable { m: Modifier ->
         // phone: three equal thirds pushed "Tieni entrambi" onto two lines; natural widths, wrapping only if they do not fit
@@ -334,7 +339,7 @@ private fun ItemRow(s: DownloadState, v: ItemView, wide: Boolean) {
                 item.status == QueueStatus.DONE -> {
                     // narrow: text only, an icon pushed "Condividi" onto two lines
                     UvdButton("Apri", { openFailed = !s.open(item.filePath) }, w, icon = if (wide) UvdIcons.Open else null)
-                    UvdButton(if (Uvd.metrics.touch) "Condividi" else "Mostra nella cartella", { openFailed = !s.showInFolder(item.filePath) }, w, icon = if (wide) UvdIcons.Folder else null)
+                    UvdButton(if (Uvd.metrics.touch) "Condividi" else "Mostra nella cartella", { folderFailed = !s.showInFolder(item.filePath) }, w, icon = if (wide) UvdIcons.Folder else null)
                     UvdButton("Rimuovi", { s.remove(item.id) }, w)
                 }
                 item.status == QueueStatus.BLOCKED -> {
@@ -358,7 +363,7 @@ private fun ItemRow(s: DownloadState, v: ItemView, wide: Boolean) {
                 Status(v)
                 if (item.status == QueueStatus.RUNNING && !v.conflict) UvdBar((item.percent / 100.0).toFloat(), "${v.phase.ifEmpty { "Scaricamento" }} ${item.percent.toInt()}%")
             }
-            if (wide) buttons(Modifier)
+            if (sideButtons) buttons(Modifier)
         }
         if (failed) Text(
             if (showDetail) "Nascondi dettagli" else "Mostra dettagli",
@@ -367,7 +372,8 @@ private fun ItemRow(s: DownloadState, v: ItemView, wide: Boolean) {
         if (failed && showDetail) Text(v.detail, color = c.mu, style = UvdType.secondary)
         if (v.note.isNotEmpty()) Text(v.note, Modifier.live(), color = c.er, style = UvdType.secondary)
         if (openFailed) Text("Non riesco ad aprire il file: forse è stato spostato o eliminato.", Modifier.live(), color = c.er, style = UvdType.secondary)
-        if (!wide) buttons(Modifier.fillMaxWidth())
+        if (folderFailed) Text("Non riesco ad aprire la cartella: forse è stata spostata o eliminata.", Modifier.live(), color = c.er, style = UvdType.secondary)
+        if (!sideButtons) buttons(Modifier.fillMaxWidth())
     }
 }
 

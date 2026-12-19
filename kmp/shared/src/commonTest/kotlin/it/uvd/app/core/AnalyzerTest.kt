@@ -45,6 +45,15 @@ class AnalyzerTest {
         assertEquals("bv*+ba/b", formats[0].formatId)
     }
 
+    @Test fun autoEstimateFollowsWhatTheSorterPicks() {
+        // same height: yt-dlp's -S prefers H.264 over the bigger AV1; taller still wins over codec
+        val f = parseFormats(RAW, true, durationSeconds = 100.0)
+        val h264 = f.first { it.formatId == "136+bestaudio[ext=m4a]/136+bestaudio" }
+        assertEquals(h264.filesize, f[0].filesize)
+        val tall = parseFormats(RAW + fmt("313", "webm", "vp9", "none", 2160, 4000), true, durationSeconds = 100.0)
+        assertEquals(tall.first { it.height == 2160 }.filesize, tall[0].filesize)
+    }
+
     @Test fun videoOnlyIsNotAudioExtraction() {
         assertTrue(of(FormatKind.VIDEO).isNotEmpty())
         assertTrue(of(FormatKind.VIDEO).all { it.isVideo })
@@ -183,7 +192,7 @@ class AnalyzerTest {
         assertEquals(audio, f.first { it.kind == FormatKind.AUDIO }.filesize)
         assertEquals(500L * 125 * 100, f.first { it.kind == FormatKind.MUXED }.filesize) // no audio added: it already has it
         assertEquals(1500L * 125 * 100 + audio, f.first { it.formatId.startsWith("398") }.filesize)
-        assertEquals(1500L * 125 * 100 + audio, f.first { it.kind == FormatKind.AUTO_BEST }.filesize)
+        assertEquals(1000L * 125 * 100 + audio, f.first { it.kind == FormatKind.AUTO_BEST }.filesize) // H.264 beats the bigger AV1 at the same height
         assertEquals(audio, f.first { it.kind == FormatKind.AUDIO_EXTRACT }.filesize)
         assertTrue(f.first { it.kind == FormatKind.AUTO_BEST }.displayName.contains("- circa "))
     }

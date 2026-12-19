@@ -2,6 +2,7 @@ package it.uvd.app.ui.history
 
 import java.awt.Desktop
 import java.io.File
+import java.util.concurrent.TimeUnit
 import java.util.logging.Logger
 
 class PlatformFileOpener : FileOpener {
@@ -15,7 +16,17 @@ class PlatformFileOpener : FileOpener {
     }
 
     override fun showInFolder(path: String): Boolean = attempt {
-        ProcessBuilder(showInFolderCommand(os, path) ?: return false).start(); true
+        // each command in turn; the first one that starts and exits fine wins (Linux: select the file, else open the folder)
+        showInFolderCommands(os, path).any { cmd ->
+            try {
+                val p = ProcessBuilder(cmd).start()
+                // shortcut: dbus-send answers in milliseconds, so the caller waits for it (max 2 s); upgrade when callers get an async API
+                if (cmd[0] != "dbus-send") true
+                else (p.waitFor(2, TimeUnit.SECONDS) && p.exitValue() == 0).also { if (!it) p.destroy() }
+            } catch (e: Exception) {
+                Logger.getLogger("FileOpener").warning("Cannot run ${cmd[0]}: $e"); false
+            }
+        }
     }
 
     private inline fun attempt(block: () -> Boolean) = try {
@@ -28,9 +39,16 @@ class PlatformFileOpener : FileOpener {
 /**
  * Windows: "/select," must be its own argument. Joined to a path with spaces, Java quotes the whole
  * "/select,C:\..." token, Explorer cannot parse it and opens Documents instead.
+ * Linux: the FileManager1 D-Bus call selects the file; xdg-open on the folder is the fallback.
  */
-internal fun showInFolderCommand(os: String, path: String): List<String>? = when {
-    "win" in os -> listOf("explorer", "/select,", path)
-    "mac" in os -> listOf("open", "-R", path)
-    else -> java.io.File(path).absoluteFile.parent?.let { listOf("xdg-open", it) }
+internal fun showInFolderCommands(os: String, path: String): List<List<String>> = when {
+    "win" in os -> listOf(listOf("explorer", "/select,", path))
+    "mac" in os -> listOf(listOf("open", "-R", path))
+    else -> buildList {
+        add(listOf(
+            "dbus-send", "--session", "--dest=org.freedesktop.FileManager1", "--type=method_call", "/org/freedesktop/FileManager1",
+            "org.freedesktop.FileManager1.ShowItems", "array:string:${java.net.URI("file", "", path, null).toASCIIString()}", "string:",
+        ))
+        path.substringBeforeLast('/', "").takeIf { it.isNotEmpty() }?.let { add(listOf("xdg-open", it)) }
+    }
 }
