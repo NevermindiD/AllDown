@@ -199,6 +199,81 @@ class DownloadStateTest {
         assertEquals(1, s.items.value.size); assertEquals("22", engine.requests[1].formatId)
     }
 
+    private fun DownloadState.failAttempt(n: Int, raw: String) {
+        until("attempt $n") { engine.requests.size == n }
+        engine.send(1, DownloadEvent.Failed(translateError(raw)))
+    }
+
+    private val tooMany = "ERROR: unable to download video data: HTTP Error 429: Too Many Requests"
+
+    @Test fun rateLimitWaits30Then60Then120AndShowsIt() {
+        engine.meta = META.copy(webpageUrl = "https://www.youtube.com/watch?v=abc")
+        val s = state().analyzed()
+        val waits = CopyOnWriteArrayList<Pair<Long, String>>()
+        s.pause = { secs -> waits += secs to s.item(0).info }
+        s.downloadSelected()
+        for (n in 1..3) s.failAttempt(n, tooMany)
+        s.failAttempt(4, tooMany) // the 4th failure ends the item
+        until("failed") { s.items.value.firstOrNull()?.item?.status == QueueStatus.FAILED }
+        assertEquals(
+            listOf(
+                30L to "YouTube chiede di rallentare: riprovo tra 30 secondi",
+                60L to "YouTube chiede di rallentare: riprovo tra 1 minuto",
+                120L to "YouTube chiede di rallentare: riprovo tra 2 minuti",
+            ), waits.toList(),
+        )
+        assertEquals(4, engine.requests.size)
+        assertEquals("", s.item(0).info)
+        assertTrue(s.item(0).item.message.contains("429"))
+    }
+
+    @Test fun rateLimitOnAnotherSiteSaysSito() {
+        val s = state().analyzed()
+        val texts = CopyOnWriteArrayList<String>()
+        s.pause = { texts += s.item(0).info }
+        s.downloadSelected(); s.failAttempt(1, tooMany)
+        until("wait") { texts.size == 1 }
+        assertEquals("Il sito chiede di rallentare: riprovo tra 30 secondi", texts[0])
+    }
+
+    @Test fun cancelDuringTheRateLimitWaitEndsTheItem() {
+        val s = state().analyzed()
+        val inWait = kotlinx.coroutines.CompletableDeferred<Unit>()
+        s.pause = { inWait.complete(Unit); kotlinx.coroutines.awaitCancellation() }
+        s.downloadSelected(); s.failAttempt(1, tooMany)
+        runBlocking { inWait.await() }
+        s.cancel(1)
+        until("cancelled") { s.items.value.firstOrNull()?.item?.status == QueueStatus.CANCELLED }
+        assertEquals(1, engine.requests.size)
+    }
+
+    @Test fun subtitleOnlyFailureRelaunchesOnceWithoutSubtitles() {
+        engine.meta = META.copy(subtitleLangs = listOf("it"))
+        val s = state().analyzed()
+        s.setSubPref("it")
+        s.pause = { error("a subtitle failure must not wait") }
+        s.downloadSelected()
+        until("first") { engine.requests.size == 1 }
+        assertEquals("it", engine.requests[0].options.subLang)
+        s.failAttempt(1, "ERROR: Unable to download video subtitles for 'it': HTTP Error 429: Too Many Requests")
+        until("second") { engine.requests.size == 2 }
+        assertEquals(null, engine.requests[1].options.subLang)
+        engine.send(1, DownloadEvent.Done("/videos/a.mp4"))
+        until("done") { s.items.value.firstOrNull()?.item?.status == QueueStatus.DONE }
+        assertEquals("Scaricato senza sottotitoli: YouTube li ha bloccati, riprova più tardi se ti servono", s.item(0).info)
+        assertEquals(1, history().size)
+    }
+
+    @Test fun videoErrorIsUnchangedAndTheSubtitleRelaunchHappensOnlyOnce() {
+        engine.meta = META.copy(subtitleLangs = listOf("it"))
+        val s = state().analyzed(); s.setSubPref("it")
+        s.pause = { error("no wait expected") }
+        s.downloadSelected()
+        s.failAttempt(1, "ERROR: Private video")
+        until("failed") { s.items.value.firstOrNull()?.item?.status == QueueStatus.FAILED }
+        assertEquals(1, engine.requests.size); assertEquals("", s.item(0).info)
+    }
+
     @Test fun cancelRunningDownload() {
         val s = state().analyzed(); s.downloadSelected(); until { engine.channels.containsKey(1) }
         s.cancel(1)

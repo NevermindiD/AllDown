@@ -361,6 +361,7 @@ private fun ItemRow(s: DownloadState, v: ItemView, wide: Boolean) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(item.title, color = c.tx, style = UvdType.itemTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Status(v)
+                if (v.info.isNotEmpty()) Text(v.info, Modifier.live(), color = c.mu, style = UvdType.secondary)
                 if (item.status == QueueStatus.RUNNING && !v.conflict) UvdBar((item.percent / 100.0).toFloat(), "${v.phase.ifEmpty { "Scaricamento" }} ${item.percent.toInt()}%")
             }
             if (sideButtons) buttons(Modifier)
