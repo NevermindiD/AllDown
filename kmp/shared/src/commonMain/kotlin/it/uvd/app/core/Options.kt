@@ -17,6 +17,8 @@ val SPEED_LIMITS = listOf(1, 2, 5, 10)
 data class DownloadOptions(
     val subLang: String? = null,
     val embedInfo: Boolean = true,
+    /** False after yt-dlp refused the cover's file extension: metadata is still embedded. */
+    val embedThumbnail: Boolean = true,
     val audioFormat: AudioFormat = AudioFormat.MP3,
     val startSec: Long? = null,
     val endSec: Long? = null,
@@ -60,7 +62,7 @@ fun ytDlpFormatArgs(kind: FormatKind, formatId: String, o: DownloadOptions = Dow
         add("--embed-metadata")
         // video: no upload date inside the file, or galleries file it under that year (e.g. 2005) instead of the download day
         if (!audioOnly) { add("--parse-metadata"); add(":(?P<meta_date>)") }
-        if (ext in THUMB_CONTAINERS) add("--embed-thumbnail")
+        if (o.embedThumbnail && ext in THUMB_CONTAINERS) add("--embed-thumbnail")
     }
     if (o.hasSection) {
         add("--download-sections"); add("*${o.startSec ?: 0}-${o.endSec ?: "inf"}"); add("--force-keyframes-at-cuts")

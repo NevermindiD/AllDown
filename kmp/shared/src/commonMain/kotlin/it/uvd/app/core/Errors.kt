@@ -8,6 +8,8 @@ data class UserError(
     val subtitleOnly: Boolean = false,
     /** The site says "too many requests" about the video itself: waiting before a new try helps. */
     val rateLimited: Boolean = false,
+    /** yt-dlp refused an unusual file extension (see [isUnsafeExtensionError]): the cover is the usual culprit, so try without it. */
+    val unsafeExtension: Boolean = false,
 )
 
 private class Rule(val message: String, val any: List<String> = emptyList(), val all: List<String> = emptyList()) {
@@ -119,6 +121,10 @@ private val RULES = listOf(
         "Spazio sul disco insufficiente. Libera spazio o scegli un'altra cartella e riprova.",
         any = listOf("no space left on device", "not enough space"),
     ),
+    Rule(
+        "Il sito manda un file con un'estensione strana: per sicurezza non lo salvo. Prova un'altra qualità.",
+        all = listOf("extracted extension", "unusual"),
+    ),
     // last: a bad file name is only the cause when nothing more specific matched
     Rule(
         "Non riesco a creare il file: il nome non va bene per questo sistema. Riprova; se succede ancora apri «Mostra dettagli».",
@@ -133,7 +139,7 @@ fun translateError(raw: String): UserError {
     val detail = redactText(raw.replace("ERROR: ", "").split("; please report")[0].trim())
     val rule = RULES.firstOrNull { it.matches(lower) }
     val subOnly = isSubtitleOnlyError(raw)
-    return UserError(rule?.message ?: FALLBACK, detail, subOnly, !subOnly && isRateLimitError(raw))
+    return UserError(rule?.message ?: FALLBACK, detail, subOnly, !subOnly && isRateLimitError(raw), isUnsafeExtensionError(raw))
 }
 
 /** True when every "ERROR" line of yt-dlp's stderr is about subtitles (and there is at least one). */
@@ -141,6 +147,9 @@ fun isSubtitleOnlyError(raw: String): Boolean {
     val errors = raw.lowercase().lines().map { it.trim() }.filter { it.startsWith("error") }
     return errors.isNotEmpty() && errors.all { "subtitle" in it }
 }
+
+/** yt-dlp skipped a file because its extension (e.g. from a thumbnail URL ending in ".v1626879180") looks unsafe. */
+fun isUnsafeExtensionError(raw: String): Boolean = raw.lowercase().let { "extracted extension" in it && "unusual" in it }
 
 /** HTTP 429 / "Too Many Requests" anywhere in [raw]; callers exclude the subtitle-only case with [isSubtitleOnlyError]. */
 fun isRateLimitError(raw: String): Boolean = raw.lowercase().let { "http error 429" in it || "too many requests" in it }
@@ -153,6 +162,8 @@ fun rateLimitWaitText(youtube: Boolean, seconds: Int): String {
     val t = if (seconds < 60) "$seconds secondi" else if (seconds == 60) "1 minuto" else "${seconds / 60} minuti"
     return (if (youtube) "YouTube chiede di rallentare" else "Il sito chiede di rallentare") + ": riprovo tra $t"
 }
+
+const val MSG_NO_THUMBNAIL = "Scaricato senza copertina: il sito la manda in un formato non sicuro."
 
 const val MSG_NO_SUBTITLES = "Scaricato senza sottotitoli: YouTube li ha bloccati, riprova più tardi se ti servono"
 

@@ -31,6 +31,7 @@ import it.uvd.app.core.MSG_HISTORY_FAILED
 import it.uvd.app.core.MSG_NO_SPACE
 import it.uvd.app.core.MSG_NON_VIDEO
 import it.uvd.app.core.MSG_NO_SUBTITLES
+import it.uvd.app.core.MSG_NO_THUMBNAIL
 import it.uvd.app.core.RATE_LIMIT_WAITS_SECONDS
 import it.uvd.app.core.rateLimitWaitText
 import it.uvd.app.core.QueueItem
@@ -637,6 +638,7 @@ class DownloadState(
             var terminal = false
             var rateWaits = 0
             var noSubs = false
+            var noThumb = false
             val began = timeSource.markNow()
             while (true) {
                 var waitSeconds: Int? = null // set when the failure is handled by a new try instead of ending the item
@@ -649,11 +651,12 @@ class DownloadState(
                         DownloadEvent.Merging -> { x.phase = "Unione…"; x.speed = null; x.eta = null }
                         is DownloadEvent.Done -> {
                             terminal = true
-                            x.info = if (noSubs) MSG_NO_SUBTITLES else ""
+                            x.info = listOfNotNull(MSG_NO_SUBTITLES.takeIf { noSubs }, MSG_NO_THUMBNAIL.takeIf { noThumb }).joinToString(". ")
                             done(id, x, e.path, item, began.elapsedNow().inWholeMilliseconds / 1000.0)
                         }
                         is DownloadEvent.Failed -> when {
                             e.error.subtitleOnly && req.options.subLang != null -> { noSubs = true; waitSeconds = 0 }
+                            e.error.unsafeExtension && req.options.embedInfo && req.options.embedThumbnail -> { noThumb = true; waitSeconds = 0 }
                             e.error.rateLimited && rateWaits < RATE_LIMIT_WAITS_SECONDS.size -> waitSeconds = RATE_LIMIT_WAITS_SECONDS[rateWaits++]
                             else -> { terminal = true; fail(id, x, e.error) }
                         }
@@ -662,8 +665,9 @@ class DownloadState(
                     publish()
                 }
                 val secs = waitSeconds ?: break
-                if (secs == 0) req = req.copy(options = req.options.copy(subLang = null)) // subtitles only failed: same download without them
-                else {
+                if (secs == 0) { // an optional extra failed: same download without it, at once
+                    req = req.copy(options = req.options.copy(subLang = if (noSubs) null else req.options.subLang, embedThumbnail = req.options.embedThumbnail && !noThumb))
+                } else {
                     x.speed = null; x.eta = null
                     x.info = rateLimitWaitText(detectPlatform(item.url) == "YouTube", secs)
                     publish()

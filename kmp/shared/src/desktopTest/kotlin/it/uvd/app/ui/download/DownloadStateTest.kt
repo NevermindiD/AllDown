@@ -31,6 +31,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -272,6 +273,33 @@ class DownloadStateTest {
         s.failAttempt(1, "ERROR: Private video")
         until("failed") { s.items.value.firstOrNull()?.item?.status == QueueStatus.FAILED }
         assertEquals(1, engine.requests.size); assertEquals("", s.item(0).info)
+    }
+
+    private val unsafeExt = "ERROR: The extracted extension ('v1626879180') is unusual and will be skipped for safety reasons."
+
+    @Test fun unsafeExtensionRelaunchesOnceWithoutCover() {
+        val s = state().analyzed()
+        s.pause = { error("must not wait") }
+        s.downloadSelected()
+        until("first") { engine.requests.size == 1 }
+        assertTrue(engine.requests[0].options.embedThumbnail)
+        s.failAttempt(1, unsafeExt)
+        until("second") { engine.requests.size == 2 }
+        assertFalse(engine.requests[1].options.embedThumbnail)
+        engine.send(1, DownloadEvent.Done("/videos/a.mp4"))
+        until("done") { s.items.value.firstOrNull()?.item?.status == QueueStatus.DONE }
+        assertEquals("Scaricato senza copertina: il sito la manda in un formato non sicuro.", s.item(0).info)
+    }
+
+    @Test fun unsafeExtensionFailingAgainEndsWithTheMessage() {
+        val s = state().analyzed()
+        s.downloadSelected()
+        s.failAttempt(1, unsafeExt)
+        until("second") { engine.requests.size == 2 }
+        s.failAttempt(2, unsafeExt)
+        until("failed") { s.items.value.firstOrNull()?.item?.status == QueueStatus.FAILED }
+        assertEquals(2, engine.requests.size)
+        assertTrue(s.item(0).item.message.contains("estensione strana"))
     }
 
     @Test fun cancelRunningDownload() {

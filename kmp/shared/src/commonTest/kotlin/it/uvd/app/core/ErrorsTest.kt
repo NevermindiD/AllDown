@@ -80,6 +80,16 @@ class ErrorsTest {
         assertFalse(isSubtitleOnlyError(""))
     }
 
+    @Test fun unsafeExtensionIsTold() {
+        val raw = "ERROR: The extracted extension ('v1626879180') is unusual and will be skipped for safety reasons. " +
+            "If you believe this is an error, please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q="
+        assertTrue(isUnsafeExtensionError(raw))
+        assertFalse(isUnsafeExtensionError("ERROR: HTTP Error 403: Forbidden"))
+        val e = translateError(raw)
+        assertTrue(e.unsafeExtension); assertFalse(e.subtitleOnly)
+        assertEquals("Il sito manda un file con un'estensione strana: per sicurezza non lo salvo. Prova un'altra qualità.", e.message)
+    }
+
     @Test fun rateLimitIsFlaggedOnlyForTheVideo() {
         assertTrue(translateError("ERROR: unable to download video data: HTTP Error 429: Too Many Requests").rateLimited)
         assertFalse(translateError("ERROR: HTTP Error 403: Forbidden").rateLimited)
