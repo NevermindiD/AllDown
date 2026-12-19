@@ -2,8 +2,11 @@
 Aggiornato: 2026-12-19 sera (Linux) · Stato: **AllDown 1.0.13** completa su GitHub e «Latest» (`.msi`, due `.apk`, `.deb`). La `v1.0.12` resta pre-release senza `.deb` (non va completata). PC Windows, PC Linux e telefono di prova: 1.0.13.
 
 ## Next session
-- **Ovunque:** elencare «Da fare» e far scegliere (nuove voci: faccine nei nomi con «Scegli file» su Linux, note sui cookie, peso e qualità delle GIF).
-- **Sul PC Windows:** elencare «Da fare» e far scegliere. In cima: «Mostra nella cartella» che non evidenzia il file su Windows (per tutti i file).
+- Il 2026-12-19 sera l'utente non ha scelto nulla: si riprende il giorno dopo. Primo messaggio: elencare «Da fare» e far scegliere.
+- **Consigliate, fattibili dal PC Linux:** faccine nei nomi con «Scegli file» (`NativeFileDialog.kt`) e peso/qualità delle GIF (`Ffmpeg.kt`: oggi senza `palettegen`/`paletteuse`). Misure già prese: video di prova da 49 KB → GIF 613 KB; video vero da 931 KB (13 s, 1280×720) → GIF 189 KB, contro 4.7 MB previsti: anche la stima del peso è da rivedere.
+- Non provato dal vivo sulla 1.0.13 Linux: messaggio per un link TikTok che chiede l'accesso (serve un link).
+- Copia di lavoro su Linux: `~/AllDown`. La cartella sul disco di Windows vista da Linux mostra tutti i file come modificati, ma sono solo gli a capo: non fare commit da lì.
+- **Sul PC Windows:** «Mostra nella cartella» che non evidenzia il file (per tutti i file).
 
 ## Prove su Linux senza installare nulla (2026-12-19)
 - `isolate.sh --xvfb` non va (manca `xvfb-run`): `apt-get download` di `xvfb xdotool libxdo3 openbox libobrender32 libobt2 libimlib2t64 xclip`, `dpkg-deb -x` in una cartella temporanea, `LD_LIBRARY_PATH` su quella.
