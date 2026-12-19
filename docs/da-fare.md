@@ -5,7 +5,6 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] PC, Convertitore: la finestra per scegliere i file («Scegli i file da convertire») è ancora quella di Java, non quella di Windows (`java.awt.FileDialog`, stile classico, scelta dall'utente per la 1.0.9). Vista nelle prove automatiche del 2026-12-19. Usare la stessa finestra di sistema anche qui, con la scelta di più file; controllare anche su Linux.
 - [ ] DA VALUTARE (idea, 2026-12-19): telefono, accesso ai siti dentro l'app. Android non lascia leggere l'accesso salvato nei browser o nelle app (es. X), quindi i post che chiedono l'accesso sul telefono falliscono; oggi l'unica via è un file cookies.txt preparato sul PC. Idea: una pagina in AllDown (WebView) dove l'utente fa l'accesso al sito una volta e l'app usa quell'accesso per yt-dlp. Da valutare prima di farla: sicurezza (dove si salvano i cookie, mai nei registri né in cronologia), regole di `CLAUDE.md` (niente aggiramento di protezioni: è l'accesso dell'utente), siti che bloccano gli accessi da WebView, quanto lavoro serve.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
@@ -14,6 +13,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-20 · PC, Convertitore: controllato, la finestra per scegliere i file è già quella di Windows (stile classico, più file insieme) come nel resto dell'app; nella prova automatica era stata scambiata per quella di Java. Resta di Java solo la scelta di una cartella, come deciso.
 - 2026-12-19 · Le GIF convertite sul telefono ora vanno nella cartella Immagini (Immagini/AllDown) e si aprono come immagini, non più come video. Da provare dal vivo con una GIF corta e una lunga.
 - 2026-12-19 · Telefono: il nome del file scaricato ora si legge da un file e non dal testo di yt-dlp, come sul PC (titoli con simboli ed emoji); se il file non si trova compare il messaggio chiaro con i dettagli, e «Mostra dettagli» non resta più vuoto (anche nel convertitore). Da provare dal vivo, in verticale e in orizzontale.
 - 2026-12-19 · Registro: quando un'analisi (o il caricamento di una pagina di playlist) fallisce, il motivo viene scritto nel registro su una riga, ripulito da cookie e dati personali. PC e telefono. Da provare dal vivo.
