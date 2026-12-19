@@ -13,6 +13,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-20 · PC, Convertitore: i file convertiti (GIF comprese) ora finiscono nella stessa cartella dei download (quella di Scarica, di solito Video/AllDown) invece che accanto al file originale; la cartella scelta con «Sfoglia» vale ancora e viene ricordata, e sotto «Salva in» si vede dove vanno. Sulle righe «Convertito» c'è il nuovo pulsante «Mostra nella cartella» (sul telefono «Condividi»). Il telefono non cambia. Da provare dal vivo.
 - 2026-12-20 · PC, Convertitore: controllato, la finestra per scegliere i file è già quella di Windows (stile classico, più file insieme) come nel resto dell'app; nella prova automatica era stata scambiata per quella di Java. Resta di Java solo la scelta di una cartella, come deciso.
 - 2026-12-19 · Le GIF convertite sul telefono ora vanno nella cartella Immagini (Immagini/AllDown) e si aprono come immagini, non più come video. Da provare dal vivo con una GIF corta e una lunga.
 - 2026-12-19 · Telefono: il nome del file scaricato ora si legge da un file e non dal testo di yt-dlp, come sul PC (titoli con simboli ed emoji); se il file non si trova compare il messaggio chiaro con i dettagli, e «Mostra dettagli» non resta più vuoto (anche nel convertitore). Da provare dal vivo, in verticale e in orizzontale.

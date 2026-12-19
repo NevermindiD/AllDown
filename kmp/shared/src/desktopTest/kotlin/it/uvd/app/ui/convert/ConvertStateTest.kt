@@ -54,8 +54,11 @@ internal class FakeConverter : MediaConverter {
 
 internal class FakeConvertHost(
     var ffmpeg: Boolean = true, val info: MediaInfo? = VIDEO_INFO,
-    val picked: List<String> = emptyList(), val infoByName: Map<String, MediaInfo?> = emptyMap(),
+    val picked: List<String> = emptyList(), val infoByName: Map<String, MediaInfo?> = emptyMap(), val defDir: String = "",
 ) : ConvertHost {
+    val made = mutableListOf<String>()
+    override fun defaultDir() = defDir
+    override fun mkdirs(path: String) { made.add(path); File(path).mkdirs() }
     override fun ffmpegAvailable() = ffmpeg
     override suspend fun pickFiles(): List<String> = picked
     override suspend fun pickFolder(current: String): String? = null
@@ -73,7 +76,8 @@ private class FakeOpener : FileOpener {
     val opened = mutableListOf<String>()
     override fun exists(path: String) = File(path).exists()
     override fun open(path: String) = opened.add(path)
-    override fun showInFolder(path: String) = false
+    val shown = mutableListOf<String>()
+    override fun showInFolder(path: String) = shown.add(path) && File(path).exists()
 }
 
 @OptIn(ExperimentalTestApi::class)
@@ -209,6 +213,50 @@ class ConvertStateTest {
         s.setDir(other)
         until("saved") { runBlocking { AppSettings(db.settings()).converterDir() } == other }
         assertEquals(other, s.dir.value)
+    }
+
+    @Test fun defaultFolderIsTheDownloadFolder() {
+        val dl = File(dir, "dl").absolutePath
+        val s = state(FakeConvertHost(defDir = dl)); ready(s)
+        until("default") { s.dir.value == dl }
+        s.setMode(ConvMode.Audio); s.setFormat("mp3"); s.convert()
+        until("request") { converter.requests.size == 1 }
+        assertEquals(File(dl, "ragu.mp3").absolutePath, File(converter.requests.single().outputPath).absolutePath)
+    }
+
+    @Test fun savedDownloadFolderBeatsTheHostDefault() {
+        val saved = File(dir, "saved").absolutePath
+        runBlocking { AppSettings(db.settings()).setDownloadDir(saved) }
+        val s = state(FakeConvertHost(defDir = File(dir, "dl").absolutePath)); ready(s)
+        until("saved default") { s.dir.value == saved }
+    }
+
+    @Test fun chosenFolderBeatsTheDownloadFolder() {
+        val dl = File(dir, "dl").absolutePath; val other = File(dir, "other").absolutePath
+        val s = state(FakeConvertHost(defDir = dl)); ready(s)
+        s.setDir(other); until("chosen") { s.dir.value == other }
+        s.convert(); until("request") { converter.requests.size == 1 }
+        assertEquals(File(other, "ragu.mp4").absolutePath, File(converter.requests.single().outputPath).absolutePath)
+    }
+
+    @Test fun convertedRuleStillAppliesInTheDownloadFolder() {
+        val s = state(FakeConvertHost(defDir = dir.absolutePath)); ready(s)
+        until("default") { s.dir.value == dir.absolutePath }
+        s.convert(); until("request") { converter.requests.size == 1 }
+        assertEquals(out("ragu_converted.mp4"), converter.requests.single().outputPath)
+    }
+
+    @Test fun showInFolderUsesTheOutputPath() {
+        val s = state(); ready(s)
+        s.setMode(ConvMode.Audio); s.setFormat("mp3"); s.convert()
+        until("request") { converter.requests.size == 1 }
+        File(out("ragu.mp3")).writeText("x")
+        converter.send(1, ConvertEvent.Done(out("ragu.mp3")))
+        until("done") { s.items.value.single().status == ConvStatus.Done }
+        s.showInFolder(s.items.value.single())
+        assertEquals(listOf(out("ragu.mp3")), opener.shown); assertNull(s.rowMessage.value)
+        File(out("ragu.mp3")).delete(); s.showInFolder(s.items.value.single())
+        assertEquals(MSG_FOLDER_FAILED, s.rowMessage.value?.second)
     }
 
     @Test fun qualityOnlyWhereTheCommandUsesIt() {

@@ -40,6 +40,7 @@ const val MSG_SKIP_NO_AUDIO = "Questo video non ha audio: saltato."
 const val MSG_SAME_FORMAT = "Il file è già in questo formato: la conversione serve solo a cambiare qualità o dimensione."
 const val MSG_NO_STREAMS = "Questo file non contiene né video né audio."
 const val MSG_CONV_HISTORY_FAILED = "Non riesco a salvare nella cronologia: la conversione è comunque fatta."
+const val MSG_FOLDER_FAILED = "Non riesco ad aprire la cartella: forse è stata spostata o eliminata."
 const val MSG_OPEN_FAILED = "Non riesco ad aprire il file: forse è stato spostato o eliminato."
 
 /** What the chosen file contains. Null width/height/duration = unknown. */
@@ -68,6 +69,10 @@ interface ConvertHost {
     fun fileSize(path: String): Long
     fun delete(path: String)
     fun warn(message: String) {}
+    /** The folder converted files go to when the user chose none (desktop: the download folder); empty = next to the source (phone: gallery). */
+    fun defaultDir(): String = ""
+    /** Creates the destination folder if missing; called off the UI thread. */
+    fun mkdirs(path: String) {}
 }
 
 enum class ConvMode { Video, Audio }
@@ -191,6 +196,7 @@ class ConvertState(
     val extraFiles = MutableStateFlow<List<Probe.Ready>>(emptyList())
     val extrasNote = MutableStateFlow<String?>(null)
     private val dirOverride = MutableStateFlow<String?>(null)
+    private val defaultFolder = MutableStateFlow("")
     val ffmpegMissing = MutableStateFlow(!host.ffmpegAvailable())
     val items = MutableStateFlow<List<ConvItem>>(emptyList())
     /** Counts "Converti" requests from the Cronologia, so the shell can switch to this tab. */
@@ -198,8 +204,8 @@ class ConvertState(
     /** Inline message under one row (id to text). */
     val rowMessage = MutableStateFlow<Pair<Int, String>?>(null)
 
-    /** The folder shown in "Salva in": the remembered one, else the folder of the source file. */
-    val dir: StateFlow<String> = combine(file, dirOverride) { f, o -> o ?: folderOf(f) }.stateIn(scope, SharingStarted.Eagerly, "")
+    /** The folder shown in "Salva in": the chosen one, else the download folder, else the folder of the source file. */
+    val dir: StateFlow<String> = combine(file, dirOverride, defaultFolder) { f, o, d -> o ?: d.ifEmpty { folderOf(f) } }.stateIn(scope, SharingStarted.Eagerly, "")
 
     private val formatFlow get() = if (mode.value == ConvMode.Video) formatVideo else formatAudio
     val format get() = formatFlow.value
@@ -221,6 +227,7 @@ class ConvertState(
 
     init {
         scope.launch {
+            loadDefaultFolder()
             speedVideo.value = settings.speedConvertVideo(); speedAudio.value = settings.speedConvertAudio()
             settings.converterDir()?.let { dirOverride.value = it }
             settings.converterMode()?.let { m -> ConvMode.entries.firstOrNull { it.name.lowercase() == m }?.let { mode.value = it } }
@@ -232,7 +239,13 @@ class ConvertState(
     }
 
     /** Called when the screen appears: FFmpeg may have been installed meanwhile by the Scarica tab. */
-    fun refresh() { ffmpegMissing.value = !host.ffmpegAvailable() }
+    fun refresh() { ffmpegMissing.value = !host.ffmpegAvailable(); scope.launch { loadDefaultFolder() } }
+
+    /** Same folder as the Scarica tab (its saved setting, else the host default); the user may have changed it meanwhile. */
+    private suspend fun loadDefaultFolder() {
+        val d = host.defaultDir()
+        defaultFolder.value = if (d.isEmpty()) "" else settings.downloadDir() ?: d
+    }
 
     /** Cronologia "Converti": this file, ready to convert. */
     fun preselect(path: String) { setFile(path); openTick.value += 1 }
@@ -297,9 +310,11 @@ class ConvertState(
     fun setQuality(q: String) { quality.value = q; save { settings.setConverterVideoQuality(q) } }
     fun setRemoveAudio(v: Boolean) { removeAudio.value = v }
 
-    /** Remembered only when it differs from the source file's folder. */
+    /** Remembered only when it differs from the default folder. */
+    private fun dir0() = defaultFolder.value.ifEmpty { folderOf(file.value) }
+
     fun setDir(v: String) {
-        val d = v.trim().takeIf { it.isNotEmpty() && it != folderOf(file.value) }
+        val d = v.trim().takeIf { it.isNotEmpty() && it != dir0() }
         dirOverride.value = d
         save { settings.setConverterDir(d) }
     }
@@ -360,6 +375,9 @@ class ConvertState(
     private fun start(req: ConvertRequest) {
         val id = req.id
         jobs[id] = scope.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try { host.mkdirs(folderOf(req.outputPath)) } catch (e: Exception) { host.warn("cannot create folder ${e::class.simpleName}: ${e.message}") }
+            }
             val started = timeSource.markNow()
             val summary = sources.getValue(id)
             hist(id) {
@@ -465,6 +483,10 @@ class ConvertState(
 
     fun open(item: ConvItem) {
         rowMessage.value = if (opener.exists(item.output) && opener.open(item.output)) null else item.id to MSG_OPEN_FAILED
+    }
+
+    fun showInFolder(item: ConvItem) {
+        rowMessage.value = if (opener.exists(item.output) && opener.showInFolder(item.output)) null else item.id to MSG_FOLDER_FAILED
     }
 
     fun remove(id: Int) { items.update { l -> l.filter { it.id != id } } }

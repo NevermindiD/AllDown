@@ -48,6 +48,8 @@ class DesktopConvertHost(private val files: EngineFiles, private val ffmpeg: Lis
         }
     }
 
+    override fun defaultDir() = File(System.getProperty("user.home"), "Videos/AllDown").path
+    override fun mkdirs(path: String) { File(path).mkdirs() }
     override fun isFile(path: String) = File(path).isFile
     override fun exists(path: String) = File(path).exists()
     override fun fileSize(path: String) = File(path).length()

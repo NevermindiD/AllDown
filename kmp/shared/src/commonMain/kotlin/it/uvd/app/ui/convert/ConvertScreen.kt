@@ -247,7 +247,8 @@ private fun ConvRow(s: ConvertState, v: ConvItem, wide: Boolean) {
                 }
                 ConvStatus.Running -> UvdButton("Annulla", { s.cancel(v.id) }, w)
                 ConvStatus.Done -> {
-                    UvdButton("Apri", { s.open(v) }, w, icon = UvdIcons.Open)
+                    UvdButton("Apri", { s.open(v) }, w, icon = if (wide) UvdIcons.Open else null)
+                    UvdButton(if (Uvd.metrics.touch) "Condividi" else "Mostra nella cartella", { s.showInFolder(v) }, w, icon = if (wide) UvdIcons.Folder else null)
                     UvdButton("Rimuovi", { s.remove(v.id) }, w)
                 }
                 else -> UvdButton("Rimuovi", { s.remove(v.id) }, w)
