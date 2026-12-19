@@ -11,6 +11,7 @@ import it.uvd.app.core.PlaylistEntry
 import it.uvd.app.core.PlaylistException
 import it.uvd.app.core.UserError
 import it.uvd.app.core.analyzeJson
+import it.uvd.app.core.failureReason
 import it.uvd.app.core.fileSafeId
 import it.uvd.app.core.isPartialDownload
 import it.uvd.app.core.parsePlaylistPage
@@ -65,13 +66,13 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
             throw e
         }
 
-    private fun failure(e: Exception) = translateError(e.message ?: e.toString())
+    private fun failure(e: Exception) = translateError((e.message ?: "").ifBlank { e.toString() })
 
     override suspend fun analyze(url: String, auth: AuthOptions?): AnalysisResult {
         Log.i("UVD", "analyze ${redactText(url)}")
         val r = try {
             capture(listOf("-J", "--flat-playlist", "--playlist-items", "1-$MAX_PLAYLIST_SHOWN") + commonArgs(auth) + url)
-        } catch (e: YoutubeDLException) { throw EngineException(failure(e)) }
+        } catch (e: YoutubeDLException) { Log.w("UVD", "analyze failed: ${failureReason(e.message ?: "")}"); throw EngineException(failure(e)) }
         val meta = try {
             analyzeJson(r.out, url, ffmpegAvailable = true, knownSizes = headSizes(unsizedLinks(r.out)))
         } catch (e: PlaylistException) {
@@ -114,7 +115,7 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
     override suspend fun playlistPage(url: String, start: Int, auth: AuthOptions?): List<PlaylistEntry> {
         val r = try {
             capture(listOf("-J", "--flat-playlist", "--playlist-items", "$start-${start + MAX_PLAYLIST_SHOWN - 1}") + commonArgs(auth) + url)
-        } catch (e: YoutubeDLException) { throw EngineException(failure(e)) }
+        } catch (e: YoutubeDLException) { Log.w("UVD", "playlist page failed: ${failureReason(e.message ?: "")}"); throw EngineException(failure(e)) }
         return parsePlaylistPage(r.out)
     }
 
@@ -122,10 +123,12 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
         val dir = File(request.outputDir).apply { mkdirs() }
         val base = sanitizeFileName(request.title, titleBudget(dir.path, false)) + " [${fileSafeId(request.videoId)}]" + request.nameSuffix
         val template = "${dir.path}/$base".replace("%", "%%") + ".%(ext)s"
+        // the final path comes from a file (UTF-8), not from stdout, which can lose symbols and emoji
+        val pathFile = withContext(Dispatchers.IO) { File.createTempFile("uvd-path-", ".txt", ctx.cacheDir) }
         val args = buildList {
             addAll(commonArgs(request.auth))
             addAll(ytDlpFormatArgs(request.kind, request.formatId, request.options, request.sourceExt))
-            addAll(listOf("--newline", "--progress", "--print", "after_move:filepath", "-o", template))
+            addAll(listOf("--newline", "--progress", "--print-to-file", "after_move:filepath", pathFile.path.replace("%", "%%"), "-o", template))
             addAll(listOf("--retries", "30", "--retry-sleep", "exp=1:8")) // same as the PC: YouTube sometimes sends truncated pieces many times in a row
             add(if (request.overwrite) "--force-overwrites" else "--no-overwrites")
             add(request.url)
@@ -137,10 +140,21 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
         Log.i("UVD", "download ${request.id} ${redactText(request.url)}")
         try {
             val r = capture(args, { line -> lines.map(line)?.let { trySend(it) } }, id)
-            val done = r.out.lines().map { it.trim() }.lastOrNull { it.isNotEmpty() && File(it).isFile }
-                ?: dir.listFiles().orEmpty().filter { it.name.startsWith("$base.") && !isPartialDownload(it.name, fileSafeId(request.videoId)) }.maxByOrNull { it.lastModified() }?.path
+            val received = withContext(Dispatchers.IO) { lastPathLine(pathFile) }
+            val done = received?.takeIf { File(it).isFile }
             if (done != null) send(DownloadEvent.Done(done))
-            else send(DownloadEvent.Failed(translateError(r.err)))
+            else {
+                Log.w("UVD", "download ${request.id} failed, exit ${r.exitCode}, final path missing")
+                val detail = buildString {
+                    append("yt-dlp ha finito senza errori (codice ${r.exitCode}), ma non ha indicato un file esistente.\n")
+                    append("Percorso ricevuto: ${received ?: "nessuno"}\nCartella: ${dir.path}")
+                    if (r.err.isNotBlank()) append("\n${r.err.trim()}")
+                }
+                send(DownloadEvent.Failed(UserError(
+                    "Il download sembra finito, ma non trovo il file scaricato. Guarda nella cartella dei download; se non c'è, riprova.",
+                    redactText(detail),
+                )))
+            }
         } catch (e: CancellationException) {
             withContext(NonCancellable) { cleanPartials() }
             throw e
@@ -151,6 +165,8 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
             else { Log.w("UVD", "download ${request.id} failed"); send(DownloadEvent.Failed(failure(e))) }
         } catch (e: InterruptedException) {
             cleanPartials(); send(DownloadEvent.Cancelled)
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { pathFile.delete() }
         }
     }
 
@@ -172,3 +188,7 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
         }
     }
 }
+
+/** Last non-blank line of the file yt-dlp appended the final path to (whether or not it exists). */
+private fun lastPathLine(file: File): String? =
+    try { file.readLines(Charsets.UTF_8).lastOrNull { it.isNotBlank() }?.trim() } catch (e: java.io.IOException) { null }

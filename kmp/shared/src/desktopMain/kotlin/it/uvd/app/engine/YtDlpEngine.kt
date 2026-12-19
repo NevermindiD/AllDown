@@ -16,6 +16,7 @@ import it.uvd.app.core.redactText
 import it.uvd.app.core.sanitizeFileName
 import it.uvd.app.core.unsizedLinks
 import it.uvd.app.core.titleBudget
+import it.uvd.app.core.failureReason
 import it.uvd.app.core.translateError
 import it.uvd.app.core.ytDlpFormatArgs
 import kotlinx.coroutines.CancellationException
@@ -88,7 +89,7 @@ class YtDlpEngine(
         log.info("analyze ${redactText(url)}")
         // --flat-playlist: a playlist is listed without opening every video (no effect on a single video)
         val r = capture(listOf("-J", "--flat-playlist", "--playlist-items", "1-$MAX_PLAYLIST_SHOWN") + commonArgs(auth) + url)
-        if (r.exit != 0) throw EngineException(translateError(r.err))
+        if (r.exit != 0) { log.warning("analyze failed, exit ${r.exit}: ${failureReason(r.err)}"); throw EngineException(translateError(r.err, r.exit)) }
         val meta = try {
             analyzeJson(r.out, url, ffmpegAvailable = Files.exists(files.ffmpeg), knownSizes = headSizes(unsizedLinks(r.out)))
         } catch (e: PlaylistException) {
@@ -130,7 +131,7 @@ class YtDlpEngine(
     override suspend fun playlistPage(url: String, start: Int, auth: AuthOptions?): List<PlaylistEntry> {
         log.info("playlist page $start ${redactText(url)}")
         val r = capture(listOf("-J", "--flat-playlist", "--playlist-items", "$start-${start + MAX_PLAYLIST_SHOWN - 1}") + commonArgs(auth) + url)
-        if (r.exit != 0) throw EngineException(translateError(r.err))
+        if (r.exit != 0) { log.warning("playlist page failed, exit ${r.exit}: ${failureReason(r.err)}"); throw EngineException(translateError(r.err, r.exit)) }
         return parsePlaylistPage(r.out)
     }
 

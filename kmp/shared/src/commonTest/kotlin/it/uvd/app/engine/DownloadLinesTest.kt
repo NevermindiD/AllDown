@@ -24,6 +24,12 @@ class DownloadLinesTest {
         assertEquals(true, a.audio); assertEquals("Music/AllDown", a.relativePath); assertEquals("audio/mpeg", a.mime)
     }
 
+    @Test fun gifGoesToPicturesAsImage() {
+        val g = galleryTarget("clip [id].GIF")
+        assertEquals("image/gif", g.mime); assertEquals("Pictures/AllDown", g.relativePath); assertEquals(true, g.image); assertEquals(false, g.audio)
+        assertEquals(false, galleryTarget("a.mp4").image)
+    }
+
     @Test fun sharedTextLink() {
         assertEquals("https://youtu.be/abc?t=5", extractUrl("Guarda questo: https://youtu.be/abc?t=5."))
         assertNull(extractUrl("nessun link qui"))

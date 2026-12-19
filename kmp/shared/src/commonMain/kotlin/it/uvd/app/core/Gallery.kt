@@ -1,7 +1,7 @@
 package it.uvd.app.core
 
 /** Where a finished file goes in the phone gallery (MediaStore). */
-data class GalleryTarget(val audio: Boolean, val relativePath: String, val mime: String)
+data class GalleryTarget(val audio: Boolean, val relativePath: String, val mime: String, val image: Boolean = false)
 
 private const val GALLERY_FOLDER = "AllDown"
 private val AUDIO_MIME = mapOf(
@@ -16,6 +16,7 @@ private val VIDEO_MIME = mapOf(
 /** Audio goes to Music, video to Movies, both inside "AllDown". */
 fun galleryTarget(fileName: String): GalleryTarget {
     val ext = fileName.substringAfterLast('.', "").lowercase()
+    if (ext == "gif") return GalleryTarget(false, "Pictures/$GALLERY_FOLDER", "image/gif", image = true) // an image, not a video
     val audio = ext in AUDIO_MIME
     return GalleryTarget(audio, (if (audio) "Music/" else "Movies/") + GALLERY_FOLDER, AUDIO_MIME[ext] ?: VIDEO_MIME[ext] ?: "video/mp4")
 }

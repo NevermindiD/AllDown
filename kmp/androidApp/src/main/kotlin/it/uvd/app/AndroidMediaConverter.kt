@@ -60,7 +60,7 @@ class AndroidMediaConverter(private val ffmpeg: FfmpegBin, private val media: Me
                 exit == 0 -> try { send(ConvertEvent.Done(media.publish(out))) } catch (e: Exception) {
                     out.delete(); send(ConvertEvent.Failed(UserError("Non riesco a salvare il file nella galleria.", e.message ?: "")))
                 }
-                else -> { Log.w("UVD", "convert ${request.id} failed, exit $exit"); out.delete(); send(ConvertEvent.Failed(translateError(tail.joinToString("\n")))) }
+                else -> { Log.w("UVD", "convert ${request.id} failed, exit $exit"); out.delete(); send(ConvertEvent.Failed(translateError(tail.joinToString("\n"), exit))) }
             }
             } finally { if (media.isUri(request.inputPath)) media.release(input) } // a copy made here dies with the conversion; a picked copy stays for "Converti" again (purged after a day)
         }

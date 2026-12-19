@@ -21,7 +21,7 @@ class MediaStorage(private val ctx: Context) {
     /** Copies [file] into the gallery (video: Movies, audio: Music) and returns its content URI; the source file is deleted. */
     fun publish(file: File, name: String = file.name): String {
         val t = galleryTarget(name)
-        val collection = if (t.audio) MediaStore.Audio.Media.EXTERNAL_CONTENT_URI else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        val collection = if (t.audio) MediaStore.Audio.Media.EXTERNAL_CONTENT_URI else if (t.image) MediaStore.Images.Media.EXTERNAL_CONTENT_URI else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, t.mime)
@@ -53,7 +53,7 @@ class MediaStorage(private val ctx: Context) {
     } catch (e: Exception) { null }
 
     /** Display names already in our gallery folders (to spot a video that was downloaded before). */
-    fun galleryNames(): List<String> = listOf(MediaStore.Video.Media.EXTERNAL_CONTENT_URI to "Movies/", MediaStore.Audio.Media.EXTERNAL_CONTENT_URI to "Music/").flatMap { (c, p) ->
+    fun galleryNames(): List<String> = listOf(MediaStore.Video.Media.EXTERNAL_CONTENT_URI to "Movies/", MediaStore.Audio.Media.EXTERNAL_CONTENT_URI to "Music/", MediaStore.Images.Media.EXTERNAL_CONTENT_URI to "Pictures/").flatMap { (c, p) ->
         try {
             resolver.query(c, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf("$p${galleryTarget("x.mp4").relativePath.substringAfter('/')}%"), null)
                 ?.use { cur -> generateSequence { if (cur.moveToNext()) cur.getString(0) else null }.toList() }.orEmpty()
