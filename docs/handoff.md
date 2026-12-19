@@ -1,9 +1,14 @@
 # Handoff
-Aggiornato: 2026-12-20 (Windows) · Stato: **AllDown 1.0.12** pubblicata su GitHub come **pre-release** (`.msi` + due `.apk`); manca il `.deb`. La 1.0.11 non è mai uscita (assorbita dalla 1.0.12). PC dell'utente: 1.0.12 installata e provata dall'utente («funziona tutto»). Telefono di prova: 1.0.12. «Latest» su GitHub è ancora la 1.0.10 finché Linux non completa la 1.0.12.
+Aggiornato: 2026-12-19 sera (Windows) · Stato: **AllDown 1.0.13** pubblicata su GitHub come **pre-release** (`.msi` + due `.apk`); manca il `.deb`. Anche la `v1.0.12` è pre-release senza `.deb` (non va completata). «Latest» è ancora la 1.0.10 finché Linux non completa la 1.0.13. PC dell'utente: 1.0.13 installata e provata («ottimo»). Telefono di prova: 1.0.13.
 
 ## Next session
-- **Sul PC Linux:** «segui docs/linux-release.md» → `.deb` della 1.0.12, prove, poi release «Latest».
-- **Sul PC Windows:** elencare «Da fare» e far scegliere l'utente (restano: idea da valutare dell'accesso ai siti dentro l'app sul telefono, iPhone).
+- **Sul PC Linux:** «segui docs/linux-release.md» → `.deb` della 1.0.13, prove, poi release «Latest».
+- **Sul PC Windows:** elencare «Da fare» e far scegliere. In cima: «Mostra nella cartella» che non evidenzia il file su Windows (per tutti i file).
+
+## Fatto il 2026-12-19 sera (1.0.13)
+- Copertina con estensione strana: alcuni siti (es. xhamster) danno la miniatura come `…/1280x720.c.jpg.v1626879180`; con `--embed-thumbnail` yt-dlp si ferma su TUTTO il download («The extracted extension ('v1626879180') is unusual and will be skipped for safety reasons»). Ora `DownloadState` riprova una volta con `DownloadOptions.embedThumbnail = false` (come per i sottotitoli) e la riga dice «Scaricato senza copertina: il sito la manda in un formato non sicuro.». Il controllo di sicurezza di yt-dlp resta acceso. Provato dal vivo su PC e telefono.
+- Prima la causa era stata scambiata per un problema momentaneo del sito: con yt-dlp lanciato a mano senza `--embed-thumbnail` il video si scaricava. Lezione: confrontare sempre con TUTTI gli argomenti dell'app (`ytDlpFormatArgs` con le opzioni di default: `embedInfo = true`), e chiedere subito il testo di «Mostra dettagli».
+- Prove automatiche: l'installazione dell'`.msi` non riesce se AllDown è aperto (resta la versione vecchia): far chiudere l'app prima. In copia isolata la finestra «Sfoglia» delle cartelle va in errore (`Win32ShellFolder2.getDesktop` NPE, dovuto al profilo finto) e «Mostra nella cartella» non evidenzia il file (ma succede anche sull'app vera: voce in lista).
 
 ## Fatto il 2026-12-20
 - Convertitore sul PC: senza cartella scelta salva nella cartella dei download (impostazione di Scarica o `Video/AllDown`), non accanto al file di partenza (richiesta dell'utente: «tutto nella stessa cartella»); pulsante «Mostra nella cartella» nelle righe convertite (sul telefono «Condividi», che apre la condivisione di Android). Telefono invariato: video `Movies/AllDown`, audio `Music/AllDown`, GIF `Pictures/AllDown`.
