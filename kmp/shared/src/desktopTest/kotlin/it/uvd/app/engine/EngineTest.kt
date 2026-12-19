@@ -17,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class EngineTest {
@@ -79,6 +80,11 @@ class EngineTest {
         val failed = assertIs<DownloadEvent.Failed>(last)
         assertTrue("non è disponibile" in failed.error.message.lowercase() || failed.error.message.isNotBlank())
         assertTrue("Video unavailable" in failed.error.detail)
+    }
+
+    @Test fun analyzeWithOnlyAWarningExplainsIt() = runBlocking {
+        val e = assertFailsWith<EngineException> { withTimeout(30_000) { engine("analyzeNothing").analyze("https://t.me/c/1", null) } }
+        assertTrue("Telegram non mostra" in e.error.message)
     }
 
     @Test fun exitZeroWithoutFinalPathExplainsItself() = runBlocking {

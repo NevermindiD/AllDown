@@ -29,6 +29,7 @@ class ErrorsTest {
         "[Errno -2] Name or service not known" to "trovare il sito",
         "OSError: [Errno 28] No space left on device" to "Spazio sul disco",
         "ERROR: ffmpeg not found. Please install" to "Manca FFmpeg",
+        "WARNING: Extractor telegram:embed returned nothing; please report this issue\nERROR: Unsupported URL: https://t.me/x/1" to "Telegram non mostra",
     )
 
     @Test fun knownErrorsGetFriendlyMessages() {
@@ -36,7 +37,7 @@ class ErrorsTest {
     }
 
     @Test fun commonErrorsTellWhatToDo() {
-        for (raw in cases.map { it.first }.filter { "DRM" !in it && "Video unavailable" !in it }) {
+        for (raw in cases.map { it.first }.filter { "DRM" !in it && "Video unavailable" !in it && "telegram" !in it }) {
             val m = translateError(raw).message
             assertTrue(listOf("Riprova", "riprova", "Controlla", "Scegli", "scegli", "Libera", "Installalo", "Aspetta", "Chiudilo", "Prova", "Copia").any { it in m }, "$raw -> $m")
         }
