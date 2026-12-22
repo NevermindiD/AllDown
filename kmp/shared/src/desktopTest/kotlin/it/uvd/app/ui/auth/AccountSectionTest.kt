@@ -40,5 +40,8 @@ class AccountSectionTest {
         onNodeWithText("cookies.txt", substring = false).assertExists()
         onNodeWithText("Rimuovi").performClick()
         assertEquals(AuthChoice.None, seen.last())
+        choice = AuthChoice.CookiesFile("/data/site-login.txt")
+        onNodeWithText("Accesso fatto nell'app").assertExists()
+        onNodeWithText("Fatto: i download usano l'accesso", substring = true).assertExists()
     }
 }

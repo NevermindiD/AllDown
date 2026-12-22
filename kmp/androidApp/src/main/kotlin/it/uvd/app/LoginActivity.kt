@@ -12,13 +12,17 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import it.uvd.app.auth.SITE_LOGINS
+import it.uvd.app.auth.SITE_LOGIN_FILE
+import it.uvd.app.auth.loggedInCookies
 import it.uvd.app.auth.SiteLogin
 import it.uvd.app.auth.netscapeCookies
 import kotlinx.coroutines.CompletableDeferred
@@ -69,6 +73,13 @@ class LoginActivity : Activity() {
                 ).show()
             }
         }
+        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; visibility = android.view.View.GONE }
+        wv.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView, p: Int) {
+                progress.progress = p
+                progress.visibility = if (p >= 100) android.view.View.GONE else android.view.View.VISIBLE
+            }
+        }
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(16, 8, 16, 8)
             addView(Button(this@LoginActivity).apply { text = "Annulla"; minHeight = 144; setOnClickListener { done(null) } })
@@ -76,7 +87,7 @@ class LoginActivity : Activity() {
                 LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(Button(this@LoginActivity).apply { text = "Fatto"; minHeight = 144; setOnClickListener { save() } })
         }
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(bar); addView(wv, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(bar); addView(progress, LinearLayout.LayoutParams(MATCH_PARENT, 12)); addView(wv, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)) }
         root.setOnApplyWindowInsetsListener { v, i -> v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom); i }
         setContentView(root)
         wv.loadUrl(url)
@@ -88,12 +99,12 @@ class LoginActivity : Activity() {
     private fun save() {
         val cm = CookieManager.getInstance()
         cm.flush()
-        val found = SITE_LOGINS.flatMap { it.domains }.distinct().mapNotNull { d -> cm.getCookie("https://$d")?.takeIf { it.isNotBlank() }?.let { d to it } }.toMap()
+        val found = loggedInCookies(SITE_LOGINS.flatMap { it.domains }.distinct().mapNotNull { d -> cm.getCookie("https://$d")?.takeIf { it.isNotBlank() }?.let { d to it } }.toMap())
         if (found.isEmpty()) { Toast.makeText(this, "Nessun accesso trovato: fai l'accesso al sito e poi premi Fatto.", Toast.LENGTH_LONG).show(); return }
         // The WebView hides the real expiry: one year; the site invalidates stale sessions anyway.
         val text = netscapeCookies(found, System.currentTimeMillis() / 1000 + 365L * 24 * 3600)
         Thread {
-            val path = try { File(filesDir, "cookies.txt").also { it.writeText(text) }.path } catch (e: Exception) { Log.w("UVD", "login save failed: ${e.javaClass.simpleName}"); null }
+            val path = try { File(filesDir, SITE_LOGIN_FILE).also { it.writeText(text) }.path } catch (e: Exception) { Log.w("UVD", "login save failed: ${e.javaClass.simpleName}"); null }
             runOnUiThread { done(path) }
         }.start()
     }

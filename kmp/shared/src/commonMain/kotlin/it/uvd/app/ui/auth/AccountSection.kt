@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,10 +25,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.uvd.app.auth.AuthChoice
 import it.uvd.app.auth.Browser
 import it.uvd.app.auth.Os
+import it.uvd.app.auth.SITE_LOGIN_FILE
 import it.uvd.app.auth.SiteLogin
 import it.uvd.app.auth.knownIssue
 import it.uvd.app.ui.*
@@ -42,10 +45,12 @@ private val ChevronUp = chevron("chevron-up", "M6 15l6-6 6 6")
 
 private fun fileName(path: String) = path.substringAfterLast('/').substringAfterLast('\\')
 
+private fun fileLabel(path: String) = fileName(path).let { if (it == SITE_LOGIN_FILE) "Accesso fatto nell'app" else it }
+
 private fun summary(choice: AuthChoice, detected: Browser?) = when (choice) {
     AuthChoice.None -> "Nessuno"
     is AuthChoice.FromBrowser -> "Browser: ${choice.browser.label}" + if (choice.browser == detected) ", rilevato" else ""
-    is AuthChoice.CookiesFile -> "File: ${fileName(choice.path)}"
+    is AuthChoice.CookiesFile -> if (fileName(choice.path) == SITE_LOGIN_FILE) fileLabel(choice.path) else "File: ${fileName(choice.path)}"
 }
 
 /** Collapsible "Accesso con account". Every change goes through [onChoice] at once; the caller persists it. */
@@ -55,9 +60,9 @@ fun AccountSection(
     modifier: Modifier = Modifier, sites: List<SiteLogin> = emptyList(), onLogin: (SiteLogin) -> Unit = {},
 ) {
     val c = Uvd.colors
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     var listOpen by remember { mutableStateOf(false) }
-    var sitesOpen by remember { mutableStateOf(false) }
+    var sitesOpen by rememberSaveable { mutableStateOf(false) }
     Panel(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Uvd.metrics.button).focusRing(UvdShapes.panel)
@@ -98,15 +103,14 @@ fun AccountSection(
                     for (site in sites) Option(site.name) { sitesOpen = false; onLogin(site) }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                UvdButton("Usa un file cookies.txt…", onPickFile, icon = UvdIcons.Folder)
-                if (choice is AuthChoice.CookiesFile) {
-                    Text(fileName(choice.path), Modifier.weight(1f, fill = false), style = UvdType.secondary, color = c.tx, maxLines = 1)
-                    UvdButton("Rimuovi", { onChoice(AuthChoice.None) }, icon = UvdIcons.Close)
-                }
+            UvdButton("Usa un file cookies.txt…", onPickFile, icon = UvdIcons.Folder)
+            if (choice is AuthChoice.CookiesFile) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(fileLabel(choice.path), Modifier.weight(1f, fill = false), style = UvdType.secondary, color = c.tx, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                UvdButton("Rimuovi", { onChoice(AuthChoice.None) }, icon = UvdIcons.Close)
             }
             if (choice is AuthChoice.CookiesFile) Text(
-                "Fatto: l'app usa questo accesso. Se hai scelto un file, per sicurezza cancella l'originale (per esempio dalla cartella Download): l'app ne tiene una copia privata.",
+                if (fileName(choice.path) == SITE_LOGIN_FILE) "Fatto: i download usano l'accesso che hai fatto nell'app. «Rimuovi» lo cancella."
+                else "Fatto. Per sicurezza cancella il file originale (per esempio dalla cartella Download): l'app ne tiene una copia privata.",
                 style = UvdType.secondary, color = c.mu,
             )
             val warning = current?.let { knownIssue(it, os) }
