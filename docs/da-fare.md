@@ -5,6 +5,7 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
+- [ ] Linux: pacchetto `alldown_1.0.14_amd64.deb` (segui `docs/linux-release.md`), con la prova delle faccine nei nomi; poi la release `v1.0.14` diventa «Latest».
 - [ ] Telefono, «Accedi a un sito…» (fatto il 2026-12-22, su `master`): l'utente deve provare un accesso vero (es. X) e scaricare un post che lo richiede, anche su un altro telefono. Se fallisce: testo di «Mostra dettagli». Difetto noto lasciato: girando il telefono con l'elenco dei siti aperto, l'elenco si richiude.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
@@ -13,6 +14,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-22 · Release `v1.0.14` su GitHub (pre-release, manca il `.deb`): accesso ai siti dentro l'app sul telefono, GIF più belle con stima del peso giusta, «Mostra nella cartella» che evidenzia il file su Windows, faccine nei nomi su Linux, guida sui cookie. Provata in automatico su PC (copia isolata: GIF prevista 965 KB / vera 738 KB, file evidenziato da Convertitore e Cronologia) e sul telefono (verticale e orizzontale).
 - 2026-12-22 · Telefono: accesso ai siti dentro l'app. In «Accesso con account» il pulsante «Accedi a un sito…» (X, Instagram, TikTok, Facebook, Reddit; YouTube no, Google lo blocca) apre la pagina del sito; dopo l'accesso, «Fatto» salva l'accesso in una copia privata e la sezione dice «Accesso fatto nell'app»; «Rimuovi» lo cancella. «Fatto» senza un accesso vero dice «Nessun accesso trovato…». Provato sul telefono in verticale e orizzontale (pagine dei 5 siti, Indietro, rotazione, barra di caricamento, Analizza); manca la prova con un accesso vero.
 - 2026-12-22 · PC Windows: «Mostra nella cartella» ora evidenzia il file (Scarica, Convertitore, Cronologia), anche con spazi, simboli ed emoji nel nome. Provato dall'utente con «Prova AllDown ♡ 😀.mp3». Arriva con la prossima versione.
 - 2026-12-22 · GIF più belle: colori presi dal video stesso (tavolozza calcolata), 10 fotogrammi al secondo. Peso simile a prima per la maggior parte dei video, fino a 2-3 volte di più per i video sgranati (scelta dell'utente). Stima del peso rifatta: ora sbaglia al massimo del 40% circa (prima anche di 25 volte). Provato sul telefono in verticale e orizzontale: previsti 1,2 MB, veri 854 KB.

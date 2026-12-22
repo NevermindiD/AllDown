@@ -1,6 +1,6 @@
 # Prossima versione: lavoro da fare sul PC Windows (app per PC e per telefono)
 
-Istruzioni per l'agente sul PC Windows. Versione da preparare: la prossima dopo la **1.0.13** (1.0.13 completa e «Latest»; la 1.0.12 resta pre-release senza `.deb`). Le sezioni sotto descrivono il lavoro fatto per la 1.0.11/1.0.12: riscriverle per la versione nuova.
+Istruzioni per l'agente sul PC Windows. Versione da preparare: la prossima dopo la **1.0.14** (1.0.14 pubblicata da Windows il 2026-12-22 come pre-release, manca il `.deb`). Nota del 2026-12-22: le prove automatiche sul PC funzionano con il permesso `Bash(powershell:*)` aggiunto dall'utente; incollare percorsi con emoji passando da un file UTF-8 (`Get-Content -Encoding UTF8`), non da stdin. Le sezioni sotto descrivono il lavoro fatto per la 1.0.11/1.0.12: riscriverle per la versione nuova.
 
 Prompt dell'utente sul PC Windows, con il telefono collegato: «segui docs/windows-release.md».
 
