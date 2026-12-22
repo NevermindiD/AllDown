@@ -71,6 +71,8 @@ class FakeHost(var names: List<String> = emptyList()) : DownloadHost {
     override fun defaultDir() = "/videos"
     override suspend fun pickFolder(current: String): String? = null
     var pickFails = false
+    var loginPath: String? = null
+    override suspend fun loginToSite(site: it.uvd.app.auth.SiteLogin) = loginPath
     override suspend fun pickCookiesFile(): String? = if (pickFails) error("boom") else null
     override fun fileNames(dir: String) = names
     /** Android-like: the file moves to the gallery, whose size is not known yet right after the move. */
@@ -402,5 +404,11 @@ class DownloadStateTest {
         host.pickFails = true
         val s = state(); s.pickCookies()
         until("notice") { s.notice.value != null }; assertTrue(s.auth.value !is AuthChoice.CookiesFile)
+    }
+
+    @Test fun siteLoginSelectsTheCookiesFileLikeAPickedOne() {
+        host.loginPath = "/priv/cookies.txt"
+        val s = state(); s.loginToSite(it.uvd.app.auth.SITE_LOGINS.first())
+        until("auth") { s.auth.value == AuthChoice.CookiesFile("/priv/cookies.txt") }
     }
 }

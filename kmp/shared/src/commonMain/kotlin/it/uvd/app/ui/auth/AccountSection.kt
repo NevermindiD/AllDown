@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import it.uvd.app.auth.AuthChoice
 import it.uvd.app.auth.Browser
 import it.uvd.app.auth.Os
+import it.uvd.app.auth.SiteLogin
 import it.uvd.app.auth.knownIssue
 import it.uvd.app.ui.*
 
@@ -51,11 +52,12 @@ private fun summary(choice: AuthChoice, detected: Browser?) = when (choice) {
 @Composable
 fun AccountSection(
     choice: AuthChoice, detected: Browser?, os: Os, onChoice: (AuthChoice) -> Unit, onPickFile: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier, sites: List<SiteLogin> = emptyList(), onLogin: (SiteLogin) -> Unit = {},
 ) {
     val c = Uvd.colors
     var expanded by remember { mutableStateOf(false) }
     var listOpen by remember { mutableStateOf(false) }
+    var sitesOpen by remember { mutableStateOf(false) }
     Panel(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Uvd.metrics.button).focusRing(UvdShapes.panel)
@@ -77,7 +79,7 @@ fun AccountSection(
             val current = (choice as? AuthChoice.FromBrowser)?.browser
             val phone = os == Os.Android // no browser cookies on a phone: only a cookies.txt file
             if (phone) Text(
-                "Sul telefono serve un file cookies.txt: salvalo dal browser del computer con l'estensione «Get cookies.txt LOCALLY» e scegli il file qui.",
+                "Sul telefono: premi «Accedi a un sito…» e fai l'accesso dentro l'app (YouTube non lo permette). In alternativa scegli un file cookies.txt salvato dal computer con l'estensione «Get cookies.txt LOCALLY».",
                 style = UvdType.secondary, color = c.mu,
             ) else Option("Browser: " + (current?.label ?: "Nessuno"), Modifier.fillMaxWidth(), trailing = if (listOpen) ChevronUp else ChevronDown) {
                 listOpen = !listOpen
@@ -90,6 +92,12 @@ fun AccountSection(
                     b.label + if (b == detected) " · rilevato" else "", selected = current == b,
                 ) { listOpen = false; onChoice(AuthChoice.FromBrowser(b)) }
             }
+            if (sites.isNotEmpty()) {
+                UvdButton("Accedi a un sito…", { sitesOpen = !sitesOpen }, icon = UvdIcons.Account)
+                if (sitesOpen) Column(Modifier.border(1.dp, c.bi, UvdShapes.control)) {
+                    for (site in sites) Option(site.name) { sitesOpen = false; onLogin(site) }
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 UvdButton("Usa un file cookies.txt…", onPickFile, icon = UvdIcons.Folder)
                 if (choice is AuthChoice.CookiesFile) {
@@ -98,7 +106,7 @@ fun AccountSection(
                 }
             }
             if (choice is AuthChoice.CookiesFile) Text(
-                "Fatto. Per sicurezza cancella il file originale (per esempio dalla cartella Download): l'app ne tiene una copia privata.",
+                "Fatto: l'app usa questo accesso. Se hai scelto un file, per sicurezza cancella l'originale (per esempio dalla cartella Download): l'app ne tiene una copia privata.",
                 style = UvdType.secondary, color = c.mu,
             )
             val warning = current?.let { knownIssue(it, os) }

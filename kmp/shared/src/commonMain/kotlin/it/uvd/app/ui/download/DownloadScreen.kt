@@ -130,6 +130,7 @@ fun DownloadForm(s: DownloadState, modifier: Modifier = Modifier) {
         }
         AccountSection(
             s.auth.collectAsState().value, s.detectedBrowser.collectAsState().value, s.os, s::setAuth, s::pickCookies,
+            sites = s.siteLogins, onLogin = s::loginToSite,
         )
     }
 }

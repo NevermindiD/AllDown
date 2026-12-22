@@ -91,6 +91,10 @@ interface DownloadHost {
     suspend fun pickCookiesFile(): String?
     /** The chosen cookies file is no longer used: drop any private copy the app made (never the user's own file). */
     fun forgetCookies() {}
+    /** Sites the user can log into inside the app (Android); empty = not offered. */
+    val siteLogins: List<it.uvd.app.auth.SiteLogin> get() = emptyList()
+    /** Shows the site's login page; returns the private cookies.txt path, or null when cancelled / nothing to save. */
+    suspend fun loginToSite(site: it.uvd.app.auth.SiteLogin): String? = null
     fun fileNames(dir: String): List<String>
     fun fileSize(path: String): Long
     fun openFile(path: String): Boolean
@@ -409,6 +413,15 @@ class DownloadState(
         scope.launch {
             try { host.pickCookiesFile()?.let { setAuth(AuthChoice.CookiesFile(it)) } } catch (e: CancellationException) { throw e
             } catch (e: Exception) { host.warn("cookies pick failed: ${e::class.simpleName}"); notice.value = it.uvd.app.ui.convert.MSG_FILE_UNREADABLE }
+        }
+    }
+
+    val siteLogins get() = host.siteLogins
+
+    fun loginToSite(site: it.uvd.app.auth.SiteLogin) {
+        scope.launch {
+            try { host.loginToSite(site)?.let { setAuth(AuthChoice.CookiesFile(it)) } } catch (e: CancellationException) { throw e
+            } catch (e: Exception) { host.warn("site login failed: ${e::class.simpleName}"); notice.value = "Accesso non riuscito: riprova." }
         }
     }
 

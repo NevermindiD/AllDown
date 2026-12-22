@@ -7,6 +7,9 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
+import android.webkit.CookieManager
+import it.uvd.app.auth.SITE_LOGINS
+import it.uvd.app.auth.SiteLogin
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.app.NotificationCompat
@@ -76,7 +79,16 @@ class AndroidDownloadHost(
         }
     }
 
-    override fun forgetCookies() { File(ctx.filesDir, "cookies.txt").delete() }
+    override fun forgetCookies() {
+        File(ctx.filesDir, "cookies.txt").delete()
+        // The WebView login holds the session too; CookieManager wants the main thread.
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            try { CookieManager.getInstance().apply { removeAllCookies(null); flush() } } catch (e: Exception) { Log.w("UVD", "web cookies clear failed: ${e.javaClass.simpleName}") }
+        }
+    }
+
+    override val siteLogins = SITE_LOGINS
+    override suspend fun loginToSite(site: SiteLogin): String? = SiteLoginBridge.login(ctx, site)
 
     override fun fileNames(dir: String) = media.galleryNames()
     override fun fileSize(path: String) = media.size(path)
