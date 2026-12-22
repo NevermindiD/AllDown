@@ -5,7 +5,7 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] DA VALUTARE (idea, 2026-12-19): telefono, accesso ai siti dentro l'app. Android non lascia leggere l'accesso salvato nei browser o nelle app (es. X), quindi i post che chiedono l'accesso sul telefono falliscono; oggi l'unica via è un file cookies.txt preparato sul PC. Idea: una pagina in AllDown (WebView) dove l'utente fa l'accesso al sito una volta e l'app usa quell'accesso per yt-dlp. Da valutare prima di farla: sicurezza (dove si salvano i cookie, mai nei registri né in cronologia), regole di `CLAUDE.md` (niente aggiramento di protezioni: è l'accesso dell'utente), siti che bloccano gli accessi da WebView, quanto lavoro serve.
+- [ ] Telefono, «Accedi a un sito…» (fatto il 2026-12-22, su `master`): l'utente deve provare un accesso vero (es. X) e scaricare un post che lo richiede, anche su un altro telefono. Se fallisce: testo di «Mostra dettagli». Difetto noto lasciato: girando il telefono con l'elenco dei siti aperto, l'elenco si richiude.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
@@ -13,6 +13,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-22 · Telefono: accesso ai siti dentro l'app. In «Accesso con account» il pulsante «Accedi a un sito…» (X, Instagram, TikTok, Facebook, Reddit; YouTube no, Google lo blocca) apre la pagina del sito; dopo l'accesso, «Fatto» salva l'accesso in una copia privata e la sezione dice «Accesso fatto nell'app»; «Rimuovi» lo cancella. «Fatto» senza un accesso vero dice «Nessun accesso trovato…». Provato sul telefono in verticale e orizzontale (pagine dei 5 siti, Indietro, rotazione, barra di caricamento, Analizza); manca la prova con un accesso vero.
 - 2026-12-22 · PC Windows: «Mostra nella cartella» ora evidenzia il file (Scarica, Convertitore, Cronologia), anche con spazi, simboli ed emoji nel nome. Provato dall'utente con «Prova AllDown ♡ 😀.mp3». Arriva con la prossima versione.
 - 2026-12-22 · GIF più belle: colori presi dal video stesso (tavolozza calcolata), 10 fotogrammi al secondo. Peso simile a prima per la maggior parte dei video, fino a 2-3 volte di più per i video sgranati (scelta dell'utente). Stima del peso rifatta: ora sbaglia al massimo del 40% circa (prima anche di 25 volte). Provato sul telefono in verticale e orizzontale: previsti 1,2 MB, veri 854 KB.
 - 2026-12-22 · Linux, Convertitore: i nomi con faccine scelti con «Scegli file» (e il file dei cookie) vengono ricostruiti. Con test; da provare dal vivo su Linux.
