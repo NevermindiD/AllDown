@@ -1,12 +1,11 @@
 # Handoff
-Aggiornato: 2026-12-19 sera (Linux) · Stato: **AllDown 1.0.13** completa su GitHub e «Latest» (`.msi`, due `.apk`, `.deb`). La `v1.0.12` resta pre-release senza `.deb` (non va completata). PC Windows, PC Linux e telefono di prova: 1.0.13.
+Aggiornato: 2026-12-22 (Windows) · Stato: **AllDown 1.0.13** completa su GitHub e «Latest» (`.msi`, due `.apk`, `.deb`). La `v1.0.12` resta pre-release senza `.deb` (non va completata). PC Windows, PC Linux e telefono di prova: 1.0.13.
 
 ## Next session
-- Il 2026-12-19 sera l'utente non ha scelto nulla: si riprende il giorno dopo. Primo messaggio: elencare «Da fare» e far scegliere.
-- **Consigliate, fattibili dal PC Linux:** faccine nei nomi con «Scegli file» (`NativeFileDialog.kt`) e peso/qualità delle GIF (`Ffmpeg.kt`: oggi senza `palettegen`/`paletteuse`). Misure già prese: video di prova da 49 KB → GIF 613 KB; video vero da 931 KB (13 s, 1280×720) → GIF 189 KB, contro 4.7 MB previsti: anche la stima del peso è da rivedere.
-- Non provato dal vivo sulla 1.0.13 Linux: messaggio per un link TikTok che chiede l'accesso (serve un link).
-- Copia di lavoro su Linux: `~/AllDown`. La cartella sul disco di Windows vista da Linux mostra tutti i file come modificati, ma sono solo gli a capo: non fare commit da lì.
-- **Sul PC Windows:** «Mostra nella cartella» che non evidenzia il file (per tutti i file).
+- 2026-12-22 (Windows): fatte e su `master` (non ancora in una versione) le quattro voci scelte: «Mostra nella cartella» che evidenzia il file su Windows (provato dall'utente), GIF con tavolozza + nuova stima (provato sul telefono, verticale/orizzontale), faccine nei nomi dalla finestra GTK (solo test: provare da Linux), `docs/guida-cookie.md`.
+- Prossimo passo naturale: versione 1.0.14 (`.msi` e `.apk` da Windows, `.deb` da Linux) e prova delle faccine da Linux.
+- Windows «Mostra nella cartella»: Explorer seleziona solo col testo esatto `/select,"<percorso>"`; Java riscrive gli argomenti con spazi, quindi si passa da `powershell -EncodedCommand` + .NET `Process.Start`, percorso nella variabile `UVD_SELECT`. In questa sessione l'agente non può lanciare PowerShell né leggere le finestre di Explorer (bloccato dal controllo di sicurezza): prova dal vivo fatta dall'utente.
+- `assembleRelease` aggiorna `kmp/androidApp/build/outputs/apk/release/`, non `dist/`: per una release copiare/rinominare come in `docs/windows-release.md`.
 
 ## Prove su Linux senza installare nulla (2026-12-19)
 - `isolate.sh --xvfb` non va (manca `xvfb-run`): `apt-get download` di `xvfb xdotool libxdo3 openbox libobrender32 libobt2 libimlib2t64 xclip`, `dpkg-deb -x` in una cartella temporanea, `LD_LIBRARY_PATH` su quella.
