@@ -1,6 +1,8 @@
 package it.uvd.app.ui.convert
 
 import it.uvd.app.core.AUDIO_FORMATS
+import it.uvd.app.core.GIF_FPS
+import it.uvd.app.core.GIF_WIDTH
 import it.uvd.app.core.VIDEO_FORMATS
 import it.uvd.app.core.blendSpeed
 import it.uvd.app.core.formatDuration
@@ -147,10 +149,14 @@ fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrat
     }
     if (format == "gif") {
         val dur = info.durationSeconds?.takeIf { it > 0 } ?: return null
-        // the GIF is 480 px wide at 12 fps (buildFfmpegArgs); unknown picture size counts as 16:9
-        val h = if (info.width != null && info.height != null && info.width > 0) 480.0 * info.height / info.width else 270.0
-        // shortcut: 0.235 bytes per pixel per frame (geometric mean of 0.17 cartoon and 0.33 grainy video); recalibrate with more samples
-        return (dur * 12 * 480 * h * 0.235).toLong()
+        val outW = GIF_WIDTH.toDouble()
+        // unknown picture size counts as 16:9
+        val known = info.width != null && info.height != null && info.width > 0 && info.height > 0
+        val outPixels = outW * (if (known) outW * info.height!! / info.width!! else 270.0)
+        val ceiling = dur * GIF_FPS * outPixels * 0.32 // grainy video, about the worst case
+        // shortcut: never exact (cartoon 0.0005, real video ~0.01, grain 0.3 bytes/pixel/frame); GIF size follows how hard the source was to compress: ~2.7x its bytes scaled by pixel count. Recalibrate with more samples
+        val rel = if (known && info.sizeBytes > 0) info.sizeBytes * 2.7 * outPixels / (info.width!!.toDouble() * info.height!!) else dur * GIF_FPS * outPixels * 0.08
+        return minOf(rel, ceiling).toLong()
     }
     if (info.sizeBytes <= 0) return null
     val dur = info.durationSeconds?.takeIf { it > 0 } ?: return info.sizeBytes
