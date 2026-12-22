@@ -2,12 +2,24 @@
 Aggiornato: 2026-12-22 sera (Windows) · Stato: **AllDown 1.0.14** pubblicata come pre-release (`.msi`, due `.apk`); manca il `.deb` da Linux (`docs/linux-release.md`). La 1.0.13 resta «Latest» finché non arriva il `.deb`. Telefono di prova: 1.0.14.
 
 ## Next session
-- 2026-12-22 pomeriggio: «Accedi a un sito…» su Android (WebView, `LoginActivity.kt`, `auth/SiteLogin.kt`): l'accesso vale solo se c'è il cookie di sessione del sito (`loginCookie`), salvato in `filesDir/site-login.txt` (`SITE_LOGIN_FILE`), etichetta «Accesso fatto nell'app»; `forgetCookies` cancella anche i cookie della WebView. Manca la prova con un accesso vero: la fa l'utente (anche su un altro telefono). Nomi dei cookie di sessione (X `auth_token`, Instagram/TikTok `sessionid`, Facebook `c_user`, Reddit `reddit_session`) non verificati dal vivo: se «Fatto» dice «Nessun accesso trovato» dopo un accesso riuscito, il nome è sbagliato.
-- Il telefono di prova perde spesso internet: controllare con `adb shell ping -c 1 8.8.8.8` prima delle prove.
-- 2026-12-22 (Windows): fatte e su `master` (non ancora in una versione) le quattro voci scelte: «Mostra nella cartella» che evidenzia il file su Windows (provato dall'utente), GIF con tavolozza + nuova stima (provato sul telefono, verticale/orizzontale), faccine nei nomi dalla finestra GTK (solo test: provare da Linux), `docs/guida-cookie.md`.
-- Fatto: release `v1.0.14` (pre-release). Prossimo: `.deb` da Linux con la prova delle faccine; prova dell'utente con un accesso vero sul telefono.
-- Windows «Mostra nella cartella»: Explorer seleziona solo col testo esatto `/select,"<percorso>"`; Java riscrive gli argomenti con spazi, quindi si passa da `powershell -EncodedCommand` + .NET `Process.Start`, percorso nella variabile `UVD_SELECT`. Dopo il permesso `Bash(powershell:*)` dato dall'utente, la sessione principale ha potuto comandare l'app e leggere la selezione di Explorer (Shell.Application COM); un sotto-agente invece è stato bloccato lo stesso: le prove sul PC farle dalla sessione principale.
-- `assembleRelease` aggiorna `kmp/androidApp/build/outputs/apk/release/`, non `dist/`: per una release copiare/rinominare come in `docs/windows-release.md`.
+- **Primo messaggio:** elencare «Da fare» (`docs/da-fare.md`) e far scegliere.
+- **Sul computer Linux:** l'utente scrive «segui docs/linux-release.md» → `.deb` della 1.0.14, prova delle faccine nei nomi (correzione solo coperta da test), release `v1.0.14` «Latest».
+- **Sul telefono:** l'utente deve provare «Accedi a un sito…» con un accesso vero (anche su un altro telefono, APK dalla release). Se dopo un accesso riuscito «Fatto» dice «Nessun accesso trovato», è sbagliato il nome del cookie di sessione di quel sito (`loginCookie` in `auth/SiteLogin.kt`: X `auth_token`, Instagram/TikTok `sessionid`, Facebook `c_user`, Reddit `reddit_session`, non verificati dal vivo).
+
+## Fatto il 2026-12-22 (Windows) — release `v1.0.14` pre-release
+- Windows «Mostra nella cartella»: Explorer seleziona solo col testo esatto `/select,"<percorso>"`; Java riscrive gli argomenti con spazi, quindi `powershell -EncodedCommand` + .NET `Process.Start`, percorso nella variabile `UVD_SELECT`; ripiego: `explorer <cartella>`. Provato dall'utente e in automatico (file evidenziato da Convertitore e Cronologia).
+- GIF: tavolozza calcolata sul video (`palettegen`/`paletteuse`, 10 fps, 128 colori, `Ffmpeg.kt`); stima `estimateConvertBytes` = peso sorgente × 2,7 × rapporto pixel, tetto 0,32 byte/pixel/fotogramma. Misure: PC 965 KB previsti / 738 KB veri; telefono 1,2 MB / 854 KB. Video sgranati: GIF fino a 2-3 volte più pesanti (scelta dell'utente).
+- Linux: `repairMangledUtf8` in `NativeFileDialog.kt` ricostruisce le emoji rovinate da GTK, solo se il percorso ricostruito esiste.
+- `docs/guida-cookie.md`: guida per gli utenti.
+- Android «Accedi a un sito…»: WebView in `LoginActivity.kt`, accesso salvato in `filesDir/site-login.txt` (`SITE_LOGIN_FILE`) solo se c'è il cookie di sessione; etichetta «Accesso fatto nell'app»; «Rimuovi» (`forgetCookies`) cancella anche i cookie della WebView; barra di caricamento; YouTube escluso (Google blocca gli accessi nelle app). Provato sul telefono in verticale e orizzontale (5 siti si aprono, Indietro, rotazione, «Fatto» senza accesso → avviso). Difetto lasciato: girando il telefono con l'elenco dei siti aperto, l'elenco si richiude.
+- File di prova cancellati (nel Cestino); nessun lavoro in sospeso.
+
+## Imparato il 2026-12-22
+- Prove automatiche sul PC: funzionano dalla sessione principale dopo il permesso `Bash(powershell:*)` dato dall'utente (script in scratchpad con user32 per clic e foto della finestra; selezione di Explorer letta con `Shell.Application` COM). Un sotto-agente invece è stato bloccato lo stesso dal controllo di sicurezza: farle dalla sessione principale. Fare foto solo della finestra dell'app, non di tutto lo schermo (dati personali dell'utente).
+- Percorsi con emoji negli appunti: passarli da un file UTF-8 (`Get-Content -Encoding UTF8`), non da stdin, altrimenti arrivano rovinati e l'app dice «Non riesco a leggere questo file» (falso allarme).
+- `assembleRelease` aggiorna `kmp/androidApp/build/outputs/apk/release/`, non `dist/`: copiare e rinominare a mano. `packageMsi` esce in `kmp/desktopApp/build/compose/binaries/main/msi/`.
+- Il telefono di prova perde spesso internet: `adb shell ping -c 1 8.8.8.8` prima delle prove con i siti.
+- Il controllo `guard.sh` scambia `git worktree remove --force` per un push forzato se nello stesso comando c'è `git push`: lanciarli separati.
 
 ## Prove su Linux senza installare nulla (2026-12-19)
 - `isolate.sh --xvfb` non va (manca `xvfb-run`): `apt-get download` di `xvfb xdotool libxdo3 openbox libobrender32 libobt2 libimlib2t64 xclip`, `dpkg-deb -x` in una cartella temporanea, `LD_LIBRARY_PATH` su quella.
@@ -59,7 +71,7 @@ App da `:desktopApp:createDistributable` (`kmp/desktopApp/build/compose/binaries
 Flusso usato per la 1.0.7: da Linux si crea la release con il `.deb` come «pre-release» (`docs/linux-release.md`), poi da Windows si aggiungono `.msi` e `.apk` e la si segna «Latest» (`docs/windows-release.md`). Alzare `APP_VERSION` in `kmp/shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt`, sempre tre numeri X.Y.Z (l'`.msi` legge solo tre numeri; da lì prendono il numero anche `.deb` e `.apk`) (con lo stesso numero l'`.msi` rifiuta di aggiornare quello installato), rifare `.msi` e `.apk` da Windows e `.deb` da Linux. Nomi in `dist/`: `AllDown-X.Y.Z.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`, `alldown_X.Y.Z_amd64.deb`; poi `gh release create vX.Y.Z` con i quattro file.
 
 ## Your turn
-Niente in sospeso: alla prossima sessione l'utente sceglie dall'elenco «Da fare».
+Niente in sospeso: `.deb` 1.0.14 da Linux e prova dell'accesso vero sul telefono (utente).
 
 ## Good to know
 - Stime del peso: download da `parseFormats` (filesize, altrimenti tbr × durata; video-only + audio; reel Instagram: dimensione chiesta al server) ed `estimateDownloadBytes` in `core/Options.kt`; convertitore `estimateConvertBytes` in `ConvertState.kt` (video: pixel × 30 fps × bit per pixel della qualità, mai oltre il bitrate della sorgente; audio: bitrate × durata). Tempo previsto: velocità imparate dai download e conversioni reali, salvate nelle impostazioni (`speed_*`).

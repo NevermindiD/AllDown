@@ -22,6 +22,8 @@ Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
    - Informazioni (menu Aiuto) dice «Versione 1.0.14».
    - Novità 1.0.14 da provare su Linux: Convertitore → «Scegli file» su un file con faccine nel nome (es. `Prova 😀.mp4`, cartella con emoji compresa): si legge e si converte (prima «Non riesco a leggere questo file»). Stessa prova con «Usa un file cookies.txt…» su un file `cookies 😀.txt`. Se fallisce ancora: scrivere nel registro i codici dei caratteri che restituisce `FileDialog` (`NativeFileDialog.kt`, `repairMangledUtf8`).
    - GIF (novità 1.0.14): un video di prova in GIF; il peso vero è vicino al «Peso previsto» (entro circa il 40%) e i colori sono puliti.
+   - «Accesso con account» su Linux: c'è la scelta del browser e «Usa un file cookies.txt…», NON «Accedi a un sito…» (è solo del telefono).
+   - Convertitore → «Mostra nella cartella» su una GIF convertita: il gestore dei file si apre con la GIF selezionata (come nella 1.0.13).
    - Tasto Tab sulle schede: il bordo azzurro non taglia «Cronologia»; «Convertitore» sta su una riga; passando il mouse l'evidenziazione è arrotondata.
    - Scaricare un video con emoji o simboli nel titolo: finisce «Scaricato» (non «Qualcosa è andato storto»); il file ha le emoji nel nome.
    - A fine download i pulsanti stanno sotto il titolo; «Mostra nella cartella» apre il gestore dei file con il file SELEZIONATO (novità Linux: dbus `FileManager1`); se non riesce, la riga lo dice.
@@ -36,7 +38,7 @@ Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
    ```
    cd ~/AllDown
    gh release upload vX.Y.Z dist/alldown_X.Y.Z_amd64.deb
-   gh release view vX.Y.Z --json body -q .body > /tmp/notes.md   # togliere la riga «(in arrivo)» e salvare
+   gh release view vX.Y.Z --json body -q .body > /tmp/notes.md   # togliere «(in arrivo)» dalla riga di Linux e salvare
    gh release edit vX.Y.Z --notes-file /tmp/notes.md --prerelease=false --latest
    ```
 6. In `docs/da-fare.md` spostare in «Fatte» la voce della nuova versione, con la data; commit e `git push origin master`.
