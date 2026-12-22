@@ -1,12 +1,12 @@
 # Handoff
-Aggiornato: 2026-12-22 (Windows) · Stato: **AllDown 1.0.13** completa su GitHub e «Latest» (`.msi`, due `.apk`, `.deb`). La `v1.0.12` resta pre-release senza `.deb` (non va completata). PC Windows, PC Linux e telefono di prova: 1.0.13.
+Aggiornato: 2026-12-22 sera (Windows) · Stato: **AllDown 1.0.14** pubblicata come pre-release (`.msi`, due `.apk`); manca il `.deb` da Linux (`docs/linux-release.md`). La 1.0.13 resta «Latest» finché non arriva il `.deb`. Telefono di prova: 1.0.14.
 
 ## Next session
 - 2026-12-22 pomeriggio: «Accedi a un sito…» su Android (WebView, `LoginActivity.kt`, `auth/SiteLogin.kt`): l'accesso vale solo se c'è il cookie di sessione del sito (`loginCookie`), salvato in `filesDir/site-login.txt` (`SITE_LOGIN_FILE`), etichetta «Accesso fatto nell'app»; `forgetCookies` cancella anche i cookie della WebView. Manca la prova con un accesso vero: la fa l'utente (anche su un altro telefono). Nomi dei cookie di sessione (X `auth_token`, Instagram/TikTok `sessionid`, Facebook `c_user`, Reddit `reddit_session`) non verificati dal vivo: se «Fatto» dice «Nessun accesso trovato» dopo un accesso riuscito, il nome è sbagliato.
 - Il telefono di prova perde spesso internet: controllare con `adb shell ping -c 1 8.8.8.8` prima delle prove.
 - 2026-12-22 (Windows): fatte e su `master` (non ancora in una versione) le quattro voci scelte: «Mostra nella cartella» che evidenzia il file su Windows (provato dall'utente), GIF con tavolozza + nuova stima (provato sul telefono, verticale/orizzontale), faccine nei nomi dalla finestra GTK (solo test: provare da Linux), `docs/guida-cookie.md`.
-- Prossimo passo naturale: versione 1.0.14 (`.msi` e `.apk` da Windows, `.deb` da Linux) e prova delle faccine da Linux.
-- Windows «Mostra nella cartella»: Explorer seleziona solo col testo esatto `/select,"<percorso>"`; Java riscrive gli argomenti con spazi, quindi si passa da `powershell -EncodedCommand` + .NET `Process.Start`, percorso nella variabile `UVD_SELECT`. In questa sessione l'agente non può lanciare PowerShell né leggere le finestre di Explorer (bloccato dal controllo di sicurezza): prova dal vivo fatta dall'utente.
+- Fatto: release `v1.0.14` (pre-release). Prossimo: `.deb` da Linux con la prova delle faccine; prova dell'utente con un accesso vero sul telefono.
+- Windows «Mostra nella cartella»: Explorer seleziona solo col testo esatto `/select,"<percorso>"`; Java riscrive gli argomenti con spazi, quindi si passa da `powershell -EncodedCommand` + .NET `Process.Start`, percorso nella variabile `UVD_SELECT`. Dopo il permesso `Bash(powershell:*)` dato dall'utente, la sessione principale ha potuto comandare l'app e leggere la selezione di Explorer (Shell.Application COM); un sotto-agente invece è stato bloccato lo stesso: le prove sul PC farle dalla sessione principale.
 - `assembleRelease` aggiorna `kmp/androidApp/build/outputs/apk/release/`, non `dist/`: per una release copiare/rinominare come in `docs/windows-release.md`.
 
 ## Prove su Linux senza installare nulla (2026-12-19)
