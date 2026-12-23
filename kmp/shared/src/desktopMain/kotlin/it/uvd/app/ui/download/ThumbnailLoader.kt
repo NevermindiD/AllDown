@@ -4,15 +4,16 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.skia.Codec
+import org.jetbrains.skia.Data
+import org.jetbrains.skia.Image
 import it.uvd.app.core.validateUrl
-import java.awt.image.BufferedImage
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.logging.Logger
-import javax.imageio.ImageIO
 
 /** Downloads a preview picture (http/https only, 10 s, 5 MB), decodes it off the UI thread and keeps the last few. Null on any failure. */
 class ThumbnailLoader(private val fetch: (String) -> ByteArray? = ::httpFetch) {
@@ -28,7 +29,7 @@ class ThumbnailLoader(private val fetch: (String) -> ByteArray? = ::httpFetch) {
                 validateUrl(url) // no loopback / private hosts, http(s) only
                 val bytes = fetch(url) ?: return@withContext null
                 val img = decode(bytes) ?: return@withContext null
-                img.toComposeImageBitmap().also { synchronized(cache) { cache[url] = it } }
+                img.also { synchronized(cache) { cache[url] = it } }
             } catch (e: OutOfMemoryError) {
                 log.warning("thumbnail too big to decode")
                 null
@@ -39,14 +40,14 @@ class ThumbnailLoader(private val fetch: (String) -> ByteArray? = ::httpFetch) {
         }
     }
 
-    /** Reads the declared size first: a small file can claim a huge picture (decompression bomb). */
-    private fun decode(bytes: ByteArray): BufferedImage? = ImageIO.createImageInputStream(bytes.inputStream()).use { iis ->
-        val reader = ImageIO.getImageReaders(iis).asSequence().firstOrNull() ?: return null
-        try {
-            reader.input = iis
-            if (reader.getWidth(0) > MAX_SIDE || reader.getHeight(0) > MAX_SIDE) { log.warning("thumbnail refused: dimensions too large"); return null }
-            reader.read(0)
-        } finally { reader.dispose() }
+    /** Skia (ImageIO cannot read WebP); the declared size is checked first: a small file can claim a huge picture. */
+    private fun decode(bytes: ByteArray): ImageBitmap? = try {
+        val size = Codec.makeFromData(Data.makeFromBytes(bytes))
+        if (size.width > MAX_SIDE || size.height > MAX_SIDE) { log.warning("thumbnail refused: dimensions too large"); null }
+        else Image.makeFromEncoded(bytes).toComposeImageBitmap()
+    } catch (e: RuntimeException) {
+        log.warning("thumbnail cannot be decoded: ${e::class.simpleName}")
+        null
     }
 
     companion object {

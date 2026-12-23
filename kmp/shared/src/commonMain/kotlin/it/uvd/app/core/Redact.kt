@@ -16,3 +16,7 @@ fun redactUrl(url: String): String {
 
 /** Applies [redactUrl] to every http(s) link found in free text. */
 fun redactText(text: String): String = URL_IN_TEXT.replace(text) { redactUrl(it.value) }
+
+/** True when [url] carries a mark written by [redactUrl]: the real secret is gone, so the link cannot work. */
+fun isRedacted(url: String): Boolean =
+    url.substringAfter("://").startsWith("***@") || SECRET_PARAM.findAll(url).any { it.groupValues[3] == "***" }

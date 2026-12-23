@@ -11,6 +11,7 @@ import it.uvd.app.core.YTDLP_PROGRESS_TEMPLATE
 import it.uvd.app.core.analyzeJson
 import it.uvd.app.core.fileSafeId
 import it.uvd.app.core.isPartialDownload
+import it.uvd.app.core.isSideFile
 import it.uvd.app.core.parseYtDlpProgress
 import it.uvd.app.core.redactText
 import it.uvd.app.core.sanitizeFileName
@@ -160,11 +161,16 @@ class YtDlpEngine(
             add(request.url)
         }
         log.info("download ${request.id} ${redactText(request.url)}")
-        fun cleanPartials() {
+        val own = "$base${request.nameSuffix}"
+        // covers and subtitles already there are the user's: never removed
+        val before = withContext(Dispatchers.IO) { Files.newDirectoryStream(dir).use { ds -> ds.map { it.fileName.toString() }.toSet() } }
+        /** New covers and subtitles of this download; [partials] too (not after a failure: they allow resuming). */
+        fun clean(partials: Boolean) {
             Files.newDirectoryStream(dir).use { ds ->
                 for (f in ds) {
                     val n = f.fileName.toString()
-                    if (Files.isRegularFile(f) && n.startsWith("$base${request.nameSuffix}.") && isPartialDownload(n, fileId)) Files.deleteIfExists(f)
+                    val partial = partials && n.startsWith("$own.") && isPartialDownload(n, fileId)
+                    if (Files.isRegularFile(f) && (partial || n !in before && isSideFile(n, own))) Files.deleteIfExists(f)
                 }
             }
         }
@@ -174,28 +180,26 @@ class YtDlpEngine(
         try {
             withContext(NonCancellable + Dispatchers.IO) { started = start(launcher + args) }
         } catch (e: CancellationException) {
-            started?.let { withContext(NonCancellable + Dispatchers.IO) { killTree(it); cleanPartials() } }
+            started?.let { withContext(NonCancellable + Dispatchers.IO) { killTree(it); clean(true) } }
             throw e
         }
         val p = started!!
         registry.add(request.id, p)
         if (!isActive) { // cancelled right after the start returned: kill it at once
             registry.remove(request.id)
-            withContext(NonCancellable + Dispatchers.IO) { killTree(p); cleanPartials() }
+            withContext(NonCancellable + Dispatchers.IO) { killTree(p); clean(true) }
             throw CancellationException("cancelled during start")
         }
         val err = TailBuffer()
         val errJob = launch(Dispatchers.IO) { p.errorStream.bufferedReader(UTF_8).forEachLine { err.addLine(it) } }
         val outJob = launch(Dispatchers.IO) {
-            var phase = 0
-            var last = -1.0
+            val phase = StreamPhase()
             var merging = false
             p.inputStream.bufferedReader(UTF_8).forEachLine { line ->
+                phase.see(line)
                 val pr: DownloadProgress? = parseYtDlpProgress(line)
                 if (pr != null) {
-                    if (pr.percent < last) phase++
-                    last = pr.percent
-                    trySendBlocking(DownloadEvent.Progress(pr.percent, pr.speed, pr.eta, phase + 1))
+                    phase.current?.let { trySendBlocking(DownloadEvent.Progress(pr.percent, pr.speed, pr.eta, it)) }
                 } else if (line.startsWith("[Merger]") || line.startsWith("[ExtractAudio]")) {
                     if (!merging) { merging = true; trySendBlocking(DownloadEvent.Merging) }
                 }
@@ -205,17 +209,18 @@ class YtDlpEngine(
             outJob.join(); errJob.join()
             withContext(Dispatchers.IO) { p.waitFor() }
         } catch (e: CancellationException) {
-            withContext(NonCancellable + Dispatchers.IO) { killTree(p); cleanPartials() }
+            withContext(NonCancellable + Dispatchers.IO) { killTree(p); clean(true) }
             throw e
         } finally {
             registry.remove(request.id)
         }
         if (registry.wasCancelled(request.id)) {
-            withContext(Dispatchers.IO) { cleanPartials() }
+            withContext(Dispatchers.IO) { clean(true) }
             send(DownloadEvent.Cancelled)
             return@channelFlow
         }
         val done = if (exit == 0) withContext(Dispatchers.IO) { readFinalPath(pathFile) } else null
+        if (done == null) withContext(Dispatchers.IO) { clean(false) }
         if (done != null) {
             send(DownloadEvent.Done(done))
         } else if (exit == 0) {

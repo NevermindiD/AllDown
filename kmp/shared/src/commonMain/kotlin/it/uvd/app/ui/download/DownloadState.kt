@@ -19,6 +19,8 @@ import it.uvd.app.core.SectionCheck
 import it.uvd.app.core.checkSection
 import it.uvd.app.core.detectPlatform
 import it.uvd.app.core.heightSelector
+import it.uvd.app.core.isAbsoluteFolder
+import it.uvd.app.core.isRedacted
 import it.uvd.app.core.outputExt
 import it.uvd.app.core.resolveSubLang
 import it.uvd.app.core.DEFAULT_MAX_CONCURRENT
@@ -172,8 +174,11 @@ data class ItemView(
     val info: String = "",
 )
 
+const val MSG_REDACTED_LINK =
+    "Per sicurezza la parte segreta di questo link non è stata salvata: incolla di nuovo il link originale in Scarica."
+
 fun inferKind(formatId: String): FormatKind = when {
-    formatId == BEST_SELECTOR || formatId == "b" -> FormatKind.AUTO_BEST
+    formatId == BEST_SELECTOR || formatId == "b" || formatId.startsWith("bv*[height<=") -> FormatKind.AUTO_BEST // see heightSelector
     formatId == "bestaudio/best" -> FormatKind.AUDIO_EXTRACT
     '+' in formatId -> FormatKind.VIDEO
     else -> FormatKind.MUXED
@@ -218,6 +223,11 @@ class DownloadState(
     val confirmed = MutableStateFlow(false)
     val dir = MutableStateFlow("")
     val auth = MutableStateFlow<AuthChoice>(AuthChoice.None)
+    /** True while [auth] comes from the detected browser: nothing saved, nothing chosen. */
+    @Volatile private var authDetected = false
+    /** "Accesso con account" open, and its list of sites: kept here so turning the phone does not close them. */
+    val accountOpen = MutableStateFlow(false)
+    val sitesOpen = MutableStateFlow(false)
     val detectedBrowser = MutableStateFlow<Browser?>(null)
     val engineStatus = MutableStateFlow<EngineStatus>(if (setup == null || setup.isReady()) EngineStatus.Ready else EngineStatus.Installing("", null))
     val updateNote = MutableStateFlow<String?>(null)
@@ -264,7 +274,10 @@ class DownloadState(
                 maxConcurrent.value = queue.maxConcurrent
                 val detected = host.detector.detect()
                 detectedBrowser.value = detected
-                auth.value = initialAuthChoice(settings.browser(), settings.cookieFile(), host.detector)
+                val savedBrowser = settings.browser()
+                val savedCookies = settings.cookieFile()
+                authDetected = savedBrowser == null && savedCookies.isNullOrBlank()
+                auth.value = initialAuthChoice(savedBrowser, savedCookies, host.detector)
                 sweepCookies()
                 options.value = DownloadOptions(
                     embedInfo = settings.optEmbedInfo() ?: true, audioFormat = AudioFormat.of(settings.optAudioFormat()),
@@ -320,7 +333,7 @@ class DownloadState(
         playlistSelected.value = emptySet(); playlistNote.value = null
         analysisJob = scope.launch(serial) {
             val result = try {
-                val r = engine.analyze(url, authOptions())
+                val r = analyzeWithAuth(url)
                 selectedFormat.value = r.metadata.formats.firstOrNull()?.formatId
                 Analysis.Ready(r.metadata, r.warnings, r.safety(url).noted())
             } catch (e: CancellationException) {
@@ -337,6 +350,18 @@ class DownloadState(
             analysis.value = result
             (analysis.value as? Analysis.Ready)?.meta?.thumbnailUrl?.let(::loadThumbnail)
             sweepCookies()
+        }
+    }
+
+    /** A browser nobody chose may have no readable login: drop it (not saved) and try once without. */
+    private suspend fun analyzeWithAuth(url: String): AnalysisResult {
+        val used = authOptions()
+        return try {
+            engine.analyze(url, used)
+        } catch (e: EngineException) {
+            if (!e.error.browserLogin || !authDetected || used == null) throw e
+            auth.value = AuthChoice.None
+            engine.analyze(url, null)
         }
     }
 
@@ -395,6 +420,7 @@ class DownloadState(
     fun setDir(v: String) { dir.value = v; scope.launch { settings.setDownloadDir(v) } }
 
     fun setAuth(c: AuthChoice) {
+        authDetected = false
         auth.value = c
         sweepCookies()
         scope.launch { val (b, f) = c.toSettings(); settings.setBrowser(b); settings.setCookieFile(f) }
@@ -549,10 +575,11 @@ class DownloadState(
 
     private suspend fun retryNow(e: HistoryEntry, fmt: String) {
         run {
+            if (isRedacted(e.url)) { retryFailed(e, MSG_REDACTED_LINK); return@run }
             val url = try { validateUrl(e.url) } catch (x: UrlValidationException) { retryFailed(e, x.message ?: "Link non valido."); return@run }
             if (isNonVideoUrl(url)) { retryFailed(e, MSG_NON_VIDEO); return@run }
             val r = try {
-                engine.analyze(url, authOptions())
+                analyzeWithAuth(url)
             } catch (x: CancellationException) {
                 throw x
             } catch (x: EngineException) {
@@ -593,8 +620,10 @@ class DownloadState(
     /** [sourceExt] is the chosen stream's extension; the extension of the finished file follows from it and the options. */
     private fun enqueue(url: String, formatId: String, kind: FormatKind, title: String, platform: String, videoId: String, sourceExt: String, size: Long?, o: DownloadOptions) {
         val a = authOptions()
+        // a blank or relative folder would mean the process's working folder
+        val folder = dir.value.takeIf(::isAbsoluteFolder) ?: host.defaultDir().also { dir.value = it }
         val t = QueueItem(
-            0, url, formatId, kind, title, platform, dir.value,
+            0, url, formatId, kind, title, platform, folder,
             browser = (a as? AuthOptions.Browser)?.name, cookieFile = (a as? AuthOptions.CookiesFile)?.path, expectedBytes = size,
             options = o, sourceExt = sourceExt,
         )
@@ -700,8 +729,8 @@ class DownloadState(
     }
 
     private fun phaseLabel(kind: FormatKind, phase: Int) = when (kind) {
-        FormatKind.VIDEO -> if (phase == 0) "Video 1/2" else "Audio 2/2"
-        FormatKind.AUTO_BEST -> if (phase == 0) "Video" else "Audio"
+        FormatKind.VIDEO -> if (phase <= 1) "Video 1/2" else "Audio 2/2"
+        FormatKind.AUTO_BEST -> if (phase <= 1) "Video" else "Audio"
         else -> ""
     }
 

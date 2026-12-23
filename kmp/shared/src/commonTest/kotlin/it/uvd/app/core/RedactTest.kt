@@ -1,6 +1,8 @@
 package it.uvd.app.core
 
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 
 class RedactTest {
@@ -22,4 +24,11 @@ class RedactTest {
     }
 
     @Test fun redactText() = assertEquals("fail on https://us02web.zoom.us/rec/share/abc?pwd=*** now", redactText("fail on $zoom now"))
+
+    @Test fun redactedLinksAreRecognised() {
+        listOf("https://x.example/v?pwd=secret", "https://x.example/v?a=1&access_token=abc#t", "https://user:pw@x.example/v")
+            .forEach { assertFalse(isRedacted(it), it); assertTrue(isRedacted(redactUrl(it)), it) }
+        assertFalse(isRedacted("https://x.example/v?q=***"))
+        assertFalse(isRedacted("https://x.example/***/v?pwd=***x"))
+    }
 }

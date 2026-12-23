@@ -10,26 +10,35 @@ data class UserError(
     val rateLimited: Boolean = false,
     /** yt-dlp refused an unusual file extension (see [isUnsafeExtensionError]): the cover is the usual culprit, so try without it. */
     val unsafeExtension: Boolean = false,
+    /** The browser's login could not be read at all. */
+    val browserLogin: Boolean = false,
 )
 
-private class Rule(val message: String, val any: List<String> = emptyList(), val all: List<String> = emptyList()) {
-    fun matches(lower: String) = (any.isEmpty() || any.any { it in lower }) && all.all { it in lower }
+private class Rule(
+    val message: String, val any: List<String> = emptyList(), val all: List<String> = emptyList(), val word: Regex? = null,
+    val browserLogin: Boolean = false,
+) {
+    fun matches(lower: String) = (any.isEmpty() || any.any { it in lower }) && all.all { it in lower } && word?.containsMatchIn(lower) != false
 }
+
+// The video id in "[extractor] <id>: " and links are free text: they must never pick the message.
+private val EXTRACTOR_ID = Regex("""(\[[^\]\n]+]) [^\s:]+:(?=\s)""")
+private val LINK = Regex("""https?://[^\s'"<>]+""")
 
 // Order matters: the first match wins.
 private val RULES = listOf(
     Rule(
         "Non riesco a leggere l'accesso da questo browser (blocco di sicurezza di Windows). " +
             "Scegli Firefox in «Accesso con account», oppure carica un file cookies.txt.",
-        any = listOf("dpapi", "could not decrypt", "failed to decrypt"),
+        any = listOf("dpapi", "could not decrypt", "failed to decrypt"), browserLogin = true,
     ),
     Rule(
         "Non trovo i dati di accesso del browser scelto. Controlla che sia installato, oppure scegli Firefox o un file cookies.txt.",
-        all = listOf("could not find", "cookies database"),
+        all = listOf("could not find", "cookies database"), browserLogin = true,
     ),
     Rule(
         "Il browser aperto sta usando i suoi dati di accesso. Chiudilo e riprova, oppure scegli Firefox o un file cookies.txt.",
-        any = listOf("database is locked"),
+        any = listOf("database is locked", "could not copy chrome cookie database"), browserLogin = true,
     ),
     Rule(
         "Manca FFmpeg, il programma che unisce e converte i file. Installalo e riprova, oppure scegli una qualità che non ne ha bisogno.",
@@ -74,7 +83,7 @@ private val RULES = listOf(
     ),
     Rule(
         "Il contenuto è protetto da DRM e non si può scaricare.",
-        any = listOf("drm"),
+        word = Regex("\\bdrm\\b"),
     ),
     // before "unsupported url": yt-dlp may follow the warning with the generic extractor's error
     Rule(
@@ -95,7 +104,7 @@ private val RULES = listOf(
     ),
     Rule(
         "Troppe richieste in poco tempo (errore 429). Aspetta qualche minuto e riprova.",
-        any = listOf("429", "too many requests"),
+        any = listOf("http error 429", "too many requests"),
     ),
     Rule(
         "Il sito non risponde in tempo (Timeout di rete). Controlla la connessione a internet e riprova.",
@@ -135,11 +144,11 @@ private val RULES = listOf(
 private const val FALLBACK = "Qualcosa è andato storto. Riprova; se succede ancora apri «Mostra dettagli»."
 
 fun translateError(raw: String): UserError {
-    val lower = raw.lowercase()
+    val matchable = EXTRACTOR_ID.replace(LINK.replace(raw.lowercase(), ""), "$1")
     val detail = redactText(raw.replace("ERROR: ", "").split("; please report")[0].trim())
-    val rule = RULES.firstOrNull { it.matches(lower) }
+    val rule = RULES.firstOrNull { it.matches(matchable) }
     val subOnly = isSubtitleOnlyError(raw)
-    return UserError(rule?.message ?: FALLBACK, detail, subOnly, !subOnly && isRateLimitError(raw), isUnsafeExtensionError(raw))
+    return UserError(rule?.message ?: FALLBACK, detail, subOnly, !subOnly && isRateLimitError(raw), isUnsafeExtensionError(raw), rule?.browserLogin == true)
 }
 
 /** True when every "ERROR" line of yt-dlp's stderr is about subtitles (and there is at least one). */

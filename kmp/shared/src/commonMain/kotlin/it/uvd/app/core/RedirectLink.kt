@@ -5,6 +5,9 @@ const val MSG_REDIRECT_WRAPPER = "Link di passaggio: analizzo l'indirizzo vero d
 
 private val WRAPPER_KEYS = listOf("url", "u", "to", "target", "redirect", "dest", "link", "out")
 
+// a relative value is a passage link only on a page named like one: "watch?to=/home" is an ordinary link
+private val REDIRECT_PAGES = setOf("out", "go", "redirect", "redir", "away", "exit", "click", "jump", "leave")
+
 private fun isTrackingParam(name: String): Boolean {
     val n = name.lowercase()
     return n.startsWith("utm_") || n.startsWith("subid_") || n == "wtp" || n == "fbclid" || n == "gclid"
@@ -51,12 +54,14 @@ fun unwrapRedirect(url: String): String? {
     if ('@' in authority) return null // user info stays visible to the normal checks
     val origin = typed.substring(0, schemeEnd + 3) + authority
     val query = afterScheme.substring(authority.length).substringBefore('#').substringAfter('?', "")
+    val page = afterScheme.substring(authority.length).substringBefore('?').substringBefore('#').trimEnd('/').substringAfterLast('/')
+    val relativeAllowed = page.lowercase() in REDIRECT_PAGES
     for (param in query.split('&')) {
         if (param.substringBefore('=').lowercase() !in WRAPPER_KEYS) continue
         var value = param.substringAfter('=', "")
         repeat(3) { // the value may be encoded twice
             value = percentDecode(value).trim()
-            if (value.startsWith("http://", true) || value.startsWith("https://", true) || (value.startsWith("/") && !value.startsWith("//"))) {
+            if (value.startsWith("http://", true) || value.startsWith("https://", true) || (relativeAllowed && value.startsWith("/") && !value.startsWith("//"))) {
                 val inner = if (value.startsWith("/")) origin + value else value
                 return stripTracking(inner)
             }

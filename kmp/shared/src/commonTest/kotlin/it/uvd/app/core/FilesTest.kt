@@ -74,4 +74,20 @@ class FilesTest {
         assertTrue(id.isNotEmpty() && '?' !in id)
         assertEquals(id, fileSafeId("?only=query"))
     }
+
+    @Test fun sideFilesOfThisDownloadOnly() {
+        val stem = "Clip [abc] (1)"
+        listOf(".webp", ".JPG", ".jpeg", ".png", ".en.srt", ".en-orig.vtt", ".zh-Hans.ass", ".it.json3", ".en.srv3", ".en.ttml")
+            .forEach { assertTrue(isSideFile(stem + it, stem), it) }
+        listOf(".mp4", ".srt", ".en.txt", ".mp4.part", ".en.vtt.part", ".my.cover.png").forEach { assertFalse(isSideFile(stem + it, stem), it) }
+        assertFalse(isSideFile("Clip [abc].webp", stem))
+        assertFalse(isSideFile("Other [abc] (1).webp", stem))
+        assertTrue(isPartialDownload("Clip [abc].en.vtt.part", "abc"))
+        assertTrue(isPartialDownload("Clip [abc].zh-Hans.vtt.part", "abc"))
+    }
+
+    @Test fun absoluteFolders() {
+        listOf("/home/x", "\\\\server\\share", "C:\\", "c:/video").forEach { assertTrue(isAbsoluteFolder(it), it) }
+        listOf("", "  ", "Video", "./x", "C:", "C:video").forEach { assertFalse(isAbsoluteFolder(it), it) }
+    }
 }

@@ -1,6 +1,7 @@
 package it.uvd.app.core
 
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -49,5 +50,11 @@ class UrlTest {
             "https://evilzoom.us/x" to false, "https://example.com/?u=zoom.us" to false, "zoom.us/j/1" to true)) {
             assertEquals(zoom, detectPlatform(u) == "Zoom", u)
         }
+    }
+
+    @Test fun trailingDotsAndLocalhostSubdomainsAreRefused() {
+        listOf("http://127.0.0.1./", "http://localhost./", "http://localhost../x", "http://foo.localhost/", "http://foo.localhost./", "http://192.168.1.1./", "http://./")
+            .forEach { assertTrue(runCatching { validateUrl(it) }.exceptionOrNull() is UrlValidationException, it) }
+        validateUrl("https://example.com./v")
     }
 }

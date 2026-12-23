@@ -1,6 +1,13 @@
 package it.uvd.app.ui.download
 
 import androidx.compose.ui.test.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import it.uvd.app.App
 import it.uvd.app.auth.AuthChoice
 import it.uvd.app.auth.Browser
@@ -51,7 +58,15 @@ class FakeEngine : VideoEngine {
     val pageStarts = CopyOnWriteArrayList<Int>()
     var pages: (Int) -> List<it.uvd.app.core.PlaylistEntry> = { emptyList() }
     override suspend fun playlistPage(url: String, start: Int, auth: AuthOptions?): List<it.uvd.app.core.PlaylistEntry> { pageStarts += start; return pages(start) }
-    override suspend fun analyze(url: String, auth: AuthOptions?): AnalysisResult { gate?.await(); return analyzeError?.let { throw it } ?: AnalysisResult(meta) }
+    val auths = CopyOnWriteArrayList<AuthOptions?>()
+    /** Raised only while a browser's cookies are asked for. */
+    var browserError: EngineException? = null
+    override suspend fun analyze(url: String, auth: AuthOptions?): AnalysisResult {
+        auths += auth
+        gate?.await()
+        if (auth is AuthOptions.Browser) browserError?.let { throw it }
+        return analyzeError?.let { throw it } ?: AnalysisResult(meta)
+    }
     override fun download(request: DownloadRequest): Flow<DownloadEvent> = flow {
         val ch = Channel<DownloadEvent>(Channel.UNLIMITED).also { channels[request.id] = it }
         requests += request
@@ -72,6 +87,7 @@ class FakeHost(var names: List<String> = emptyList()) : DownloadHost {
     override suspend fun pickFolder(current: String): String? = null
     var pickFails = false
     var loginPath: String? = null
+    override var siteLogins: List<it.uvd.app.auth.SiteLogin> = emptyList()
     override suspend fun loginToSite(site: it.uvd.app.auth.SiteLogin) = loginPath
     override suspend fun pickCookiesFile(): String? = if (pickFails) error("boom") else null
     override fun fileNames(dir: String) = names
@@ -410,5 +426,77 @@ class DownloadStateTest {
         host.loginPath = "/priv/cookies.txt"
         val s = state(); s.loginToSite(it.uvd.app.auth.SITE_LOGINS.first())
         until("auth") { s.auth.value == AuthChoice.CookiesFile("/priv/cookies.txt") }
+    }
+
+    private val unreadable = EngineException(translateError("ERROR: could not find firefox cookies database in '/h'"))
+    private fun savedBrowser() = runBlocking { AppSettings(db.settings()).browser() }
+
+    @Test fun unreadableDetectedBrowserIsDroppedAndNotSaved() {
+        engine.browserError = unreadable
+        val s = state().analyzed()
+        assertEquals(listOf(AuthOptions.Browser("firefox"), null), engine.auths.toList())
+        assertEquals(AuthChoice.None, s.auth.value); assertEquals(null, savedBrowser())
+    }
+
+    @Test fun unreadableChosenBrowserKeepsTheError() {
+        engine.browserError = unreadable
+        val s = state(); s.setAuth(AuthChoice.FromBrowser(Browser.Firefox))
+        s.setLink("https://example.com/v"); s.analyze(); until { s.analysis.value is Analysis.Error }
+        assertEquals(1, engine.auths.size); assertEquals(AuthChoice.FromBrowser(Browser.Firefox), s.auth.value)
+    }
+
+    @Test fun historyRetryAlsoDropsTheUnreadableDetectedBrowser() {
+        engine.browserError = unreadable
+        state().retry(it.uvd.app.db.HistoryEntry(title = "Old", url = "https://example.com/o", platform = "Web", formatId = "22", status = "failed", createdAt = 1))
+        until { engine.requests.size == 1 }
+        assertEquals(null, engine.requests[0].auth)
+    }
+
+    @Test fun retryOfARedactedLinkFailsWithoutContactingTheSite() {
+        val s = state()
+        val id = runBlocking { db.history().insert(it.uvd.app.db.HistoryEntry(title = "Old", url = "https://example.com/o?pwd=***", platform = "Web", formatId = "22", status = "cancelled", createdAt = 1)) }
+        s.retry(history().single())
+        until("failed") { history().single().status == "failed" }
+        assertEquals(id, history().single().id)
+        assertEquals(MSG_REDACTED_LINK, history().single().errorMessage)
+        assertTrue(engine.auths.isEmpty()); assertTrue(engine.requests.isEmpty())
+    }
+
+    @Test fun rowSaysAudioOnlyFromTheSecondStream() {
+        engine.meta = META.copy(formats = listOf(VideoFormat("137+bestaudio", "mp4", "1080p", 1080, 1920, kind = FormatKind.VIDEO, isAudio = true)))
+        val s = state().analyzed(); s.downloadSelected(); until { engine.channels.containsKey(1) }
+        engine.send(1, DownloadEvent.Progress(10.0, null, null, 1))
+        until("first") { s.item(0).item.percent == 10.0 }
+        assertEquals("Video 1/2", s.item(0).phase)
+        engine.send(1, DownloadEvent.Progress(20.0, null, null, 2))
+        until("second") { s.item(0).item.percent == 20.0 }
+        assertEquals("Audio 2/2", s.item(0).phase)
+    }
+
+    @Test fun playlistPresetsAreBestQualityOnRetry() {
+        assertEquals(FormatKind.AUTO_BEST, inferKind(it.uvd.app.core.heightSelector(720)))
+    }
+
+    @Test fun blankOrRelativeFolderFallsBackToTheDefault() {
+        val s = state().analyzed()
+        for ((n, bad) in listOf("  ", "Video").withIndex()) {
+            s.setDir(bad); s.downloadSelected()
+            until { engine.requests.size == n + 1 }
+            assertEquals("/videos", engine.requests[n].outputDir); assertEquals("/videos", s.dir.value)
+        }
+    }
+
+    @Test fun sitesListStaysOpenWhenTheLayoutTurnsWide() = runComposeUiTest {
+        host.siteLogins = it.uvd.app.auth.SITE_LOGINS
+        val s = state()
+        var wide by mutableStateOf(false)
+        setContent { Box(Modifier.requiredSize(if (wide) 900.dp else 400.dp, 700.dp)) { App(dark = false, download = s, touch = true) } }
+        onNodeWithText("Accesso con account", substring = true).performScrollTo().performClick()
+        onNodeWithText("Accedi a un sito…").performScrollTo().performClick()
+        val site = it.uvd.app.auth.SITE_LOGINS.first().name
+        onNodeWithContentDescription(site).assertExists()
+        wide = true
+        waitForIdle()
+        onNodeWithContentDescription(site).assertExists()
     }
 }

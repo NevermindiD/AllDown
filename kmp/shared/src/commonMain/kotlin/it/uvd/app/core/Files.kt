@@ -77,7 +77,7 @@ fun fileSafeId(rawId: String): String {
     return clean.ifEmpty { rawId.hashCode().toUInt().toString(16) }
 }
 
-private val PARTIAL_REST = Regex("^( \\(\\d+\\))?(\\.f\\d+)?(\\.[A-Za-z0-9]+)?(\\.part(-Frag\\d+)?|\\.ytdl|\\.temp)$")
+private val PARTIAL_REST = Regex("^( \\(\\d+\\))?(\\.f\\d+)?(\\.[A-Za-z0-9_-]+){0,2}(\\.part(-Frag\\d+)?|\\.ytdl|\\.temp)$")
 private val UNMERGED_REST = Regex("^( \\(\\d+\\))?\\.f\\d+\\.[A-Za-z0-9]+$")
 
 /** True for leftovers of a cancelled download of [videoId]: `.part`, `.ytdl`, `.temp`, `.f<digits>.<ext>`, `.part-Frag*`. */
@@ -88,3 +88,13 @@ fun isPartialDownload(fileName: String, videoId: String): Boolean {
     val rest = fileName.substring(at + marker.length)
     return PARTIAL_REST.matches(rest) || UNMERGED_REST.matches(rest)
 }
+
+private val SIDE_REST = Regex("^(webp|jpe?g|png|[A-Za-z0-9_-]+\\.(srt|vtt|ass|ttml|srv[123]|json3))$", RegexOption.IGNORE_CASE)
+
+/** True for a cover or subtitle file written beside [stem] ("Title [id]" plus the copy suffix). */
+fun isSideFile(fileName: String, stem: String): Boolean =
+    fileName.startsWith("$stem.") && SIDE_REST.matches(fileName.substring(stem.length + 1))
+
+private val ABSOLUTE = Regex("""^(/|\\\\|[A-Za-z]:[\\/])""")
+
+fun isAbsoluteFolder(dir: String): Boolean = ABSOLUTE.containsMatchIn(dir)

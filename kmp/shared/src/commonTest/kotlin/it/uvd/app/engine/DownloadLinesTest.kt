@@ -11,7 +11,7 @@ class DownloadLinesTest {
         val m = DownloadLines()
         assertEquals(DownloadEvent.Progress(62.2, "1.20MiB/s", "00:05", 1), m.map("[download]  62.2% of ~  10.00MiB at    1.20MiB/s ETA 00:05 (frag 105/171)"))
         assertEquals(DownloadEvent.Progress(100.0, "1.3MiB/s", null, 1), m.map("[download] 100% of   10.00MiB in 00:00:07 at 1.3MiB/s"))
-        assertEquals(DownloadEvent.Progress(5.0, null, null, 2), m.map("[download]   5.0% of 2.00MiB at Unknown B/s ETA Unknown")) // percentage dropped: audio stream
+        assertEquals(DownloadEvent.Progress(5.0, null, null, 1), m.map("[download]   5.0% of 2.00MiB at Unknown B/s ETA Unknown")) // a drop alone (a retry) is not a new stream
         assertEquals(DownloadEvent.Merging, m.map("[Merger] Merging formats into \"x.mp4\""))
         assertNull(m.map("[ExtractAudio] again")) // only the first merge line counts
         assertNull(m.map("[youtube] Extracting URL"))
@@ -33,5 +33,18 @@ class DownloadLinesTest {
     @Test fun sharedTextLink() {
         assertEquals("https://youtu.be/abc?t=5", extractUrl("Guarda questo: https://youtu.be/abc?t=5."))
         assertNull(extractUrl("nessun link qui"))
+    }
+
+    @Test fun phaseCountsStreamFilesNotSubtitles() {
+        val m = DownloadLines()
+        fun phase() = (m.map("[download]  10.0% of 1.00MiB at 1.0MiB/s ETA 00:01") as DownloadEvent.Progress?)?.phase
+        m.map("[download] Destination: /d/a [id].en.vtt"); assertNull(phase())
+        m.map("[download] Destination: /d/a [id].f137.mp4"); assertEquals(1, phase())
+        m.map("[download] Destination: /d/a [id].f137.mp4"); assertEquals(1, phase())
+        m.map("[download] Destination: /d/a [id].f140.m4a"); assertEquals(2, phase())
+        val resumed = DownloadLines()
+        resumed.map("[download] /d/a [id].f137.mp4 has already been downloaded")
+        resumed.map("[download] Destination: /d/a [id].f140.m4a")
+        assertEquals(2, (resumed.map("[download]  1.0% of 1.00MiB") as DownloadEvent.Progress).phase)
     }
 }

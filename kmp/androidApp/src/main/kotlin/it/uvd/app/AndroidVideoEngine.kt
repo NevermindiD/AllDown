@@ -15,6 +15,7 @@ import it.uvd.app.core.failureReason
 import it.uvd.app.core.noAnalysisJson
 import it.uvd.app.core.fileSafeId
 import it.uvd.app.core.isPartialDownload
+import it.uvd.app.core.isSideFile
 import it.uvd.app.core.parsePlaylistPage
 import it.uvd.app.core.redactText
 import it.uvd.app.core.sanitizeFileName
@@ -136,8 +137,13 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
             add(if (request.overwrite) "--force-overwrites" else "--no-overwrites")
             add(request.url)
         }
-        fun partials() = dir.listFiles().orEmpty().filter { it.name.startsWith("$base.") && isPartialDownload(it.name, fileSafeId(request.videoId)) }
-        fun cleanPartials() = partials().forEach { it.delete() }
+        // covers and subtitles already there are the user's: never removed
+        val before = withContext(Dispatchers.IO) { dir.list().orEmpty().toSet() }
+        /** New covers and subtitles of this download; [partials] too (not after a failure: they allow resuming). */
+        fun clean(partials: Boolean) = dir.listFiles().orEmpty().forEach {
+            val partial = partials && it.name.startsWith("$base.") && isPartialDownload(it.name, fileSafeId(request.videoId))
+            if (it.isFile && (partial || it.name !in before && isSideFile(it.name, base))) it.delete()
+        }
         val id = "dl${request.id}"
         val lines = DownloadLines()
         Log.i("UVD", "download ${request.id} ${redactText(request.url)}")
@@ -147,6 +153,7 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
             val done = received?.takeIf { File(it).isFile }
             if (done != null) send(DownloadEvent.Done(done))
             else {
+                clean(false)
                 Log.w("UVD", "download ${request.id} failed, exit ${r.exitCode}, final path missing")
                 val detail = buildString {
                     append("yt-dlp ha finito senza errori (codice ${r.exitCode}), ma non ha indicato un file esistente.\n")
@@ -159,15 +166,15 @@ class AndroidVideoEngine(private val ctx: Context) : VideoEngine {
                 )))
             }
         } catch (e: CancellationException) {
-            withContext(NonCancellable) { cleanPartials() }
+            withContext(NonCancellable) { clean(true) }
             throw e
         } catch (e: YoutubeDL.CanceledException) {
-            cleanPartials(); cancelled.remove(request.id); send(DownloadEvent.Cancelled)
+            clean(true); cancelled.remove(request.id); send(DownloadEvent.Cancelled)
         } catch (e: YoutubeDLException) {
-            if (cancelled.remove(request.id)) { cleanPartials(); send(DownloadEvent.Cancelled) }
-            else { Log.w("UVD", "download ${request.id} failed"); send(DownloadEvent.Failed(failure(e))) }
+            if (cancelled.remove(request.id)) { clean(true); send(DownloadEvent.Cancelled) }
+            else { clean(false); Log.w("UVD", "download ${request.id} failed"); send(DownloadEvent.Failed(failure(e))) }
         } catch (e: InterruptedException) {
-            cleanPartials(); send(DownloadEvent.Cancelled)
+            clean(true); send(DownloadEvent.Cancelled)
         } finally {
             withContext(NonCancellable + Dispatchers.IO) { pathFile.delete() }
         }

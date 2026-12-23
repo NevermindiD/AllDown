@@ -102,4 +102,24 @@ class ErrorsTest {
         assertEquals("YouTube chiede di rallentare: riprovo tra 1 minuto", rateLimitWaitText(true, 60))
         assertEquals("Il sito chiede di rallentare: riprovo tra 2 minuti", rateLimitWaitText(false, 120))
     }
+
+    @Test fun browserLoginErrorsAreFlagged() {
+        listOf(
+            "ERROR: Failed to decrypt with DPAPI", "ERROR: could not find firefox cookies database in '/h/x'",
+            "ERROR: database is locked", "ERROR: Could not copy Chrome cookie database. See issue 7271",
+        ).forEach { assertTrue(translateError(it).browserLogin, it) }
+        assertFalse(translateError("ERROR: Private video").browserLogin)
+    }
+
+    @Test fun idsAndLinksNeverPickTheMessage() {
+        fun msg(raw: String) = translateError(raw).message
+        assertFalse("429" in msg("ERROR: [youtube] a429b: something odd"))
+        assertFalse("429" in msg("ERROR: unable to open https://site.example/v/429"))
+        assertFalse("DRM" in msg("ERROR: [youtube] xxdrmxx: something odd"))
+        assertFalse("DRM" in msg("ERROR: [youtube] drm: something odd"))
+        assertFalse("DRM" in msg("ERROR: something about https://site.example/drm/1"))
+        assertTrue("DRM" in msg("ERROR: [DRM] The requested site is known to use DRM protection"))
+        assertTrue("429" in msg("ERROR: [youtube] abc: HTTP Error 429: Too Many Requests"))
+        assertTrue("[youtube] drm:" in translateError("ERROR: [youtube] drm: boom").detail)
+    }
 }
