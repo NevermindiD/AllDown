@@ -48,9 +48,9 @@ class EngineTest {
     @Test fun downloadEmitsProgressMergingDone() = runBlocking {
         val events = withTimeout(30_000) { engine("download").download(request()).toList() }
         val progress = events.filterIsInstance<DownloadEvent.Progress>()
-        assertEquals(listOf(1, 1, 1, 2, 2), progress.map { it.phase })
+        assertEquals(listOf(1, 1, 1, 1, 2, 2), progress.map { it.phase }) // subtitle lines are not shown
         assertEquals(50.0, progress[1].percent)
-        assertEquals(null, progress[2].speed) // NA
+        assertEquals(null, progress[3].speed) // NA
         assertTrue(DownloadEvent.Merging in events)
         val done = assertIs<DownloadEvent.Done>(events.last())
         assertEquals(File(out.toFile(), "Fake Clip [abc123].mp4").path, File(done.path).path)
@@ -101,7 +101,8 @@ class EngineTest {
 
     @Test fun cancelKillsParentAndChildAndRemovesOnlyPartials() = runBlocking {
         val partials = listOf("Fake Clip [abc123].f137.mp4.part", "Fake Clip [abc123].mp4.ytdl", "Fake Clip [abc123].f251.webm")
-        val keep = listOf("Fake Clip [other].mp4.part", "notes.txt", "Fake Clip [abc123].mp4", "Fake Clip [abc123] (1).f137.mp4.part") // the "keep both" copy owns that partial
+        val keep = listOf("Fake Clip [other].mp4.part", "notes.txt", "Fake Clip [abc123].mp4", "Fake Clip [abc123] (1).f137.mp4.part", // the "keep both" copy owns that partial
+            "Fake Clip [abc123].jpg", "Fake Clip [abc123].it.srt", "Fake Clip [abc123] (1).webp") // there before the download
         (partials + keep).forEach { File(out.toFile(), it).writeText("x") }
         val engine = engine("hang")
         val sawProgress = CompletableDeferred<Unit>()
@@ -119,6 +120,7 @@ class EngineTest {
         assertFalse(child.isAlive, "child still alive")
         partials.forEach { assertFalse(File(out.toFile(), it).exists(), "$it should be gone") }
         keep.forEach { assertTrue(File(out.toFile(), it).exists(), "$it should stay") }
+        FakeYtDlp.LEFTOVERS.forEach { assertFalse(File(out.toFile(), "Fake Clip [abc123]$it").exists(), "$it should be gone") }
     }
 
     @Test fun cancellingTheCollectionKillsTheProcess() = runBlocking {
@@ -191,5 +193,13 @@ class EngineTest {
         val leaked = ProcessHandle.current().descendants().filter { it.isAlive && it.info().commandLine().orElse("").contains(out.toString()) }.count()
         assertEquals(0L, leaked)
         assertFalse(Files.exists(Path.of(target)))
+    }
+
+    @Test fun failureRemovesNewCoverAndSubtitlesButKeepsPartials() = runBlocking {
+        val old = File(out.toFile(), "Fake Clip [abc123].png").also { it.writeText("mine") }
+        assertIs<DownloadEvent.Failed>(withTimeout(30_000) { engine("fail").download(request()).toList().last() })
+        fun left(s: String) = File(out.toFile(), "Fake Clip [abc123]$s").exists()
+        assertFalse(left(".webp")); assertFalse(left(".en.srt"))
+        assertTrue(left(".f137.mp4.part")); assertTrue(left(".en.vtt.part")); assertTrue(old.exists())
     }
 }

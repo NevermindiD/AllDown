@@ -109,4 +109,10 @@ class HistoryScreenTest {
         onNodeWithTag("tab-History").performClick(); waitText("Alpha video")
         onNode(hasContentDescription("Rimuovi")).assertExists()
     }
+
+    @Test fun failedRowShowsWhyItFailed() = runComposeUiTest {
+        show(setup(listOf(entry("Bad", "failed", t = 1).copy(errorMessage = "Motivo del fallimento"))))
+        waitText("Bad")
+        onNodeWithText("Motivo del fallimento").assertExists()
+    }
 }

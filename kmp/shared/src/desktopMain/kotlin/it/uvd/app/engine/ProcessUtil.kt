@@ -1,6 +1,9 @@
 package it.uvd.app.engine
 
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import java.util.logging.Logger
 
 /** Starts a process from an argument list (never a shell string), stdin closed, Python output forced to UTF-8. */
 internal fun startProcess(command: List<String>): Process {
@@ -12,9 +15,16 @@ internal fun startProcess(command: List<String>): Process {
 
 /** yt-dlp.exe is a bootloader with a child: killing only the parent leaves the download running (spike 10.2). */
 internal fun killTree(p: Process) {
-    p.descendants().toList().forEach { it.destroyForcibly() }
+    val children = p.descendants().toList()
+    children.forEach { it.destroyForcibly() }
     p.destroyForcibly()
     p.waitFor()
+    // the children may still hold files open: wait for them too, but never hang on one
+    val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
+    for (child in children) {
+        try { child.onExit().get((end - System.nanoTime()).coerceAtLeast(0), TimeUnit.NANOSECONDS) }
+        catch (e: TimeoutException) { Logger.getLogger("ProcessUtil").warning("process ${child.pid()} is still running after being killed") }
+    }
 }
 
 /** Running processes by task id, and which ones the user asked to stop. */

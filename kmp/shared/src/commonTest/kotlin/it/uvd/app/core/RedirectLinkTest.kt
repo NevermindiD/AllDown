@@ -1,6 +1,8 @@
 package it.uvd.app.core
 
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -27,5 +29,12 @@ class RedirectLinkTest {
         assertNull(unwrapRedirect("https://youtu.be/abc?url=%2Fx"))
         assertNull(unwrapRedirect("https://a.example/out?url=notalink"))
         assertNull(unwrapRedirect("https://a.example/out?url=%2F%2Fevil.example%2Fx"))
+    }
+
+    @Test fun relativeValuesOnlyFromRedirectPages() {
+        assertNull(unwrapRedirect("https://site.example/watch?id=5&to=/home"))
+        assertNull(unwrapRedirect("https://site.example/?url=%2Fv"))
+        assertEquals("https://site.example/v", unwrapRedirect("https://site.example/x/Redirect/?url=%2Fv"))
+        assertEquals("https://site.example/v", unwrapRedirect("https://site.example/leave?url=%2Fv#frag"))
     }
 }

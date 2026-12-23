@@ -94,10 +94,11 @@ fun validateUrl(url: String): String {
     val cleaned = url.trim()
     if (cleaned.isEmpty()) throw UrlValidationException("Il link è vuoto o non valido.")
     if (cleaned.length > MAX_URL_LENGTH) throw UrlValidationException("Il link supera la lunghezza massima consentita ($MAX_URL_LENGTH caratteri).")
-    val (scheme, host) = split(cleaned)
+    val (scheme, rawHost) = split(cleaned)
+    val host = rawHost?.trimEnd('.')?.ifEmpty { null } // "localhost." is localhost
     if (scheme.lowercase() !in listOf("http", "https")) throw UrlValidationException("Il protocollo deve essere HTTP o HTTPS.")
     if (host == null) throw UrlValidationException("Il link non contiene un nome di dominio valido.")
-    if (host in listOf("localhost", "127.0.0.1", "::1", "0.0.0.0")) {
+    if (host in listOf("localhost", "127.0.0.1", "::1", "0.0.0.0") || host.endsWith(".localhost")) {
         throw UrlValidationException("Gli indirizzi locali (localhost / loopback) non sono consentiti.")
     }
     parseIpv4(host)?.let { checkIpv4(it); return cleaned }

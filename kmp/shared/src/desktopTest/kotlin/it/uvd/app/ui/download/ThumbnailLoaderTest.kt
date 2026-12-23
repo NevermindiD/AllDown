@@ -31,4 +31,12 @@ class ThumbnailLoaderTest {
         assertNull(loader.load("file:///etc/passwd"))
         assertEquals(0, fetched)
     }
+
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    @Test fun webpLoads() = runBlocking {
+        val webp = kotlin.io.encoding.Base64.decode("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA")
+        assertEquals(1, assertNotNull(ThumbnailLoader { webp }.load("https://example.com/t.webp")).width)
+    }
+
+    @Test fun undecodableBytesGiveNoPicture() = runBlocking { assertNull(ThumbnailLoader { byteArrayOf(1, 2, 3) }.load("https://example.com/x.avif")) }
 }

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,6 +33,7 @@ import it.uvd.app.auth.SITE_LOGIN_FILE
 import it.uvd.app.auth.SiteLogin
 import it.uvd.app.auth.knownIssue
 import it.uvd.app.ui.*
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private fun chevron(name: String, path: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(
     pathData = addPathNodes(path), stroke = SolidColor(Color.Black), strokeLineWidth = 2f,
@@ -58,15 +58,18 @@ private fun summary(choice: AuthChoice, detected: Browser?) = when (choice) {
 fun AccountSection(
     choice: AuthChoice, detected: Browser?, os: Os, onChoice: (AuthChoice) -> Unit, onPickFile: () -> Unit,
     modifier: Modifier = Modifier, sites: List<SiteLogin> = emptyList(), onLogin: (SiteLogin) -> Unit = {},
+    // owned by the caller when they must survive a layout change (narrow/wide moves this composable)
+    expandedState: MutableStateFlow<Boolean> = remember { MutableStateFlow(false) },
+    sitesState: MutableStateFlow<Boolean> = remember { MutableStateFlow(false) },
 ) {
     val c = Uvd.colors
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    val expanded by expandedState.collectAsState()
     var listOpen by remember { mutableStateOf(false) }
-    var sitesOpen by rememberSaveable { mutableStateOf(false) }
+    val sitesOpen by sitesState.collectAsState()
     Panel(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Uvd.metrics.button).focusRing(UvdShapes.panel)
-                .clickable(role = Role.Button) { expanded = !expanded }
+                .clickable(role = Role.Button) { expandedState.value = !expanded }
                 .semantics { stateDescription = if (expanded) "aperto" else "chiuso" }
                 .padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
@@ -98,9 +101,9 @@ fun AccountSection(
                 ) { listOpen = false; onChoice(AuthChoice.FromBrowser(b)) }
             }
             if (sites.isNotEmpty()) {
-                UvdButton("Accedi a un sito…", { sitesOpen = !sitesOpen }, icon = UvdIcons.Account)
+                UvdButton("Accedi a un sito…", { sitesState.value = !sitesOpen }, icon = UvdIcons.Account)
                 if (sitesOpen) Column(Modifier.border(1.dp, c.bi, UvdShapes.control)) {
-                    for (site in sites) Option(site.name) { sitesOpen = false; onLogin(site) }
+                    for (site in sites) Option(site.name) { sitesState.value = false; onLogin(site) }
                 }
             }
             UvdButton("Usa un file cookies.txt…", onPickFile, icon = UvdIcons.Folder)

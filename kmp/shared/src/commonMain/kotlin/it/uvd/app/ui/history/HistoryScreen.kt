@@ -218,6 +218,9 @@ private fun HistoryRow(state: HistoryState, e: HistoryEntry, wide: Boolean, firs
                 UvdIconButton(UvdIcons.Close, "Rimuovi", onRemove)
             }
         }
+        e.errorMessage?.takeIf { e.status == "failed" && it.isNotBlank() }?.let {
+            Text(it, Modifier.padding(start = if (wide) 16.dp else 12.dp, end = 16.dp, bottom = 8.dp), c.mu, style = UvdType.secondary)
+        }
         msg?.takeIf { it.first == e.id }?.let {
             Text(it.second, Modifier.live().padding(start = if (wide) 16.dp else 12.dp, end = 16.dp, bottom = 8.dp), c.er, style = UvdType.secondary)
         }

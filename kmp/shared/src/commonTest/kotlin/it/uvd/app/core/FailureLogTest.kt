@@ -19,4 +19,13 @@ class FailureLogTest {
     }
 
     @Test fun blankHasPlaceholder() = assertEquals("no message", failureReason("  \n"))
+
+    @Test fun browserCookiePathsAreHidden() {
+        listOf(
+            "ERROR: could not find firefox cookies database in '/home/me/.mozilla/firefox'",
+            "ERROR: could not find chrome cookies database in \"C:\\Users\\Me Too\\AppData\"",
+            "ERROR: could not find firefox cookies database in ['/home/me/a', '/home/me/b']",
+            "ERROR: [Errno 13] Permission denied: '/home/me/.mozilla/x/cookies.sqlite'",
+        ).forEach { val r = failureReason(it + "\nWARNING: next"); assertFalse("/home" in r || "Users" in r || "Me Too" in r, r); assertTrue("WARNING: next" in r, r) }
+    }
 }
