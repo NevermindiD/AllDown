@@ -1,65 +1,50 @@
-# Prossima versione: lavoro da fare sul PC Windows (app per PC e per telefono)
+# Completare la 1.0.15 dal PC Windows (app per PC e per telefono)
 
-Istruzioni per l'agente sul PC Windows. Versione da preparare: la prossima dopo la **1.0.14** (1.0.14 pubblicata da Windows il 2026-12-22 come pre-release, manca il `.deb`). Nota del 2026-12-22: le prove automatiche sul PC funzionano con il permesso `Bash(powershell:*)` aggiunto dall'utente; incollare percorsi con emoji passando da un file UTF-8 (`Get-Content -Encoding UTF8`), non da stdin. Le sezioni sotto descrivono il lavoro fatto per la 1.0.11/1.0.12: riscriverle per la versione nuova.
+Istruzioni per l'agente sul PC Windows. La **1.0.15** è su GitHub come pre-release (tag `v1.0.15`, pubblicata da Linux il 2026-12-23) con il solo `.deb`.
+Mancano `AllDown-1.0.15.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`. Fino ad allora «Latest» resta la 1.0.14.
 
 Prompt dell'utente sul PC Windows, con il telefono collegato: «segui docs/windows-release.md».
 
 ## 1. Preparazione
 1. Nella cartella del progetto: `git pull origin master`. Se `git status` mostra solo fine riga o permessi, non sono modifiche vere.
-2. Primo messaggio all'utente: la lista «Da fare» di `docs/da-fare.md` (regola in CLAUDE.md). Già scelti dall'utente per la 1.0.11: i punti A e B.
-   Chiedere quali altri (C, D, E) aggiungere. I dettagli di ogni voce stanno in `docs/da-fare.md`.
+2. `grep APP_VERSION kmp/shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt` deve dire `1.0.15`: non va cambiata.
 3. Telefono di prova collegato con il cavo e «Debug USB» attivo: `adb devices` (`adb` in `%LOCALAPPDATA%\Android\Sdk\platform-tools`).
 
-## 2. Lavoro
-| | Cosa | Dove vale | Scelto |
-|---|---|---|---|
-| A | GIF che non si aprono | telefono | sì |
-| B | Controlli quando si sceglie un file nel Convertitore | PC e telefono | sì |
-| C | Sottotitoli bloccati da YouTube e attese più lunghe con l'errore 429 (piano già approvato) | PC e telefono | da chiedere |
-| D | Cronologia: righe strette, «Completato» a capo | telefono | da chiedere |
-| E | Piccoli difetti visti su Linux | PC | da chiedere |
+## 2. Installatori
+1. Da `kmp/`, con `JAVA_HOME=$HOME/AppData/Local/Programs/jdk-21`, sempre con `~/.claude/scripts/watch.sh --heavy 10m <log> --`:
+   `./gradlew --no-daemon :shared:desktopTest :desktopApp:packageMsi :androidApp:assembleRelease`. Su Linux: 384 test, 0 falliti.
+2. `.msi` in `kmp/desktopApp/build/compose/binaries/main/msi/`, `.apk` in `kmp/androidApp/build/outputs/apk/release/`: copiarli in `dist/` con i nomi scritti sopra e togliere quelli della 1.0.14.
 
-**A. GIF (telefono).** Prima riprodurre il difetto sulla 1.0.10: convertire un video corto in GIF e premere «Apri». Poi:
-- `galleryTarget` (`core/Gallery.kt`): `gif` → `image/gif`, cartella `Pictures/AllDown` (oggi cade nel valore di riserva `video/mp4`);
-- `MediaStorage.publish` (`androidApp/.../Media.kt`): per le GIF usare la raccolta `MediaStore.Images`, non `Video`; aggiornare anche `galleryNames`;
-- controllare che Apri, Condividi e la Cronologia usino il tipo giusto;
-- test su `galleryTarget`. Le GIF già salvate dalle versioni vecchie non si correggono: dire all'utente di riconvertirle.
+## 3. Prove
+Le fa l'agente dove può (metodo in `docs/handoff.md`); all'utente solo quelle che richiedono le sue mani, in passi numerati. File di prova propri; alla fine cancellare solo quelli.
 
-**B. Controlli del Convertitore (PC e telefono).** `ConvertState.setFile` legge già durata, dimensioni e tracce (`MediaInfo`). Usarli per:
-- proporre solo i formati che hanno senso per quel file (più file insieme: basta che uno sia adatto, come `modeAvailable`);
-- GIF da un video lungo: avviso chiaro con il peso previsto, senza vietarla. La soglia la decide l'utente: proporre 1 minuto;
-- nel peso previsto non contare i file che verranno saltati (oggi con GIF, un audio e un video insieme conta anche l'audio).
-Con test.
+**PC Windows** (mai provata lì nessuna di queste correzioni; prima le prove in copia isolata, poi l'installazione)
+1. Chiudere AllDown, doppio clic sul `.msi`: Informazioni dice 1.0.15, una sola voce nel menu Start, cronologia presente.
+2. Convertitore, file già esistente → «Sostituisci», poi «Annulla» a metà: il vecchio file è intatto e non resta nessun `*.alldown-part-*`.
+3. Come sopra, ma lasciando finire: il file viene sostituito. Ripetere con il vecchio file aperto in un programma che lo blocca: messaggio «Non riesco a salvare il file al suo posto…» e vecchio file intatto (lo spostamento su un file aperto si comporta in modo diverso da Linux).
+4. «Scegli file» con 5 o più video insieme: 2 in corso, le altre «In attesa»; annullarne una in attesa e una in corso. Doppio clic su «Converti»: nessuna riga doppia.
+5. Insieme `z.mp4` e `z.mkv` verso MP4: nessuno dei due originali viene toccato. Insieme un audio (per primo) e un video: resta «Video».
+6. Audio mono in OPUS a 320 kbps e in OGG a 320 kbps: riescono.
+7. Scaricare un video lungo: la riga dice «Video» e poi «Audio»; annullandolo non restano `.part` né la copertina. «Mostra nella cartella» evidenzia ancora il file.
+8. «Accesso con account»: con un browser rilevato da solo ma non leggibile l'analisi riesce lo stesso; nel registro nessun percorso dei cookie.
 
-## 3. Versione e installatori
-1. `APP_VERSION` in `kmp/shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt` → `1.0.11`.
-2. Da `kmp/`, con `JAVA_HOME=$HOME/AppData/Local/Programs/jdk-21`, sempre con `~/.claude/scripts/watch.sh --heavy`:
-   `./gradlew --no-daemon :shared:desktopTest :desktopApp:packageMsi :androidApp:assembleRelease`.
-3. In `dist/`: `AllDown-1.0.11.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`; togliere i file della versione prima.
+**Telefono** (in verticale E in orizzontale)
+1. `adb install -r dist/AllDown-arm64.apk`: 1.0.15 in Informazioni, cronologia ancora presente. Mai disinstallare: cancellerebbe i dati.
+2. «Accedi a un sito…» aperto, girare il telefono: l'elenco resta aperto.
+3. Scaricare un video, annullarne un altro a metà (`adb shell ls /sdcard/Android/data/it.uvd.app/files/downloads/` vuota), convertire un file.
+4. Se l'utente vuole: accesso vero a un sito (voce in `docs/da-fare.md`).
 
-## 4. Prove
-Le fa l'agente dove può (metodo in `docs/handoff.md`, «Prove automatiche su Windows»); all'utente solo quelle che richiedono le sue mani, in passi numerati.
+Un difetto nuovo si corregge con il suo test. Se cambia il codice dell'app, il `.deb` della 1.0.15 non è più uguale: dirlo all'utente e fare una 1.0.16.
 
-**Telefono** (ogni prova in verticale E in orizzontale; cancellare solo i file creati dalle prove)
-1. `adb install -r dist/AllDown-arm64.apk`: versione 1.0.11 in Informazioni, cronologia ancora presente.
-2. GIF corta (circa 10 s) e GIF lunga (circa 5 min): «Apri» la mostra e si muove; nella Galleria è un'immagine nell'album AllDown.
-3. Conversione in MP4 e in MP3: si aprono ancora e finiscono in `Movies/AllDown` e `Music/AllDown`.
-4. Convertitore: con un video lungo e formato GIF compare l'avviso; con un file solo audio non si può scegliere «Video».
-5. Scaricare un video YouTube e un reel Instagram pubblico: compare il peso previsto e il file si apre.
-
-**PC Windows**
-1. Doppio clic sul `.msi`: aggiorna la versione installata, una sola voce AllDown nel menu Start, cronologia presente.
-2. Convertitore: stesse prove del telefono (GIF corta e lunga, file solo audio); in più un audio e un video insieme: «Video» selezionabile, l'audio viene saltato con l'avviso.
-3. Scaricare un video e premere «Mostra nella cartella»: si apre la cartella con il file selezionato.
-
-Più le prove delle voci C, D, E che sono state fatte.
-
-## 5. Pubblicazione (dopo l'ok dell'utente)
-1. `gh release create v1.0.11 --prerelease` con `.msi` e i due `.apk`. Note in italiano come quelle della 1.0.10; riga di Linux con «(in arrivo)».
-2. `docs/linux-release.md`: scrivere 1.0.11 come versione da completare e aggiornare le prove. Linux aggiunge il `.deb` e segna la release «Latest».
-3. `docs/da-fare.md`: spostare in «Fatte» ciò che è finito, con la data, e aggiungere la voce del `.deb`. Aggiornare `docs/handoff.md` e la versione in cima a questo file.
-4. Commit e `git push origin master`.
+## 4. Pubblicazione (l'utente ha già detto sì alla 1.0.15; solo se le prove vanno bene)
+```
+gh release upload v1.0.15 dist/AllDown-1.0.15.msi dist/AllDown-arm64.apk dist/AllDown-armeabi-v7a.apk
+gh release view v1.0.15 --json body -q .body > notes.md   # togliere i due «(in arrivo)» e l'avviso in cima
+gh release edit v1.0.15 --notes-file notes.md --prerelease=false --latest
+```
+Poi cancellare `notes.md`, aggiornare `docs/da-fare.md`, `docs/handoff.md` e la versione in cima a questo file e a `docs/linux-release.md`; commit e `git push origin master`.
 
 ## Regole
 - Mai email personale, nome utente del PC o seriali nei file e nei commit (il progetto è pubblico).
+- `kmp/keystore.properties` e la chiave di firma non si committano mai.
 - Non avviare `:desktopApp:run` in primo piano.

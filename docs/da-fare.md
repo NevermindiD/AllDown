@@ -6,7 +6,7 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
 - [ ] Telefono, «Accedi a un sito…» (fatto il 2026-12-22, su `master`): l'utente deve provare un accesso vero (es. X) e scaricare un post che lo richiede, anche su un altro telefono. Se fallisce: testo di «Mostra dettagli».
-- [ ] Pubblicare le correzioni del 2026-12-23 (sono solo su questo computer, versione ancora 1.0.14): decide l'utente. Prima provarle su Windows.
+- [ ] Completare la 1.0.15 dal PC Windows (installatore per Windows e app per il telefono, con le prove): seguire `docs/windows-release.md`. Su GitHub c'è già, come pre-release, con il solo pacchetto Linux.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
@@ -14,7 +14,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
-- 2026-12-23 · Corretti i 18 difetti trovati nelle prove della 1.0.14, più l'elenco dei siti che si chiudeva girando il telefono. Non ancora pubblicati.
+- 2026-12-23 · Corretti i 18 difetti trovati nelle prove della 1.0.14, più l'elenco dei siti che si chiudeva girando il telefono. Escono con la 1.0.15.
   - Provati dal vivo su Linux (copia isolata): «Sostituisci» seguito da annullamento o errore non tocca più il vecchio file; doppio clic su «Converti» crea una sola conversione; al massimo 2 conversioni insieme, le altre «In attesa»; mono in Opus a 320 kbps e 5.1(side) in WebM; «Mostra dettagli» nel Convertitore; Firefox mai aperto non blocca l'analisi e i percorsi dei cookie non finiscono nel registro; anteprime WebP; «Salva in» vuoto usa la cartella predefinita; dopo un audio il Convertitore torna a «Video».
   - Provati dal vivo su Linux e telefono: la riga dice «Video» mentre scende il video; un download annullato non lascia copertina né file parziali.
   - Provati dal vivo sul telefono (copia di prova separata): elenco dei siti aperto anche girando lo schermo; download completo; conversione con doppio tocco.

@@ -1,7 +1,8 @@
 # Handoff
-Aggiornato: 2026-12-23 (Linux) · Stato: **AllDown 1.0.14** completa e «Latest» (`.msi`, due `.apk`, `.deb`). Telefono di prova: 1.0.14. Su `master` locale ci sono le correzioni dei 18 difetti, NON pubblicate: chiedere all'utente se farne la 1.0.15.
+Aggiornato: 2026-12-23 (Linux) · Stato: **AllDown 1.0.15** pubblicata come pre-release con il solo `.deb`; mancano `.msi` e i due `.apk`, da fare su Windows con `docs/windows-release.md`. «Latest» resta la 1.0.14. Telefono di prova: 1.0.14.
 
 ## Next session
+- **Su Windows:** «segui docs/windows-release.md» (build, prove, caricamento, poi «Latest»). Il `.deb` 1.0.15 è già provato in copia isolata: avvio, versione, analisi e download.
 - **Primo messaggio:** elencare «Da fare» (`docs/da-fare.md`) e far scegliere.
 - **Sul telefono:** l'utente deve provare «Accedi a un sito…» con un accesso vero (anche su un altro telefono, APK dalla release). Se dopo un accesso riuscito «Fatto» dice «Nessun accesso trovato», è sbagliato il nome del cookie di sessione di quel sito (`loginCookie` in `auth/SiteLogin.kt`: X `auth_token`, Instagram/TikTok `sessionid`, Facebook `c_user`, Reddit `reddit_session`, non verificati dal vivo).
 

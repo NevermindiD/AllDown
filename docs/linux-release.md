@@ -1,7 +1,7 @@
 # Pacchetto Linux di una nuova versione
 
 Istruzioni per l'agente sul computer Linux. Si usano quando su GitHub c'è già la release `vX.Y.Z` con i file per Windows e Android
-e manca solo il pacchetto `.deb`. Ultima completata: **1.0.14** (2026-12-23, «Latest»). La `v1.0.12` resta pre-release senza `.deb`: non serve completarla.
+e manca solo il pacchetto `.deb`. Ultima completata: **1.0.14** (2026-12-23, «Latest»). Per la **1.0.15** il `.deb` è già nella release: manca la parte Windows (`docs/windows-release.md`). La `v1.0.12` resta pre-release senza `.deb`: non serve completarla.
 
 Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
 
