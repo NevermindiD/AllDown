@@ -154,9 +154,9 @@ fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrat
     }
     if (format == "gif") {
         val dur = info.durationSeconds?.takeIf { it > 0 } ?: return null
-        val outW = GIF_WIDTH.toDouble()
         // unknown picture size counts as 16:9
         val known = info.width != null && info.height != null && info.width > 0 && info.height > 0
+        val outW = if (known) minOf(GIF_WIDTH, info.width!!).toDouble() else GIF_WIDTH.toDouble() // the filter never enlarges
         val outPixels = outW * (if (known) outW * info.height!! / info.width!! else 270.0)
         val ceiling = dur * GIF_FPS * outPixels * 0.32 // grainy video, about the worst case
         // shortcut: never exact (cartoon 0.0005, real video ~0.01, grain 0.3 bytes/pixel/frame); GIF size follows how hard the source was to compress: ~2.7x its bytes scaled by pixel count. Recalibrate with more samples

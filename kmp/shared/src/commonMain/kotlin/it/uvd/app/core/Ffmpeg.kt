@@ -10,7 +10,8 @@ const val GIF_FPS = 10
 const val GIF_WIDTH = 480
 
 // One pass: palette built from the clip itself (stats_mode=diff favours moving parts), 128 colours keep the file light.
-private const val GIF_FILTER = "fps=$GIF_FPS,scale=$GIF_WIDTH:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];" +
+// Never wider than the source: enlarging a small video only makes the GIF heavier.
+private const val GIF_FILTER = "fps=$GIF_FPS,scale='min($GIF_WIDTH,iw)':-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];" +
     "[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle"
 
 /** libopus and libvorbis refuse some inputs at some bitrates: convert the sound to something they accept, without probing. */
