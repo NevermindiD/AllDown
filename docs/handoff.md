@@ -6,14 +6,15 @@ Aggiornato: 2026-12-24 (Windows) · Stato: **AllDown 1.0.16** pre-release con `.
 - Due test di `A11yTest` sono falliti una volta all'agente e poi passati: possibili instabili.
 
 ## Fatto il 2026-12-23 sera (Windows)
-- `v1.0.15`: caricati `.msi` e due `.apk`, note senza «(in arrivo)»; resta pre-release finché l'utente non prova il PC. Telefono a 1.0.15, provato (verticale e orizzontale).
+- `v1.0.15`: caricati `.msi` e due `.apk`, note senza «(in arrivo)»; poi provata dall'utente sul PC e segnata «Latest». Telefono a 1.0.15, provato (verticale e orizzontale).
 - Prove automatiche sul PC bloccate dal controllo di sicurezza (auto mode): anche `powershell` per leggere il registro o fare foto della finestra. Servono all'utente, oppure un permesso esplicito.
 - `packageMsi` non aggiorna `build/compose/binaries/main/app/`: per le prove isolate rifare `:desktopApp:createDistributable`.
-- GIF: il filtro ingrandiva i video stretti fino a 480 px; ora `scale='min(480,iw)'` e la stima usa la stessa larghezza (su `master`, va in 1.0.16). La stima resta molto bassa per sorgenti molto compresse (voce in `docs/da-fare.md`).
+- GIF: il filtro ingrandiva i video stretti fino a 480 px; ora `scale='min(480,iw)'` e la stima usa la stessa larghezza (nella 1.0.16). La stima bassa per sorgenti molto compresse è risolta nella 1.0.16 (prova di 3 s).
 - Due test instabili corretti (`ConvertStateTest.progressThenDoneIsRecorded`, `ConvertFixesTest.anAudioFileChosenFirst…`): il tipo e la cartella arrivano un attimo dopo il «file letto».
 
 ## Next session
-- **Su Windows:** «segui docs/windows-release.md» (build, prove, caricamento, poi «Latest»). Il `.deb` 1.0.15 è già provato in copia isolata: avvio, versione, analisi e download.
+- **Su Linux:** «segui docs/linux-release.md»: `.deb` della 1.0.16, prove (anche una GIF: peso previsto vicino al vero), caricamento nella release `v1.0.16`, poi «Latest». La 1.0.16 è già provata dall'utente sul PC e dall'agente sul telefono.
+- **Su Windows:** niente in sospeso; per la prossima versione riscrivere `docs/windows-release.md`.
 - **Primo messaggio:** elencare «Da fare» (`docs/da-fare.md`) e far scegliere.
 - **Sul telefono:** l'utente deve provare «Accedi a un sito…» con un accesso vero (anche su un altro telefono, APK dalla release). Se dopo un accesso riuscito «Fatto» dice «Nessun accesso trovato», è sbagliato il nome del cookie di sessione di quel sito (`loginCookie` in `auth/SiteLogin.kt`: X `auth_token`, Instagram/TikTok `sessionid`, Facebook `c_user`, Reddit `reddit_session`, non verificati dal vivo).
 
