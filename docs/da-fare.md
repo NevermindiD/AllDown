@@ -8,6 +8,29 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 - [ ] Telefono, «Accedi a un sito…» (fatto il 2026-12-22, su `master`): l'utente deve provare un accesso vero (es. X) e scaricare un post che lo richiede, anche su un altro telefono. Se fallisce: testo di «Mostra dettagli». Difetto noto lasciato: girando il telefono con l'elenco dei siti aperto, l'elenco si richiude.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
+### Difetti trovati nelle prove del 2026-12-23 (1.0.14, Linux; nessuno ancora corretto)
+Gravi:
+- [ ] Convertitore: con «Sostituisci», se poi si annulla o la conversione fallisce, il vecchio file viene cancellato (`ConvertState.finish`, `FfmpegConverter`). Scrivere su un file provvisorio e scambiarlo solo alla fine. Visto dal vivo.
+- [ ] Convertitore: premendo «Converti» due volte due conversioni possono scrivere lo stesso file, o esce «Esiste già» sul file ancora in lavorazione; con `z.mp4` e `z.mkv` scelti insieme, «Sostituisci» può sovrascrivere uno degli originali. Test mirato (doppio clic visto anche dal vivo).
+- [ ] Prima analisi: se Firefox è installato ma mai aperto, l'app lo sceglie da sola e ogni analisi fallisce («Non trovo i dati di accesso…») finché non si mette «Nessuno». Visto dal vivo.
+Medi:
+- [ ] Convertitore: tanti file partono tutti insieme (20 file = 20 conversioni contemporanee): serve un limite. Test mirato.
+- [ ] Convertitore: premendo «Converti» prima che i file scelti siano stati letti tutti, quelli mancanti vengono ignorati senza avviso. Test mirato.
+- [ ] Convertitore: falliscono audio mono in Opus a 320 kbps, mono in OGG a 256/320 kbps, audio 5.1(side) in Opus/WebM (tipico dei film). Provato con l'FFmpeg dell'app.
+- [ ] Convertitore: l'errore dice di aprire «Mostra dettagli», che nelle righe del Convertitore non c'è. Visto dal vivo.
+- [ ] Download annullato: restano nella cartella la copertina (`.webp`) e i sottotitoli (`isPartialDownload`). Copertina vista dal vivo.
+- [ ] Scarica: mentre scende il video la riga dice «Audio» (`phaseLabel` conta da 0, i motori da 1; anche sul telefono). Visto dal vivo.
+Piccoli:
+- [ ] Anteprima grigia quando il sito manda la copertina in WebP (alcuni video di YouTube), senza traccia nel registro. Visto dal vivo su PC; causa letta nel codice.
+- [ ] Messaggi sbagliati se il codice del video contiene «429» («Troppe richieste») o «drm» («protetto da DRM»). Test mirato.
+- [ ] Cronologia, «Riprova»: i link con una parte segreta (`token=`, `key=`…) sono salvati oscurati, quindi il nuovo tentativo usa un link rotto. Test sul link, non dal vivo.
+- [ ] Convertitore: scegliendo insieme un audio (per primo) e dei video, passa da solo ad «Audio». Test mirato.
+- [ ] Link normali con `to=/…`, `link=/…` ecc. scambiati per link di passaggio. Test mirato.
+- [ ] «Salva in» vuoto: il download parte lo stesso e finisce in una cartella imprevedibile. Test mirato.
+- [ ] Controllo degli indirizzi locali aggirabile con un punto finale (`http://127.0.0.1./`, `http://localhost./`). Test mirato.
+- [ ] Registro: se manca il profilo di Firefox vengono scritti i percorsi dei suoi cookie (regola del progetto: mai). Visto dal vivo.
+- [ ] Test ballerino: `EngineTest.cancellingTheCollectionKillsTheProcess` (fallito una volta, poi riuscito).
+
 ## Progetto pubblico AllDown
 Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown (pubblico). Il vecchio progetto
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
