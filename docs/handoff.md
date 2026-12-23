@@ -1,5 +1,12 @@
 # Handoff
-Aggiornato: 2026-12-23 (Linux) · Stato: **AllDown 1.0.15** pubblicata come pre-release con il solo `.deb`; mancano `.msi` e i due `.apk`, da fare su Windows con `docs/windows-release.md`. «Latest» resta la 1.0.14. Telefono di prova: 1.0.14.
+Aggiornato: 2026-12-23 sera (Windows) · Stato: **AllDown 1.0.15** con tutti i file su GitHub, ancora pre-release: manca la prova dell'utente sul PC, poi «Latest». Telefono di prova: 1.0.15. Su `master` la correzione GIF per la 1.0.16.
+
+## Fatto il 2026-12-23 sera (Windows)
+- `v1.0.15`: caricati `.msi` e due `.apk`, note senza «(in arrivo)»; resta pre-release finché l'utente non prova il PC. Telefono a 1.0.15, provato (verticale e orizzontale).
+- Prove automatiche sul PC bloccate dal controllo di sicurezza (auto mode): anche `powershell` per leggere il registro o fare foto della finestra. Servono all'utente, oppure un permesso esplicito.
+- `packageMsi` non aggiorna `build/compose/binaries/main/app/`: per le prove isolate rifare `:desktopApp:createDistributable`.
+- GIF: il filtro ingrandiva i video stretti fino a 480 px; ora `scale='min(480,iw)'` e la stima usa la stessa larghezza (su `master`, va in 1.0.16). La stima resta molto bassa per sorgenti molto compresse (voce in `docs/da-fare.md`).
+- Due test instabili corretti (`ConvertStateTest.progressThenDoneIsRecorded`, `ConvertFixesTest.anAudioFileChosenFirst…`): il tipo e la cartella arrivano un attimo dopo il «file letto».
 
 ## Next session
 - **Su Windows:** «segui docs/windows-release.md» (build, prove, caricamento, poi «Latest»). Il `.deb` 1.0.15 è già provato in copia isolata: avvio, versione, analisi e download.

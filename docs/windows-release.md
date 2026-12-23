@@ -1,7 +1,6 @@
 # Completare la 1.0.15 dal PC Windows (app per PC e per telefono)
 
-Istruzioni per l'agente sul PC Windows. La **1.0.15** è su GitHub come pre-release (tag `v1.0.15`, pubblicata da Linux il 2026-12-23) con il solo `.deb`.
-Mancano `AllDown-1.0.15.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`. Fino ad allora «Latest» resta la 1.0.14.
+Istruzioni per l'agente sul PC Windows. Stato al 2026-12-23 sera: la **1.0.15** su GitHub ha tutti e quattro i file ed è ancora pre-release. Telefono provato; sul PC mancano le prove con i clic (sezione 3, PC), che l'agente non ha potuto fare in automatico: le fa l'utente, poi si segna «Latest» (solo l'ultimo comando della sezione 4). Le note sono già aggiornate.
 
 Prompt dell'utente sul PC Windows, con il telefono collegato: «segui docs/windows-release.md».
 
