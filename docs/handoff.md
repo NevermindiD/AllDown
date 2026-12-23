@@ -1,5 +1,5 @@
 # Handoff
-Aggiornato: 2026-12-24 (Windows) · Stato: **AllDown 1.0.16** pre-release con `.msi` e `.apk`, manca il `.deb` (`docs/linux-release.md`); «Latest» resta la 1.0.15. Telefono di prova: 1.0.16.
+Aggiornato: 2026-12-24 (Linux) · Stato: **AllDown 1.0.16** completa (`.msi`, `.apk`, `.deb`) e «Latest». Telefono di prova: 1.0.16.
 
 ## Fatto il 2026-12-24 (Windows) — release `v1.0.16` pre-release
 - Stima GIF: `ConvertHost.gifSampleBytes` codifica 3 s dal centro con gli stessi argomenti della conversione (`gifSampleArgs`), `ConvertState.sampleGif` salva i byte/secondo in `MediaInfo.gifBytesPerSecond`; ripiego: formula vecchia. Telefono: 7,8 MB previsti / 7,7 MB veri. Provata dall'utente sul PC.
@@ -13,7 +13,7 @@ Aggiornato: 2026-12-24 (Windows) · Stato: **AllDown 1.0.16** pre-release con `.
 - Due test instabili corretti (`ConvertStateTest.progressThenDoneIsRecorded`, `ConvertFixesTest.anAudioFileChosenFirst…`): il tipo e la cartella arrivano un attimo dopo il «file letto».
 
 ## Next session
-- **Su Linux:** «segui docs/linux-release.md»: `.deb` della 1.0.16, prove (anche una GIF: peso previsto vicino al vero), caricamento nella release `v1.0.16`, poi «Latest». La 1.0.16 è già provata dall'utente sul PC e dall'agente sul telefono.
+- **Su Linux:** niente in sospeso. Serve un link di prova non per adulti con la copertina dall'estensione strana e uno TikTok che chiede l'accesso.
 - **Su Windows:** niente in sospeso; per la prossima versione riscrivere `docs/windows-release.md`.
 - **Primo messaggio:** elencare «Da fare» (`docs/da-fare.md`) e far scegliere.
 - **Sul telefono:** l'utente deve provare «Accedi a un sito…» con un accesso vero (anche su un altro telefono, APK dalla release). Se dopo un accesso riuscito «Fatto» dice «Nessun accesso trovato», è sbagliato il nome del cookie di sessione di quel sito (`loginCookie` in `auth/SiteLogin.kt`: X `auth_token`, Instagram/TikTok `sessionid`, Facebook `c_user`, Reddit `reddit_session`, non verificati dal vivo).

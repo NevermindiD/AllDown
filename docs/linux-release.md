@@ -1,7 +1,7 @@
 # Pacchetto Linux di una nuova versione
 
 Istruzioni per l'agente sul computer Linux. Si usano quando su GitHub c'è già la release `vX.Y.Z` con i file per Windows e Android
-e manca solo il pacchetto `.deb`. Ultima completata: **1.0.14** (2026-12-23, «Latest»). Da completare: **1.0.16** (pre-release del 2026-12-24 con `.msi` e `.apk`, manca il `.deb`). Prove in più: una GIF nel Convertitore, il peso previsto deve essere vicino a quello vero. La `v1.0.12` resta pre-release senza `.deb`: non serve completarla.
+e manca solo il pacchetto `.deb`. Ultima completata: **1.0.16** (2026-12-24, «Latest»). Prove in più: una GIF nel Convertitore, il peso previsto deve essere vicino a quello vero. La `v1.0.12` resta pre-release senza `.deb`: non serve completarla.
 
 Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
 
@@ -30,7 +30,7 @@ Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
    - «Controlli di sicurezza»: un secondo clic sul titolo la richiude.
    - Analizzare `https://t.me/hfc_revival/42464` → «Telegram non mostra questo post fuori dalla sua app: aprilo in Telegram.»; un link TikTok che chiede l'accesso → messaggio «…il sito lo mostra solo a chi ha fatto l'accesso…». Nel registro c'è la riga «analyze failed, exit …: …» senza percorsi dei cookie.
    - Convertitore (file di prova fatti con ffmpeg): un MP3 → «Video» spento con «Questo file ha solo l'audio»; un MP4 senza audio → «Audio» spento; un video di 75 s in GIF → «GIF molto lunga…»; un MP4 in MP4 → «Il file è già in questo formato…».
-   - Video da `ita.xhamster.com/videos/…-xhScFIm` (copertina con estensione strana `.jpg.v1626879180`): il download finisce con «Scaricato senza copertina: il sito la manda in un formato non sicuro.» (solo analizzare e scaricare in una cartella di prova, poi cancellare il file).
+   - Video con la copertina dall'estensione strana (es. `.jpg.v1626879180`; serve un link di prova adatto, non per adulti): il download finisce con «Scaricato senza copertina: il sito la manda in un formato non sicuro.» (solo analizzare e scaricare in una cartella di prova, poi cancellare il file).
    - Convertitore: senza cartella scelta, «Salva in» propone la cartella dei download (`~/Video/AllDown` o `~/Videos/AllDown`); finita la conversione, «Mostra nella cartella» nella riga apre quella cartella col file selezionato.
    - Se un download con i sottotitoli dà «Troppe richieste (errore 429)», non è un difetto del pacchetto: YouTube blocca i sottotitoli (voce già in `docs/da-fare.md`). Riprovare senza sottotitoli (Opzioni).
    - Il selettore tra le schede segnalato «buggato» su Linux nella 1.0.6 era il riquadro azzurro: chiedere all'utente se ora è a posto.

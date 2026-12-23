@@ -6,7 +6,6 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
 - [ ] Telefono, «Accedi a un sito…» (fatto il 2026-12-22, su `master`): l'utente deve provare un accesso vero (es. X) e scaricare un post che lo richiede, anche su un altro telefono. Se fallisce: testo di «Mostra dettagli».
-- [ ] Linux: pacchetto `alldown_1.0.16_amd64.deb` (segui `docs/linux-release.md`); poi la release `v1.0.16` diventa «Latest».
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
 
 ## Progetto pubblico AllDown
@@ -14,6 +13,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-24 · Linux: pacchetto `alldown_1.0.16_amd64.deb` installato dall'utente, provato dall'agente in una copia isolata e pubblicato nella release `v1.0.16`, ora «Latest». Riuscite: versione, faccine nei nomi (Convertitore con due file, cookies, download), GIF (previsti 9,6 MB, veri 9,0 MB; 320×240 non ingrandito), avvisi del Convertitore, «Mostra nella cartella», «Controlli di sicurezza», messaggio di Telegram, annullamento senza file rimasti. Non fatte: link TikTok che chiede l'accesso (manca un link di prova) e messaggio finale «Scaricato senza copertina» (download interrotto).
 - 2026-12-24 · Release `v1.0.16` (pre-release, manca il `.deb`): GIF non più ingrandite e peso previsto delle GIF misurato su 3 secondi veri del video. Provata sul telefono in verticale e orizzontale: previsti 7,8 MB, veri 7,7 MB (con la 1.0.15: 1,5 MB previsti, 15,7 MB veri). 386 test superati su Windows. Installata e provata dall'utente sul PC (GIF con peso previsto giusto).
 - 2026-12-24 · GIF: il peso previsto ora viene da una prova vera di 3 secondi presi a metà del video (fatta in sottofondo appena si sceglie GIF); se la prova non riesce resta la stima di prima. Su video di prova sbaglia al massimo del 10%.
 - 2026-12-23 · Release `v1.0.15`: aggiunti `.msi` e i due `.apk` ; l'utente l'ha installata e provata sul PC, ora è «Latest». 384 test superati su Windows. Telefono aggiornato e provato in verticale e orizzontale: elenco dei siti che resta aperto girando il telefono, download, annullamento senza file rimasti, conversione in GIF. Sul PC le prove con i clic non si sono potute fare in automatico (bloccate dal controllo di sicurezza); provati a parte OPUS e OGG mono a 320 kbps e il file aperto in un altro programma.
