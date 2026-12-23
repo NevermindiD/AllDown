@@ -5,37 +5,21 @@ quando è fatta si sposta in «Fatte» con la data.
 L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
-- [ ] Telefono, «Accedi a un sito…» (fatto il 2026-12-22, su `master`): l'utente deve provare un accesso vero (es. X) e scaricare un post che lo richiede, anche su un altro telefono. Se fallisce: testo di «Mostra dettagli». Difetto noto lasciato: girando il telefono con l'elenco dei siti aperto, l'elenco si richiude.
+- [ ] Telefono, «Accedi a un sito…» (fatto il 2026-12-22, su `master`): l'utente deve provare un accesso vero (es. X) e scaricare un post che lo richiede, anche su un altro telefono. Se fallisce: testo di «Mostra dettagli».
+- [ ] Pubblicare le correzioni del 2026-12-23 (sono solo su questo computer, versione ancora 1.0.14): decide l'utente. Prima provarle su Windows.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
-
-### Difetti trovati nelle prove del 2026-12-23 (1.0.14, Linux; nessuno ancora corretto)
-Gravi:
-- [ ] Convertitore: con «Sostituisci», se poi si annulla o la conversione fallisce, il vecchio file viene cancellato (`ConvertState.finish`, `FfmpegConverter`). Scrivere su un file provvisorio e scambiarlo solo alla fine. Visto dal vivo.
-- [ ] Convertitore: premendo «Converti» due volte due conversioni possono scrivere lo stesso file, o esce «Esiste già» sul file ancora in lavorazione; con `z.mp4` e `z.mkv` scelti insieme, «Sostituisci» può sovrascrivere uno degli originali. Test mirato (doppio clic visto anche dal vivo).
-- [ ] Prima analisi: se Firefox è installato ma mai aperto, l'app lo sceglie da sola e ogni analisi fallisce («Non trovo i dati di accesso…») finché non si mette «Nessuno». Visto dal vivo.
-Medi:
-- [ ] Convertitore: tanti file partono tutti insieme (20 file = 20 conversioni contemporanee): serve un limite. Test mirato.
-- [ ] Convertitore: premendo «Converti» prima che i file scelti siano stati letti tutti, quelli mancanti vengono ignorati senza avviso. Test mirato.
-- [ ] Convertitore: falliscono audio mono in Opus a 320 kbps, mono in OGG a 256/320 kbps, audio 5.1(side) in Opus/WebM (tipico dei film). Provato con l'FFmpeg dell'app.
-- [ ] Convertitore: l'errore dice di aprire «Mostra dettagli», che nelle righe del Convertitore non c'è. Visto dal vivo.
-- [ ] Download annullato: restano nella cartella la copertina (`.webp`) e i sottotitoli (`isPartialDownload`). Copertina vista dal vivo.
-- [ ] Scarica: mentre scende il video la riga dice «Audio» (`phaseLabel` conta da 0, i motori da 1; anche sul telefono). Visto dal vivo.
-Piccoli:
-- [ ] Anteprima grigia quando il sito manda la copertina in WebP (alcuni video di YouTube), senza traccia nel registro. Visto dal vivo su PC; causa letta nel codice.
-- [ ] Messaggi sbagliati se il codice del video contiene «429» («Troppe richieste») o «drm» («protetto da DRM»). Test mirato.
-- [ ] Cronologia, «Riprova»: i link con una parte segreta (`token=`, `key=`…) sono salvati oscurati, quindi il nuovo tentativo usa un link rotto. Test sul link, non dal vivo.
-- [ ] Convertitore: scegliendo insieme un audio (per primo) e dei video, passa da solo ad «Audio». Test mirato.
-- [ ] Link normali con `to=/…`, `link=/…` ecc. scambiati per link di passaggio. Test mirato.
-- [ ] «Salva in» vuoto: il download parte lo stesso e finisce in una cartella imprevedibile. Test mirato.
-- [ ] Controllo degli indirizzi locali aggirabile con un punto finale (`http://127.0.0.1./`, `http://localhost./`). Test mirato.
-- [ ] Registro: se manca il profilo di Firefox vengono scritti i percorsi dei suoi cookie (regola del progetto: mai). Visto dal vivo.
-- [ ] Test ballerino: `EngineTest.cancellingTheCollectionKillsTheProcess` (fallito una volta, poi riuscito).
 
 ## Progetto pubblico AllDown
 Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown (pubblico). Il vecchio progetto
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
+- 2026-12-23 · Corretti i 18 difetti trovati nelle prove della 1.0.14, più l'elenco dei siti che si chiudeva girando il telefono. Non ancora pubblicati.
+  - Provati dal vivo su Linux (copia isolata): «Sostituisci» seguito da annullamento o errore non tocca più il vecchio file; doppio clic su «Converti» crea una sola conversione; al massimo 2 conversioni insieme, le altre «In attesa»; mono in Opus a 320 kbps e 5.1(side) in WebM; «Mostra dettagli» nel Convertitore; Firefox mai aperto non blocca l'analisi e i percorsi dei cookie non finiscono nel registro; anteprime WebP; «Salva in» vuoto usa la cartella predefinita; dopo un audio il Convertitore torna a «Video».
+  - Provati dal vivo su Linux e telefono: la riga dice «Video» mentre scende il video; un download annullato non lascia copertina né file parziali.
+  - Provati dal vivo sul telefono (copia di prova separata): elenco dei siti aperto anche girando lo schermo; download completo; conversione con doppio tocco.
+  - Solo con test automatici: più file scelti insieme (`z.mp4` + `z.mkv`, lettura non finita, audio per primo), OGG mono, sottotitoli lasciati dopo un annullamento, messaggi «429» e «drm», «Riprova» con un link oscurato (ora chiede di incollare il link originale), link con `to=/…`, indirizzi locali con il punto finale, chiusura dei processi (test ballerino).
+  - La Cronologia ora mostra il motivo sotto le righe «Non riuscito».
 - 2026-12-23 · Linux: pacchetto `alldown_1.0.14_amd64.deb` provato dall'agente in una copia isolata e pubblicato nella release `v1.0.14`, ora «Latest». La correzione delle faccine del 2026-12-22 non funzionava dal vivo (la finestra di Java taglia i nomi): ora su Linux «Scegli file» e «Usa un file cookies.txt…» usano la finestra `zenity`, già presente in Ubuntu. La correzione è solo nel `.deb`; Windows e telefono non cambiano. Non provati: link TikTok che chiede l'accesso, copertina con estensione strana.
 - 2026-12-22 · Release `v1.0.14` su GitHub (pre-release, manca il `.deb`): accesso ai siti dentro l'app sul telefono, GIF più belle con stima del peso giusta, «Mostra nella cartella» che evidenzia il file su Windows, faccine nei nomi su Linux, guida sui cookie. Provata in automatico su PC (copia isolata: GIF prevista 965 KB / vera 738 KB, file evidenziato da Convertitore e Cronologia) e sul telefono (verticale e orizzontale).
 - 2026-12-22 · Telefono: accesso ai siti dentro l'app. In «Accesso con account» il pulsante «Accedi a un sito…» (X, Instagram, TikTok, Facebook, Reddit; YouTube no, Google lo blocca) apre la pagina del sito; dopo l'accesso, «Fatto» salva l'accesso in una copia privata e la sezione dice «Accesso fatto nell'app»; «Rimuovi» lo cancella. «Fatto» senza un accesso vero dice «Nessun accesso trovato…». Provato sul telefono in verticale e orizzontale (pagine dei 5 siti, Indietro, rotazione, barra di caricamento, Analizza); manca la prova con un accesso vero.

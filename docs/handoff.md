@@ -1,5 +1,5 @@
 # Handoff
-Aggiornato: 2026-12-23 (Linux) · Stato: **AllDown 1.0.14** completa e «Latest» (`.msi`, due `.apk`, `.deb`). Telefono di prova: 1.0.14.
+Aggiornato: 2026-12-23 (Linux) · Stato: **AllDown 1.0.14** completa e «Latest» (`.msi`, due `.apk`, `.deb`). Telefono di prova: 1.0.14. Su `master` locale ci sono le correzioni dei 18 difetti, NON pubblicate: chiedere all'utente se farne la 1.0.15.
 
 ## Next session
 - **Primo messaggio:** elencare «Da fare» (`docs/da-fare.md`) e far scegliere.
@@ -8,7 +8,11 @@ Aggiornato: 2026-12-23 (Linux) · Stato: **AllDown 1.0.14** completa e «Latest�
 ## Fatto il 2026-12-23 (Linux)
 - `java.awt.FileDialog` su Linux restituisce ogni emoji come 4 caratteri e taglia 3 caratteri in fondo per ciascuna: nomi non ricostruibili. `NativeFileDialog.kt` usa `zenity` (ripiego: FileDialog se manca), con `GDK_DEBUG=no-portals` perché un portale rotto sembra un «Annulla» (uscita 1).
 - Il `.deb` contiene questa correzione, il tag `v1.0.14` no (è nel commit successivo su `master`).
-- Test instabili su Linux anche senza la modifica: `ConvertStateTest` `videoWithoutAudioBlocksAudioAndSwitchesToVideo` e `ffmpegMessageGoesAwayWhenTheEngineIsReady`.
+- I due test instabili di `ConvertStateTest` sono corretti (uno era un difetto vero: le impostazioni caricate tardi cambiavano il tipo di conversione).
+- Convertitore: si scrive su `<nome>.alldown-part-<id>.<ext>` e si sposta sul file finale solo a conversione riuscita; `ConvertState` non cancella mai il file di uscita. Se l'app viene chiusa a forza può restare un `.alldown-part-`.
+- Accesso rilevato da solo (`authDetected`): se il browser non si legge, l'analisi riprova una volta senza accesso, senza salvare la scelta.
+- `assembleRelease` su Linux: il percorso della chiave in `keystore.properties` è sulla partizione di Windows; se non è montata la firma fallisce. Prove sul telefono senza chiave: `assembleDebug` con `applicationId` temporaneo `it.uvd.app.prova` in un worktree, così l'app vera e i suoi dati non si toccano.
+- `adb shell find /sdcard` non segue il collegamento: usare `/sdcard/` con la barra finale. I parziali sono in `Android/data/<app>/files/downloads/`.
 - Prove isolate: `nautilus --gapplication-service` si spegne da solo dopo poco, avviarlo subito prima di «Mostra nella cartella».
 
 ## Fatto il 2026-12-22 (Windows) — release `v1.0.14` pre-release
