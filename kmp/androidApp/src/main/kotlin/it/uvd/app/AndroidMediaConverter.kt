@@ -12,7 +12,6 @@ import it.uvd.app.engine.ConvertRequest
 import it.uvd.app.engine.MediaConverter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -32,37 +31,47 @@ class AndroidMediaConverter(private val ffmpeg: FfmpegBin, private val media: Me
             val input = try { media.localize(request.inputPath) } catch (e: Exception) {
                 send(ConvertEvent.Failed(UserError("Non riesco a leggere il file da convertire.", e.message ?: ""))); return@withContext
             }
+            var process: Process? = null
+            var published = false
             try {
-            if (!input.isFile) { send(ConvertEvent.Failed(UserError("Il file scelto non c'è più: sceglilo di nuovo.", ""))); return@withContext }
-            val duration = ffmpeg.probe(input.path)?.durationSeconds
-            val args = listOf("-hide_banner", "-nostats", "-progress", "pipe:1", "-y", "-i", input.path) +
-                buildFfmpegArgs(request.targetFormat, request.audioBitrate, request.videoQuality, request.removeAudio) + out.path
-            val p = ffmpeg.builder(args).start()
-            running[request.id] = p
-            p.outputStream.close()
-            val tail = ArrayDeque<String>()
-            val errJob = launch { p.errorStream.bufferedReader().forEachLine { tail.addLast(it); if (tail.size > 20) tail.removeFirst() } }
-            val outJob = launch {
-                p.inputStream.bufferedReader().forEachLine { line ->
-                    (parseFfmpegProgress(line) as? FfmpegProgressLine.OutTime)?.let { trySendBlocking(ConvertEvent.Progress(ffmpegPercent(it.micros, duration))) }
+                if (!input.isFile) { send(ConvertEvent.Failed(UserError("Il file scelto non c'è più: sceglilo di nuovo.", ""))); return@withContext }
+                val duration = ffmpeg.probe(input.path)?.durationSeconds
+                val args = listOf("-hide_banner", "-nostats", "-progress", "pipe:1", "-y", "-i", input.path) +
+                    buildFfmpegArgs(request.targetFormat, request.audioBitrate, request.videoQuality, request.removeAudio) + out.path
+                val p = ffmpeg.builder(args).start()
+                process = p
+                running[request.id] = p
+                p.outputStream.close()
+                val tail = ArrayDeque<String>()
+                val errJob = launch { p.errorStream.bufferedReader().forEachLine { tail.addLast(it); if (tail.size > 20) tail.removeFirst() } }
+                val outJob = launch {
+                    p.inputStream.bufferedReader().forEachLine { line ->
+                        (parseFfmpegProgress(line) as? FfmpegProgressLine.OutTime)?.let { trySendBlocking(ConvertEvent.Progress(ffmpegPercent(it.micros, duration))) }
+                    }
                 }
-            }
-            val exit = try {
-                outJob.join(); errJob.join(); p.waitFor()
-            } catch (e: CancellationException) {
-                withContext(NonCancellable) { p.destroyForcibly(); out.delete() }
-                throw e
+                outJob.join(); errJob.join()
+                val exit = p.waitFor()
+                when {
+                    cancelled.remove(request.id) -> send(ConvertEvent.Cancelled)
+                    exit == 0 -> try {
+                        val saved = media.publish(out)
+                        published = true
+                        send(ConvertEvent.Done(saved))
+                    } catch (e: CancellationException) { throw e
+                    } catch (e: Exception) {
+                        send(ConvertEvent.Failed(UserError("Non riesco a salvare il file nella galleria.", e.message ?: "")))
+                    }
+                    else -> { Log.w("UVD", "convert ${request.id} failed, exit $exit"); send(ConvertEvent.Failed(translateError(tail.joinToString("\n"), exit))) }
+                }
             } finally {
                 running.remove(request.id)
-            }
-            when {
-                cancelled.remove(request.id) -> { out.delete(); send(ConvertEvent.Cancelled) }
-                exit == 0 -> try { send(ConvertEvent.Done(media.publish(out))) } catch (e: Exception) {
-                    out.delete(); send(ConvertEvent.Failed(UserError("Non riesco a salvare il file nella galleria.", e.message ?: "")))
+                // every non-success way out (also the IOException of a killed ffmpeg's pipe) drops what ffmpeg wrote
+                process?.let {
+                    if (it.isAlive) { it.destroyForcibly(); it.waitFor() }
+                    if (!published) out.delete()
                 }
-                else -> { Log.w("UVD", "convert ${request.id} failed, exit $exit"); out.delete(); send(ConvertEvent.Failed(translateError(tail.joinToString("\n"), exit))) }
+                if (media.isUri(request.inputPath)) media.release(input) // a copy made here dies with the conversion; a picked copy stays for "Converti" again (purged after a day)
             }
-            } finally { if (media.isUri(request.inputPath)) media.release(input) } // a copy made here dies with the conversion; a picked copy stays for "Converti" again (purged after a day)
         }
     }
 

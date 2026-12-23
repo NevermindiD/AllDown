@@ -85,6 +85,10 @@ sealed interface ConvertEvent {
 }
 
 interface MediaConverter {
+    /**
+     * [ConvertRequest.outputPath] is untouched until success: the converter writes elsewhere (or in a private cache) and,
+     * on failure, cancel or exception, removes only what it wrote itself. Callers never delete the output.
+     */
     fun convert(request: ConvertRequest): Flow<ConvertEvent>
     suspend fun cancel(id: Int)
 }

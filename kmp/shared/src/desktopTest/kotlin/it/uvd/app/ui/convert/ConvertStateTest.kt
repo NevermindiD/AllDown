@@ -41,11 +41,9 @@ internal class FakeConverter : MediaConverter {
     val channels = ConcurrentHashMap<Int, Channel<ConvertEvent>>()
     override fun convert(request: ConvertRequest): Flow<ConvertEvent> = flow {
         val ch = Channel<ConvertEvent>(Channel.UNLIMITED).also { channels[request.id] = it }
-        File(request.outputPath).writeText("partial") // like ffmpeg, the output exists while running
         requests += request // last: a test that sees the request may already send events and write files
         for (e in ch) { emit(e); if (e !is ConvertEvent.Progress) break }
     }
-    // The real converter deletes the partial file; this fake does not, so the state must not leave it behind either.
     /** Set it to make cancel break the stream instead (Android: killing ffmpeg closes its pipes). */
     var cancelFailsWith: Throwable? = null
     override suspend fun cancel(id: Int) { cancelFailsWith?.let { channels[id]?.close(it) } ?: channels[id]?.trySend(ConvertEvent.Cancelled) }
@@ -66,7 +64,6 @@ internal class FakeConvertHost(
     override fun isFile(path: String) = File(path).isFile
     override fun exists(path: String) = File(path).exists()
     override fun fileSize(path: String) = File(path).length()
-    override fun delete(path: String) { Files.deleteIfExists(Path.of(path)) }
 }
 
 internal val VIDEO_INFO = MediaInfo(123_731_968, 754.0, 1280, 720, hasVideo = true, hasAudio = true)
@@ -133,13 +130,13 @@ class ConvertStateTest {
         s.open(s.items.value.single()); assertEquals(listOf(moved), opener.opened); assertNull(s.rowMessage.value)
     }
 
-    @Test fun cancelRemovesPartialOutput() {
-        val s = state(); ready(s); s.setMode(ConvMode.Audio); s.convert()
+    @Test fun cancelAfterReplaceKeepsTheOldFile() {
+        File(out("ragu.mp3")).writeText("old")
+        val s = state(); ready(s); s.setMode(ConvMode.Audio); s.convert(); s.resolveConflict(1, replace = true)
         until("request") { converter.requests.size == 1 }
-        assertTrue(File(out("ragu.mp3")).exists())
         s.cancel(1)
         until("cancelled") { s.items.value.single().status == ConvStatus.Cancelled }
-        assertFalse(File(out("ragu.mp3")).exists())
+        assertEquals("old", File(out("ragu.mp3")).readText())
         until("history") { rows().singleOrNull()?.status == "cancelled" }
     }
 
@@ -156,8 +153,12 @@ class ConvertStateTest {
     @Test fun ffmpegMessageGoesAwayWhenTheEngineIsReady() = runComposeUiTest {
         val host = FakeConvertHost(ffmpeg = false)
         val s = state(host)
-        val d = it.uvd.app.ui.download.DownloadState(scope, it.uvd.app.ui.download.FakeEngine(), db.history(), AppSettings(db.settings()), it.uvd.app.ui.download.FakeHost(), null)
-        d.engineStatus.value = it.uvd.app.ui.download.EngineStatus.Installing("", null)
+        val installing = object : it.uvd.app.ui.download.EngineSetup { // never finishes: the test drives the status
+            override fun isReady() = false
+            override fun install() = flow<it.uvd.app.ui.download.SetupEvent> { kotlinx.coroutines.awaitCancellation() }
+        }
+        val d = it.uvd.app.ui.download.DownloadState(scope, it.uvd.app.ui.download.FakeEngine(), db.history(), AppSettings(db.settings()), it.uvd.app.ui.download.FakeHost(), installing)
+        until("installing") { d.engineStatus.value is it.uvd.app.ui.download.EngineStatus.Installing }
         setContent { App(dark = false, download = d, convert = s) }
         waitUntil(timeoutMillis = 5000) { s.ffmpegMissing.value }
         host.ffmpeg = true // Scarica finished installing the engine
@@ -189,13 +190,14 @@ class ConvertStateTest {
         assertEquals(out("ragu_converted.mp4"), converter.requests.single().outputPath)
     }
 
-    @Test fun failedConversionIsRecordedAndPartialRemoved() {
-        val s = state(); ready(s); s.setMode(ConvMode.Audio); s.convert()
+    @Test fun failedReplaceIsRecordedAndKeepsTheOldFile() {
+        File(out("ragu.mp3")).writeText("old")
+        val s = state(); ready(s); s.setMode(ConvMode.Audio); s.convert(); s.resolveConflict(1, replace = true)
         until("request") { converter.requests.size == 1 }
         converter.send(1, ConvertEvent.Failed(translateError("ERROR: No space left on device")))
         until("failed") { s.items.value.single().status == ConvStatus.Failed }
         assertTrue(s.items.value.single().message.isNotEmpty())
-        assertFalse(File(out("ragu.mp3")).exists())
+        assertEquals("old", File(out("ragu.mp3")).readText())
         until("history") { rows().singleOrNull()?.status == "failed" }
         assertEquals("conversion", rows().single().kind); assertTrue(rows().single().errorMessage!!.isNotEmpty())
     }
