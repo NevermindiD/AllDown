@@ -183,6 +183,5 @@ class AndroidConvertHost(private val media: MediaStorage, private val ffmpeg: Ff
     override fun isFile(path: String) = File(path).isFile
     override fun exists(path: String) = File(path).exists()
     override fun fileSize(path: String) = media.size(path)
-    override fun delete(path: String) { File(path).delete() }
     override fun warn(message: String) { Log.w("UVD", message) }
 }

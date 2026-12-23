@@ -54,5 +54,4 @@ class DesktopConvertHost(private val files: EngineFiles, private val ffmpeg: Lis
     override fun exists(path: String) = File(path).exists()
     override fun fileSize(path: String) = File(path).length()
     override fun warn(message: String) = log.warning(message)
-    override fun delete(path: String) { Files.deleteIfExists(File(path).toPath()) }
 }

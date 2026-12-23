@@ -46,6 +46,26 @@ class FfmpegTest {
         assertFalse("-an" in buildFfmpegArgs("mp4"))
     }
 
+    private fun af(format: String, bitrate: String, removeAudio: Boolean = false) =
+        buildFfmpegArgs(format, bitrate, removeAudio = removeAudio).let { a -> if ("-af" in a) a.after("-af") else null }
+
+    @Test fun opusGetsALayoutItAcceptsAndMonoBecomesStereoAbove256k() {
+        for (f in listOf("opus", "webm")) {
+            assertEquals("aformat=channel_layouts=7.1|5.1|stereo|mono", af(f, "256k"), f)
+            assertEquals("aformat=channel_layouts=7.1|5.1|stereo", af(f, "320k"), f)
+        }
+    }
+
+    @Test fun vorbisGetsAcceptedRatesAndLayouts() {
+        assertEquals("aformat=sample_rates=44100|48000:channel_layouts=5.1|5.1(side)|stereo|mono", af("ogg", "192k"))
+        assertEquals("aformat=sample_rates=44100|48000:channel_layouts=7.1|5.1|5.1(side)|stereo", af("ogg", "256k"))
+    }
+
+    @Test fun noAudioFilterWhereNotNeeded() {
+        assertNull(af("webm", "320k", removeAudio = true))
+        listOf("mp3", "aac", "m4a", "wav", "flac", "mp4", "mkv", "mov", "avi", "gif").forEach { assertNull(af(it, "320k"), it) }
+    }
+
     @Test fun everyOfferedFormatBuilds() = (AUDIO_FORMATS + VIDEO_FORMATS).forEach { assertTrue(buildFfmpegArgs(it).isNotEmpty()) }
 
     @Test fun ytDlpProgressLines() {

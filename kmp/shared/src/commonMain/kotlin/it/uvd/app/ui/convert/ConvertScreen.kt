@@ -94,6 +94,7 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
     val dir by s.dir.collectAsState()
     val extras by s.extraFiles.collectAsState()
     val extrasNote by s.extrasNote.collectAsState()
+    val reading by s.readingExtras.collectAsState()
     val removeAudio by s.removeAudio.collectAsState()
     val noFfmpeg by s.ffmpegMissing.collectAsState()
     LaunchedEffect(Unit) { s.refresh() }
@@ -143,6 +144,7 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
                         Modifier.testTag("files-list"), c.mu, style = UvdType.secondary,
                     )
                 }
+                if (reading) Text("Lettura dei file…", Modifier.padding(top = 4.dp).live().testTag("reading-files"), c.mu, style = UvdType.secondary)
                 extrasNote?.let {
                     Row(Modifier.padding(top = 4.dp).live().testTag("extras-note"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(UvdIcons.Warning, null, Modifier.size(16.dp), tint = c.er)
@@ -193,7 +195,7 @@ fun ConvertForm(s: ConvertState, modifier: Modifier = Modifier) {
         }
         Line()
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            val enabled = probe is Probe.Ready && !noFfmpeg
+            val enabled = probe is Probe.Ready && !noFfmpeg && !reading
             // the total only when every file can be guessed
             val applying = infos.filter { appliesTo(it, mode) } // skipped files add nothing (a GIF has no audio, an audio file no picture)
             estimateTotal(infos, mode, format, bitrate, quality, removeAudio)?.let {
@@ -236,6 +238,7 @@ private fun ConvRow(s: ConvertState, v: ConvItem, wide: Boolean) {
     val c = Uvd.colors
     val msg by s.rowMessage.collectAsState()
     val failed = v.status == ConvStatus.Failed
+    var showDetail by remember(v.id) { mutableStateOf(false) }
     val buttons = @Composable { m: Modifier ->
         Row(m, horizontalArrangement = Arrangement.spacedBy(6.dp, if (wide) Alignment.End else Alignment.Start)) {
             val w = if (wide) Modifier else Modifier.weight(1f)
@@ -245,7 +248,7 @@ private fun ConvRow(s: ConvertState, v: ConvItem, wide: Boolean) {
                     UvdButton("Tieni entrambi", { s.resolveConflict(v.id, false) }, w)
                     UvdButton("Annulla", { s.cancel(v.id) }, w)
                 }
-                ConvStatus.Running -> UvdButton("Annulla", { s.cancel(v.id) }, w)
+                ConvStatus.Queued, ConvStatus.Running -> UvdButton("Annulla", { s.cancel(v.id) }, w)
                 ConvStatus.Done -> {
                     UvdButton("Apri", { s.open(v) }, w, icon = if (wide) UvdIcons.Open else null)
                     UvdButton(if (Uvd.metrics.touch) "Condividi" else "Mostra nella cartella", { s.showInFolder(v) }, w, icon = if (wide) UvdIcons.Folder else null)
@@ -256,6 +259,7 @@ private fun ConvRow(s: ConvertState, v: ConvItem, wide: Boolean) {
         }
     }
     val (icon, color, text) = when (v.status) {
+        ConvStatus.Queued -> Triple(UvdIcons.Convert, c.mu, "In attesa")
         ConvStatus.Conflict -> Triple(UvdIcons.Warning, c.mu, "Esiste già un file con questo nome")
         ConvStatus.Running -> Triple(
             UvdIcons.Convert, c.mu, listOfNotNull("Conversione" + (v.percent?.let { " ${it.toInt()}%" } ?: "…"), v.eta?.let { "mancano $it" }).joinToString(" · "),
@@ -282,6 +286,13 @@ private fun ConvRow(s: ConvertState, v: ConvItem, wide: Boolean) {
                 }
             }
             if (wide) buttons(Modifier)
+        }
+        if (failed && v.detail.isNotEmpty()) {
+            Text(
+                if (showDetail) "Nascondi dettagli" else "Mostra dettagli",
+                Modifier.heightIn(min = Uvd.metrics.button).clickable(role = Role.Button) { showDetail = !showDetail }.wrapContentHeight(Alignment.CenterVertically), c.ac, style = UvdType.secondary,
+            )
+            if (showDetail) Text(v.detail, color = c.mu, style = UvdType.secondary)
         }
         msg?.takeIf { it.first == v.id }?.let { Text(it.second, Modifier.live(), color = c.er, style = UvdType.secondary) }
         if (!wide) buttons(Modifier.fillMaxWidth())
