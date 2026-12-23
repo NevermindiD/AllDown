@@ -115,4 +115,11 @@ class HistoryScreenTest {
         waitText("Bad")
         onNodeWithText("Motivo del fallimento").assertExists()
     }
+
+    @Test fun failedRowNeverPointsToAMissingDetailsButton() = runComposeUiTest {
+        val stored = it.uvd.app.core.translateError("something unknown").message
+        show(setup(listOf(entry("Bad", "failed", t = 1).copy(errorMessage = stored))))
+        waitText("Bad")
+        onNodeWithText("Qualcosa è andato storto. Riprova.").assertExists()
+    }
 }

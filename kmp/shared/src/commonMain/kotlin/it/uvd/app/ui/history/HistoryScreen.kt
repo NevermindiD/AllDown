@@ -219,7 +219,8 @@ private fun HistoryRow(state: HistoryState, e: HistoryEntry, wide: Boolean, firs
             }
         }
         e.errorMessage?.takeIf { e.status == "failed" && it.isNotBlank() }?.let {
-            Text(it, Modifier.padding(start = if (wide) 16.dp else 12.dp, end = 16.dp, bottom = 8.dp), c.mu, style = UvdType.secondary)
+            // the stored message may point to a "Mostra dettagli" that only the live lists have
+            Text(it.replace("; se succede ancora apri «Mostra dettagli»", ""), Modifier.padding(start = if (wide) 16.dp else 12.dp, end = 16.dp, bottom = 8.dp), c.mu, style = UvdType.secondary)
         }
         msg?.takeIf { it.first == e.id }?.let {
             Text(it.second, Modifier.live().padding(start = if (wide) 16.dp else 12.dp, end = 16.dp, bottom = 8.dp), c.er, style = UvdType.secondary)
