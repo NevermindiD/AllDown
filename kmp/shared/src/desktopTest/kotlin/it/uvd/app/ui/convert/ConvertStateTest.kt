@@ -103,7 +103,7 @@ class ConvertStateTest {
     @Test fun progressThenDoneIsRecorded() {
         val s = state(); ready(s)
         assertEquals("118.0 MB · 12:34 · 1280×720", (s.probe.value as Probe.Ready).info.summary)
-        assertEquals(dir.absolutePath, s.dir.value) // default folder = the source file's folder
+        until("default folder = the source file's folder") { s.dir.value == dir.absolutePath } // set asynchronously
         s.setMode(ConvMode.Audio); s.setFormat("mp3"); s.convert()
         until("request") { converter.requests.size == 1 }
         assertEquals(out("ragu.mp3"), converter.requests.single().outputPath)

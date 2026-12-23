@@ -117,7 +117,7 @@ class ConvertFixesTest {
         assertTrue(c(), "timeout: $what")
     }
 
-    private fun ready(s: ConvertState, path: String = file("ragu.mp4")) { s.setFile(path); until("probe") { s.probe.value is Probe.Ready } }
+    private fun ready(s: ConvertState, path: String = file("ragu.mp4")) { s.setFile(path); until("probe of $path") { (s.probe.value as? Probe.Ready)?.path == path } }
 
     private fun choose(s: ConvertState, extras: Int) {
         s.chooseFile()
@@ -206,9 +206,9 @@ class ConvertFixesTest {
         val a = file("a.mp3"); val b = file("b.mp4")
         val s = state(FakeConvertHost(picked = listOf(a, b), infoByName = mapOf("a.mp3" to INFO_AUDIO)))
         choose(s, 1)
-        assertEquals(ConvMode.Video, s.mode.value)
-        ready(s, a); assertEquals(ConvMode.Audio, s.mode.value) // only audio: forced
-        ready(s, b); assertEquals(ConvMode.Video, s.mode.value) // and back
+        until("type stays Video") { s.mode.value == ConvMode.Video }
+        ready(s, a); until("only audio: forced") { s.mode.value == ConvMode.Audio }
+        ready(s, b); until("and back") { s.mode.value == ConvMode.Video }
     }
 
     @Test fun theRememberedTypeLoadedLateStillObeysTheFiles() {

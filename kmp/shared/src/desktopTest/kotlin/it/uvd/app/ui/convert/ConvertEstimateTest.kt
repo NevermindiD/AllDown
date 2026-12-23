@@ -46,6 +46,8 @@ class ConvertEstimateTest {
         near(200.0 * 10 * 480 * 270 * 0.32, estimateConvertBytes(info.copy(sizeBytes = 1_000_000_000), ConvMode.Video, "gif", "192k", "low"))
         near(200.0 * 10 * 480 * 270 * 0.08, estimateConvertBytes(info.copy(sizeBytes = 0), ConvMode.Video, "gif", "192k", "low"))
         assertNull(estimateConvertBytes(info.copy(durationSeconds = null), ConvMode.Video, "gif", "192k", "low"))
+        // a source narrower than the GIF is not enlarged: 320x240 keeps its pixels (ratio 1)
+        near(250_000.0 * 2.7, estimateConvertBytes(MediaInfo(250_000, 19.0, 320, 240, false, false), ConvMode.Video, "gif", "", ""))
         // real GIFs made on the PC (1280x720, 15 s, new filter): estimate within 40%
         fun within(real: Long, bytes: Long) {
             val est = estimateConvertBytes(MediaInfo(bytes, 15.0, 1280, 720, true, false), ConvMode.Video, "gif", "", "")
