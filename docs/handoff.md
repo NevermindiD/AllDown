@@ -1,5 +1,5 @@
 # Handoff
-Aggiornato: 2026-12-23 sera (Windows) · Stato: **AllDown 1.0.15** con tutti i file su GitHub, ancora pre-release: manca la prova dell'utente sul PC, poi «Latest». Telefono di prova: 1.0.15. Su `master` la correzione GIF per la 1.0.16.
+Aggiornato: 2026-12-23 sera (Windows) · Stato: **AllDown 1.0.15** con tutti i file su GitHub, «Latest» (provata dall'utente sul PC). Telefono di prova: 1.0.15. Su `master` la correzione GIF per la 1.0.16.
 
 ## Fatto il 2026-12-23 sera (Windows)
 - `v1.0.15`: caricati `.msi` e due `.apk`, note senza «(in arrivo)»; resta pre-release finché l'utente non prova il PC. Telefono a 1.0.15, provato (verticale e orizzontale).

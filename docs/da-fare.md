@@ -6,7 +6,6 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 
 ## Da fare
 - [ ] Telefono, «Accedi a un sito…» (fatto il 2026-12-22, su `master`): l'utente deve provare un accesso vero (es. X) e scaricare un post che lo richiede, anche su un altro telefono. Se fallisce: testo di «Mostra dettagli».
-- [ ] PC Windows, 1.0.15: l'utente installa `dist/AllDown-1.0.15.msi` e fa le prove con le mani di `docs/windows-release.md` (sezione 3, PC). Se vanno bene, l'agente segna la release `v1.0.15` «Latest» (comando in fondo a quel file). I file sono già su GitHub.
 - [ ] GIF: la stima del peso sbaglia di molto per i video già molto compressi (video di 251 KB, 320×240, 19 s: previsti 0,7 MB, veri 8 MB). Va ritarata con più esempi.
 - [ ] Versione 1.0.16 con la correzione delle GIF del 2026-12-23 (già su `master`): `.msi`/`.apk` da Windows, `.deb` da Linux.
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
@@ -16,7 +15,7 @@ Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown 
 privato «video-download» resta solo come archivio. Niente dati personali nei file e nei commit.
 
 ## Fatte
-- 2026-12-23 · Release `v1.0.15`: aggiunti `.msi` e i due `.apk` (resta pre-release finché l'utente non prova il PC). 384 test superati su Windows. Telefono aggiornato e provato in verticale e orizzontale: elenco dei siti che resta aperto girando il telefono, download, annullamento senza file rimasti, conversione in GIF. Sul PC le prove con i clic non si sono potute fare in automatico (bloccate dal controllo di sicurezza); provati a parte OPUS e OGG mono a 320 kbps e il file aperto in un altro programma.
+- 2026-12-23 · Release `v1.0.15`: aggiunti `.msi` e i due `.apk` ; l'utente l'ha installata e provata sul PC, ora è «Latest». 384 test superati su Windows. Telefono aggiornato e provato in verticale e orizzontale: elenco dei siti che resta aperto girando il telefono, download, annullamento senza file rimasti, conversione in GIF. Sul PC le prove con i clic non si sono potute fare in automatico (bloccate dal controllo di sicurezza); provati a parte OPUS e OGG mono a 320 kbps e il file aperto in un altro programma.
 - 2026-12-23 · GIF: un video più piccolo di 480 pixel non viene più ingrandito (un 320×240 diventava una GIF da 16 MB; ora 8 MB). Con test. Arriva con la 1.0.16.
 - 2026-12-23 · Corretti i 18 difetti trovati nelle prove della 1.0.14, più l'elenco dei siti che si chiudeva girando il telefono. Escono con la 1.0.15.
   - Provati dal vivo su Linux (copia isolata): «Sostituisci» seguito da annullamento o errore non tocca più il vecchio file; doppio clic su «Converti» crea una sola conversione; al massimo 2 conversioni insieme, le altre «In attesa»; mono in Opus a 320 kbps e 5.1(side) in WebM; «Mostra dettagli» nel Convertitore; Firefox mai aperto non blocca l'analisi e i percorsi dei cookie non finiscono nel registro; anteprime WebP; «Salva in» vuoto usa la cartella predefinita; dopo un audio il Convertitore torna a «Video».
