@@ -1,6 +1,6 @@
 # Completare la 1.0.15 dal PC Windows (app per PC e per telefono)
 
-Istruzioni per l'agente sul PC Windows. Stato al 2026-12-23 sera: la **1.0.15** su GitHub ha tutti e quattro i file ed è «Latest» (provata dall'utente sul PC). Prossima: **1.0.16** con la correzione delle GIF già su `master`: riscrivere questo file per lei.
+Istruzioni per l'agente sul PC Windows. Stato al 2026-12-23 sera: la **1.0.15** su GitHub ha tutti e quattro i file ed è «Latest». La **1.0.16** è su GitHub (pre-release, 2026-12-24) con `.msi` e `.apk`; manca il `.deb` da Linux. Per la prossima versione riscrivere questo file.
 
 Prompt dell'utente sul PC Windows, con il telefono collegato: «segui docs/windows-release.md».
 

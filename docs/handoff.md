@@ -1,5 +1,9 @@
 # Handoff
-Aggiornato: 2026-12-23 sera (Windows) · Stato: **AllDown 1.0.15** con tutti i file su GitHub, «Latest» (provata dall'utente sul PC). Telefono di prova: 1.0.15. Su `master` la correzione GIF per la 1.0.16.
+Aggiornato: 2026-12-24 (Windows) · Stato: **AllDown 1.0.16** pre-release con `.msi` e `.apk`, manca il `.deb` (`docs/linux-release.md`); «Latest» resta la 1.0.15. Telefono di prova: 1.0.16.
+
+## Fatto il 2026-12-24 (Windows) — release `v1.0.16` pre-release
+- Stima GIF: `ConvertHost.gifSampleBytes` codifica 3 s dal centro con gli stessi argomenti della conversione (`gifSampleArgs`), `ConvertState.sampleGif` salva i byte/secondo in `MediaInfo.gifBytesPerSecond`; ripiego: formula vecchia. Telefono: 7,8 MB previsti / 7,7 MB veri. Sul PC non provata dal vivo (clic bloccati).
+- Due test di `A11yTest` sono falliti una volta all'agente e poi passati: possibili instabili.
 
 ## Fatto il 2026-12-23 sera (Windows)
 - `v1.0.15`: caricati `.msi` e due `.apk`, note senza «(in arrivo)»; resta pre-release finché l'utente non prova il PC. Telefono a 1.0.15, provato (verticale e orizzontale).
