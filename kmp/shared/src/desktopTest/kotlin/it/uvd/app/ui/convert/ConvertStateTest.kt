@@ -53,7 +53,10 @@ internal class FakeConverter : MediaConverter {
 internal class FakeConvertHost(
     var ffmpeg: Boolean = true, val info: MediaInfo? = VIDEO_INFO,
     val picked: List<String> = emptyList(), val infoByName: Map<String, MediaInfo?> = emptyMap(), val defDir: String = "",
+    val sample: (String, Double, Double) -> Long? = { _, _, _ -> null },
 ) : ConvertHost {
+    val sampled = CopyOnWriteArrayList<Triple<String, Double, Double>>()
+    override suspend fun gifSampleBytes(path: String, startSeconds: Double, seconds: Double): Long? { sampled += Triple(path, startSeconds, seconds); return sample(path, startSeconds, seconds) }
     val made = mutableListOf<String>()
     override fun defaultDir() = defDir
     override fun mkdirs(path: String) { made.add(path); File(path).mkdirs() }
@@ -99,6 +102,35 @@ class ConvertStateTest {
     private fun ready(s: ConvertState) { s.setFile(src); until("probe") { s.probe.value is Probe.Ready } }
     private fun rows(): List<HistoryEntry> = runBlocking { db.history().list(50) }
     private fun out(name: String) = File(dir, name).absolutePath
+
+    @Test fun gifSampleFeedsTheEstimateOnlyForVideoGif() {
+        val host = FakeConvertHost(sample = { _, _, _ -> 3_000_000L })
+        val s = state(host); ready(s)
+        s.setFormat("mp4"); s.setMode(ConvMode.Audio); s.setFormat("mp3")
+        Thread.sleep(100) // negative check: nothing may start
+        assertTrue(host.sampled.isEmpty())
+        s.setMode(ConvMode.Video); s.setFormat("mp4")
+        Thread.sleep(100)
+        assertTrue(host.sampled.isEmpty())
+        s.setFormat("gif")
+        until("rate") { (s.probe.value as? Probe.Ready)?.info?.gifBytesPerSecond != null }
+        val info = (s.probe.value as Probe.Ready).info
+        assertEquals(1_000_000.0, info.gifBytesPerSecond)
+        assertEquals(listOf(Triple(src, 375.5, 3.0)), host.sampled.toList())
+        assertEquals(1_000_000L * 754, estimateConvertBytes(info, ConvMode.Video, "gif", "", ""))
+        s.setFormat("mp4"); s.setFormat("gif") // same path again: cached, not sampled twice
+        Thread.sleep(100)
+        assertEquals(1, host.sampled.size)
+    }
+
+    @Test fun gifSampleFailureIsNotRetried() {
+        val host = FakeConvertHost()
+        val s = state(host); ready(s)
+        s.setFormat("gif"); until("one try") { host.sampled.size == 1 }
+        Thread.sleep(100) // let the failure be recorded
+        s.setFormat("mp4"); s.setFormat("gif"); Thread.sleep(100)
+        assertEquals(1, host.sampled.size); assertNull((s.probe.value as Probe.Ready).info.gifBytesPerSecond)
+    }
 
     @Test fun progressThenDoneIsRecorded() {
         val s = state(); ready(s)

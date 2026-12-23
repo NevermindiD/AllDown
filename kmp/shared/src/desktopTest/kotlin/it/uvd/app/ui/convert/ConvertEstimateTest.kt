@@ -46,6 +46,9 @@ class ConvertEstimateTest {
         near(200.0 * 10 * 480 * 270 * 0.32, estimateConvertBytes(info.copy(sizeBytes = 1_000_000_000), ConvMode.Video, "gif", "192k", "low"))
         near(200.0 * 10 * 480 * 270 * 0.08, estimateConvertBytes(info.copy(sizeBytes = 0), ConvMode.Video, "gif", "192k", "low"))
         assertNull(estimateConvertBytes(info.copy(durationSeconds = null), ConvMode.Video, "gif", "192k", "low"))
+        // a measured rate wins over the formula
+        assertEquals(500_000L * 200, estimateConvertBytes(info.copy(gifBytesPerSecond = 500_000.0), ConvMode.Video, "gif", "", ""))
+        assertNull(estimateConvertBytes(info.copy(durationSeconds = null, gifBytesPerSecond = 5.0), ConvMode.Video, "gif", "", ""))
         // a source narrower than the GIF is not enlarged: 320x240 keeps its pixels (ratio 1)
         near(250_000.0 * 2.7, estimateConvertBytes(MediaInfo(250_000, 19.0, 320, 240, false, false), ConvMode.Video, "gif", "", ""))
         // real GIFs made on the PC (1280x720, 15 s, new filter): estimate within 40%
