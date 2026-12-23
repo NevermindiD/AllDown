@@ -7,6 +7,7 @@ L'agente lo legge all'inizio di ogni sessione (vedi `CLAUDE.md`).
 ## Da fare
 - [ ] Telefono, «Accedi a un sito…» (fatto il 2026-12-22, su `master`): l'utente deve provare un accesso vero (es. X) e scaricare un post che lo richiede, anche su un altro telefono. Se fallisce: testo di «Mostra dettagli».
 - [ ] iPhone: provare la guida `docs/iphone.md` su un iPhone vero.
+- [ ] Prove della 1.0.16 non completate su Linux: (1) messaggio finale «Scaricato senza copertina», serve un video non per adulti con la copertina in formato strano; (2) link TikTok che chiede l'accesso, serve un link di prova dall'utente.
 
 ## Progetto pubblico AllDown
 Dal 2026-12-11 si lavora direttamente su https://github.com/NevermindiD/AllDown (pubblico). Il vecchio progetto
