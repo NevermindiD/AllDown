@@ -2,7 +2,7 @@
 Aggiornato: 2026-12-24 (Windows) · Stato: **AllDown 1.0.16** pre-release con `.msi` e `.apk`, manca il `.deb` (`docs/linux-release.md`); «Latest» resta la 1.0.15. Telefono di prova: 1.0.16.
 
 ## Fatto il 2026-12-24 (Windows) — release `v1.0.16` pre-release
-- Stima GIF: `ConvertHost.gifSampleBytes` codifica 3 s dal centro con gli stessi argomenti della conversione (`gifSampleArgs`), `ConvertState.sampleGif` salva i byte/secondo in `MediaInfo.gifBytesPerSecond`; ripiego: formula vecchia. Telefono: 7,8 MB previsti / 7,7 MB veri. Sul PC non provata dal vivo (clic bloccati).
+- Stima GIF: `ConvertHost.gifSampleBytes` codifica 3 s dal centro con gli stessi argomenti della conversione (`gifSampleArgs`), `ConvertState.sampleGif` salva i byte/secondo in `MediaInfo.gifBytesPerSecond`; ripiego: formula vecchia. Telefono: 7,8 MB previsti / 7,7 MB veri. Provata dall'utente sul PC.
 - Due test di `A11yTest` sono falliti una volta all'agente e poi passati: possibili instabili.
 
 ## Fatto il 2026-12-23 sera (Windows)
