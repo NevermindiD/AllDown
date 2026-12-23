@@ -1,15 +1,20 @@
 # Handoff
-Aggiornato: 2026-12-22 sera (Windows) · Stato: **AllDown 1.0.14** pubblicata come pre-release (`.msi`, due `.apk`); manca il `.deb` da Linux (`docs/linux-release.md`). La 1.0.13 resta «Latest» finché non arriva il `.deb`. Telefono di prova: 1.0.14.
+Aggiornato: 2026-12-23 (Linux) · Stato: **AllDown 1.0.14** completa e «Latest» (`.msi`, due `.apk`, `.deb`). Telefono di prova: 1.0.14.
 
 ## Next session
 - **Primo messaggio:** elencare «Da fare» (`docs/da-fare.md`) e far scegliere.
-- **Sul computer Linux:** l'utente scrive «segui docs/linux-release.md» → `.deb` della 1.0.14, prova delle faccine nei nomi (correzione solo coperta da test), release `v1.0.14` «Latest».
 - **Sul telefono:** l'utente deve provare «Accedi a un sito…» con un accesso vero (anche su un altro telefono, APK dalla release). Se dopo un accesso riuscito «Fatto» dice «Nessun accesso trovato», è sbagliato il nome del cookie di sessione di quel sito (`loginCookie` in `auth/SiteLogin.kt`: X `auth_token`, Instagram/TikTok `sessionid`, Facebook `c_user`, Reddit `reddit_session`, non verificati dal vivo).
+
+## Fatto il 2026-12-23 (Linux)
+- `java.awt.FileDialog` su Linux restituisce ogni emoji come 4 caratteri e taglia 3 caratteri in fondo per ciascuna: nomi non ricostruibili. `NativeFileDialog.kt` usa `zenity` (ripiego: FileDialog se manca), con `GDK_DEBUG=no-portals` perché un portale rotto sembra un «Annulla» (uscita 1).
+- Il `.deb` contiene questa correzione, il tag `v1.0.14` no (è nel commit successivo su `master`).
+- Test instabili su Linux anche senza la modifica: `ConvertStateTest` `videoWithoutAudioBlocksAudioAndSwitchesToVideo` e `ffmpegMessageGoesAwayWhenTheEngineIsReady`.
+- Prove isolate: `nautilus --gapplication-service` si spegne da solo dopo poco, avviarlo subito prima di «Mostra nella cartella».
 
 ## Fatto il 2026-12-22 (Windows) — release `v1.0.14` pre-release
 - Windows «Mostra nella cartella»: Explorer seleziona solo col testo esatto `/select,"<percorso>"`; Java riscrive gli argomenti con spazi, quindi `powershell -EncodedCommand` + .NET `Process.Start`, percorso nella variabile `UVD_SELECT`; ripiego: `explorer <cartella>`. Provato dall'utente e in automatico (file evidenziato da Convertitore e Cronologia).
 - GIF: tavolozza calcolata sul video (`palettegen`/`paletteuse`, 10 fps, 128 colori, `Ffmpeg.kt`); stima `estimateConvertBytes` = peso sorgente × 2,7 × rapporto pixel, tetto 0,32 byte/pixel/fotogramma. Misure: PC 965 KB previsti / 738 KB veri; telefono 1,2 MB / 854 KB. Video sgranati: GIF fino a 2-3 volte più pesanti (scelta dell'utente).
-- Linux: `repairMangledUtf8` in `NativeFileDialog.kt` ricostruisce le emoji rovinate da GTK, solo se il percorso ricostruito esiste.
+- Linux: emoji nei nomi, vedi 2026-12-23 (la prima correzione non funzionava).
 - `docs/guida-cookie.md`: guida per gli utenti.
 - Android «Accedi a un sito…»: WebView in `LoginActivity.kt`, accesso salvato in `filesDir/site-login.txt` (`SITE_LOGIN_FILE`) solo se c'è il cookie di sessione; etichetta «Accesso fatto nell'app»; «Rimuovi» (`forgetCookies`) cancella anche i cookie della WebView; barra di caricamento; YouTube escluso (Google blocca gli accessi nelle app). Provato sul telefono in verticale e orizzontale (5 siti si aprono, Indietro, rotazione, «Fatto» senza accesso → avviso). Difetto lasciato: girando il telefono con l'elenco dei siti aperto, l'elenco si richiude.
 - File di prova cancellati (nel Cestino); nessun lavoro in sospeso.
@@ -71,7 +76,7 @@ App da `:desktopApp:createDistributable` (`kmp/desktopApp/build/compose/binaries
 Flusso usato per la 1.0.7: da Linux si crea la release con il `.deb` come «pre-release» (`docs/linux-release.md`), poi da Windows si aggiungono `.msi` e `.apk` e la si segna «Latest» (`docs/windows-release.md`). Alzare `APP_VERSION` in `kmp/shared/src/commonMain/kotlin/it/uvd/app/AppInfo.kt`, sempre tre numeri X.Y.Z (l'`.msi` legge solo tre numeri; da lì prendono il numero anche `.deb` e `.apk`) (con lo stesso numero l'`.msi` rifiuta di aggiornare quello installato), rifare `.msi` e `.apk` da Windows e `.deb` da Linux. Nomi in `dist/`: `AllDown-X.Y.Z.msi`, `AllDown-arm64.apk`, `AllDown-armeabi-v7a.apk`, `alldown_X.Y.Z_amd64.deb`; poi `gh release create vX.Y.Z` con i quattro file.
 
 ## Your turn
-Niente in sospeso: `.deb` 1.0.14 da Linux e prova dell'accesso vero sul telefono (utente).
+Prova dell'accesso vero sul telefono (utente).
 
 ## Good to know
 - Stime del peso: download da `parseFormats` (filesize, altrimenti tbr × durata; video-only + audio; reel Instagram: dimensione chiesta al server) ed `estimateDownloadBytes` in `core/Options.kt`; convertitore `estimateConvertBytes` in `ConvertState.kt` (video: pixel × 30 fps × bit per pixel della qualità, mai oltre il bitrate della sorgente; audio: bitrate × durata). Tempo previsto: velocità imparate dai download e conversioni reali, salvate nelle impostazioni (`speed_*`).

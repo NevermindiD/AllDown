@@ -1,7 +1,7 @@
 # Pacchetto Linux di una nuova versione
 
 Istruzioni per l'agente sul computer Linux. Si usano quando su GitHub c'è già la release `vX.Y.Z` con i file per Windows e Android
-e manca solo il pacchetto `.deb`. Ultima completata: **1.0.13** (2026-12-19, «Latest»). Da completare: **1.0.14** (pre-release pubblicata da Windows il 2026-12-22 con `.msi` e `.apk`). La `v1.0.12` resta pre-release senza `.deb`: non serve completarla.
+e manca solo il pacchetto `.deb`. Ultima completata: **1.0.14** (2026-12-23, «Latest»). La `v1.0.12` resta pre-release senza `.deb`: non serve completarla.
 
 Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
 
@@ -19,8 +19,8 @@ Prompt dell'utente sul computer Linux: «segui docs/linux-release.md».
 4. Provarlo con l'utente: `sudo apt install ./dist/alldown_X.Y.Z_amd64.deb` (l'utente lo digita con `! ` davanti, chiede la password).
    Poi l'utente apre AllDown e controlla, con passi numerati (le prove le può fare anche l'agente se l'utente lo chiede, con una copia isolata
    tramite `~/.claude/scripts/isolate.sh`, senza toccare l'AllDown vero dell'utente):
-   - Informazioni (menu Aiuto) dice «Versione 1.0.14».
-   - Novità 1.0.14 da provare su Linux: Convertitore → «Scegli file» su un file con faccine nel nome (es. `Prova 😀.mp4`, cartella con emoji compresa): si legge e si converte (prima «Non riesco a leggere questo file»). Stessa prova con «Usa un file cookies.txt…» su un file `cookies 😀.txt`. Se fallisce ancora: scrivere nel registro i codici dei caratteri che restituisce `FileDialog` (`NativeFileDialog.kt`, `repairMangledUtf8`).
+   - Informazioni (menu Aiuto) dice «Versione X.Y.Z».
+   - Faccine nei nomi: Convertitore → «Scegli file» su `Prova 😀.mp4` dentro una cartella con emoji, anche con più file insieme: si leggono e si convertono. Stessa prova con «Usa un file cookies.txt…» su `cookies 😀.txt`. Su Linux la finestra è `zenity` (`NativeFileDialog.kt`): quella di Java taglia 3 caratteri per ogni emoji.
    - GIF (novità 1.0.14): un video di prova in GIF; il peso vero è vicino al «Peso previsto» (entro circa il 40%) e i colori sono puliti.
    - «Accesso con account» su Linux: c'è la scelta del browser e «Usa un file cookies.txt…», NON «Accedi a un sito…» (è solo del telefono).
    - Convertitore → «Mostra nella cartella» su una GIF convertita: il gestore dei file si apre con la GIF selezionata (come nella 1.0.13).
