@@ -48,6 +48,23 @@ class DesktopConvertHost(private val files: EngineFiles, private val ffmpeg: Lis
         }
     }
 
+    override suspend fun gifSampleBytes(path: String, startSeconds: Double, seconds: Double): Long? = withContext(Dispatchers.IO) {
+        val tmp = Files.createTempFile("uvd-gifsample", ".gif")
+        var p: Process? = null
+        try {
+            p = startProcess(ffmpeg + gifSampleArgs(path, startSeconds, seconds, tmp.toString()))
+            val err = p.errorStream.readBytes().toString(UTF_8)
+            p.inputStream.readBytes()
+            if (p.waitFor() == 0) Files.size(tmp).takeIf { it > 0 } else { log.warning("gif sample failed: ${err.take(200)}"); null }
+        } catch (e: java.io.IOException) {
+            log.warning("gif sample failed: ${e.message}")
+            null
+        } finally {
+            p?.destroyForcibly()
+            Files.deleteIfExists(tmp)
+        }
+    }
+
     override fun defaultDir() = File(System.getProperty("user.home"), "Videos/AllDown").path
     override fun mkdirs(path: String) { File(path).mkdirs() }
     override fun isFile(path: String) = File(path).isFile

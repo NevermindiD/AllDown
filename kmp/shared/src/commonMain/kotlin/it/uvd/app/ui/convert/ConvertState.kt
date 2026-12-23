@@ -5,6 +5,7 @@ import it.uvd.app.core.GIF_FPS
 import it.uvd.app.core.GIF_WIDTH
 import it.uvd.app.core.VIDEO_FORMATS
 import it.uvd.app.core.blendSpeed
+import it.uvd.app.core.buildFfmpegArgs
 import it.uvd.app.core.formatDuration
 import it.uvd.app.core.formatSize
 import it.uvd.app.core.freePath
@@ -50,6 +51,8 @@ const val MSG_OPEN_FAILED = "Non riesco ad aprire il file: forse è stato sposta
 data class MediaInfo(
     val sizeBytes: Long, val durationSeconds: Double?, val width: Int?, val height: Int?, val hasVideo: Boolean, val hasAudio: Boolean,
     val audioKbps: Int? = null,
+    /** Measured GIF bytes per second of video (from a short real encode); null = not measured. */
+    val gifBytesPerSecond: Double? = null,
 ) {
     /** "118 MB · 12:34 · 1280×720" (the size is the first part, the picture size only for files with video). */
     val summary: String
@@ -75,7 +78,15 @@ interface ConvertHost {
     fun defaultDir(): String = ""
     /** Creates the destination folder if missing; called off the UI thread. */
     fun mkdirs(path: String) {}
+    /** Encodes that slice of the video with the real GIF settings into a temp file and returns its size; null when it cannot. Deletes the temp file. */
+    suspend fun gifSampleBytes(path: String, startSeconds: Double, seconds: Double): Long? = null
 }
+
+private fun ms(v: Double) = ((v * 1000).toLong() / 1000.0).toString() // plain decimal with a dot, never 1.0E-4
+
+/** ffmpeg arguments (without the program name) that encode a [seconds] slice of [input] as a GIF into [output], like the real conversion. */
+fun gifSampleArgs(input: String, startSeconds: Double, seconds: Double, output: String): List<String> =
+    listOf("-hide_banner", "-v", "error", "-y", "-ss", ms(startSeconds), "-t", ms(seconds), "-i", input) + buildFfmpegArgs("gif") + output
 
 enum class ConvMode { Video, Audio }
 
@@ -143,7 +154,7 @@ fun gifWarning(infos: List<MediaInfo>): String? {
 fun sameFormatHint(m: ConvMode, format: String, files: List<Probe.Ready>): String? =
     if (files.any { appliesTo(it.info, m) && fileNameOf(it.path).substringAfterLast('.', "").lowercase() == format }) MSG_SAME_FORMAT else null
 
-/** Rough size of the converted file, or null when it cannot be guessed (unknown duration). Video: resolution x quality, capped by the source; gif: frames x pixels. */
+/** Rough size of the converted file, or null when it cannot be guessed (unknown duration). Video: resolution x quality, capped by the source; gif: the measured rate x duration, else frames x pixels. */
 fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrate: String, quality: String, removeAudio: Boolean = false): Long? {
     if (mode == ConvMode.Audio) {
         val dur = info.durationSeconds?.takeIf { it > 0 } ?: return null
@@ -154,6 +165,7 @@ fun estimateConvertBytes(info: MediaInfo, mode: ConvMode, format: String, bitrat
     }
     if (format == "gif") {
         val dur = info.durationSeconds?.takeIf { it > 0 } ?: return null
+        info.gifBytesPerSecond?.let { return (it * dur).toLong() }
         // unknown picture size counts as 16:9
         val known = info.width != null && info.height != null && info.width > 0 && info.height > 0
         val outW = if (known) minOf(GIF_WIDTH, info.width!!).toDouble() else GIF_WIDTH.toDouble() // the filter never enlarges
@@ -231,6 +243,10 @@ class ConvertState(
     private var nextId = 1
     private var probeJob: Job? = null
     private var extrasJob: Job? = null
+    private var gifJob: Job? = null
+    private val gifLock = Any()
+    private val gifRates = HashMap<String, Double>() // path -> measured GIF bytes per second
+    private val gifFailed = HashSet<String>() // sampled without result: not retried
     /** One row's work; [replace] = the user agreed to overwrite the existing file. */
     private data class Task(val request: ConvertRequest, val summary: String, val mode: ConvMode, val duration: Double?, val replace: Boolean = false)
 
@@ -300,6 +316,29 @@ class ConvertState(
     private fun applyMode() {
         val infos = listOfNotNull((probe.value as? Probe.Ready)?.info) + extraFiles.value.map { it.info }
         mode.value = if (modeAvailable(wanted, infos)) wanted else if (wanted == ConvMode.Video) ConvMode.Audio else ConvMode.Video
+        sampleGif()
+    }
+
+    /** Only while a GIF is the wanted output: encodes 3 s from the middle of each video and stores the measured rate for the estimate. Never blocks converting. */
+    private fun sampleGif() {
+        if (mode.value != ConvMode.Video || formatVideo.value != "gif") return
+        gifJob?.cancel()
+        gifJob = scope.launch {
+            for (r in listOfNotNull(probe.value as? Probe.Ready) + extraFiles.value) {
+                val dur = r.info.durationSeconds?.takeIf { it > 0 && r.info.hasVideo } ?: continue
+                if (synchronized(gifLock) { r.path in gifFailed }) continue
+                val rate = synchronized(gifLock) { gifRates[r.path] } ?: run {
+                    val secs = minOf(3.0, dur)
+                    val bytes = try { host.gifSampleBytes(r.path, maxOf(0.0, dur / 2 - 1.5), secs) }
+                        catch (e: CancellationException) { throw e }
+                        catch (e: Exception) { host.warn("gif sample failed: ${e::class.simpleName}"); null }
+                    synchronized(gifLock) { if (bytes == null) gifFailed += r.path else gifRates[r.path] = bytes / secs }
+                    bytes?.let { it / secs }
+                } ?: continue
+                probe.update { p -> if (p is Probe.Ready && p.path == r.path) p.copy(info = p.info.copy(gifBytesPerSecond = rate)) else p }
+                extraFiles.update { l -> l.map { if (it.path == r.path) it.copy(info = it.info.copy(gifBytesPerSecond = rate)) else it } }
+            }
+        }
     }
 
     /** The chosen file could not be copied or read: show the message under the file field. */
@@ -327,11 +366,12 @@ class ConvertState(
         }
     }
 
-    fun setMode(m: ConvMode) { userChoseMode = true; wanted = m; mode.value = m; save { settings.setConverterMode(m.name.lowercase()) } }
+    fun setMode(m: ConvMode) { userChoseMode = true; wanted = m; mode.value = m; save { settings.setConverterMode(m.name.lowercase()) }; sampleGif() }
 
     fun setFormat(f: String) {
         formatFlow.value = f
         save { if (mode.value == ConvMode.Video) settings.setConverterFormatVideo(f) else settings.setConverterFormatAudio(f) }
+        sampleGif()
     }
 
     fun setBitrate(b: String) { bitrate.value = b; save { settings.setConverterAudioBitrate(b) } }

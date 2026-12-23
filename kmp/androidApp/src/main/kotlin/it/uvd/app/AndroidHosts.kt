@@ -25,6 +25,7 @@ import it.uvd.app.system.quarantine
 import it.uvd.app.system.streamProblem
 import it.uvd.app.ui.convert.ConvertHost
 import it.uvd.app.ui.convert.MediaInfo
+import it.uvd.app.ui.convert.gifSampleArgs
 import it.uvd.app.ui.download.DownloadHost
 import it.uvd.app.ui.history.FileOpener
 import kotlinx.coroutines.CancellationException
@@ -180,6 +181,23 @@ class AndroidConvertHost(private val media: MediaStorage, private val ffmpeg: Ff
 
     override suspend fun pickFolder(current: String): String? = null
     override suspend fun probe(path: String): MediaInfo? = withContext(Dispatchers.IO) { ffmpeg.probe(path) }
+    override suspend fun gifSampleBytes(path: String, startSeconds: Double, seconds: Double): Long? = withContext(Dispatchers.IO) {
+        val tmp = File.createTempFile("uvd-gifsample", ".gif") // java.io.tmpdir is the app cache folder on Android
+        var p: Process? = null
+        try {
+            p = ffmpeg.builder(gifSampleArgs(path, startSeconds, seconds, tmp.path)).redirectErrorStream(true).start()
+            p.outputStream.close()
+            p.inputStream.readBytes() // drain so ffmpeg never blocks
+            if (p.waitFor() == 0) tmp.length().takeIf { it > 0 } else { warn("gif sample failed"); null }
+        } catch (e: java.io.IOException) {
+            warn("gif sample failed: ${e.message}")
+            null
+        } finally {
+            p?.destroyForcibly()
+            tmp.delete()
+        }
+    }
+
     override fun isFile(path: String) = File(path).isFile
     override fun exists(path: String) = File(path).exists()
     override fun fileSize(path: String) = media.size(path)
